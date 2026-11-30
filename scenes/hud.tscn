@@ -1,0 +1,380 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://ui/hud.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_timer_plaque.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_hp_frame_p1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_hp_frame_p2.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_portrait_p1.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_portrait_p2.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_gem_off.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_revancha.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_menu.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_siguiente.png" id="10"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
+bg_color = Color(0.0705882, 0.054902, 0.141176, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_lag"]
+bg_color = Color(1, 0.301961, 0.301961, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_p1"]
+bg_color = Color(1, 0.717647, 0.0117647, 1)
+border_width_top = 2
+border_color = Color(1, 0.952941, 0.690196, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_p2"]
+bg_color = Color(1, 0.717647, 0.0117647, 1)
+border_width_top = 2
+border_color = Color(1, 0.952941, 0.690196, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mt_bg"]
+bg_color = Color(0.0509804, 0.105882, 0.164706, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mt_p1"]
+bg_color = Color(0, 0.898039, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mt_p2"]
+bg_color = Color(0, 0.898039, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="Hud" type="CanvasLayer"]
+layer = 50
+script = ExtResource("1")
+
+[node name="TimerPlaque" type="TextureRect" parent="."]
+z_index = 1
+offset_left = 575.0
+offset_top = 10.0
+offset_right = 705.0
+offset_bottom = 90.0
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TimerLabel" type="Label" parent="."]
+z_index = 2
+offset_left = 575.0
+offset_top = 10.0
+offset_right = 705.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 46
+text = "99"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P1PortraitBg" type="TextureRect" parent="."]
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 102.0
+offset_bottom = 94.0
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P1Portrait" type="TextureRect" parent="."]
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 94.0
+offset_bottom = 86.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P1HpBg" type="Panel" parent="."]
+offset_left = 112.0
+offset_top = 24.0
+offset_right = 552.0
+offset_bottom = 54.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hp_bg")
+
+[node name="P1HpLag" type="Panel" parent="."]
+offset_left = 112.0
+offset_top = 25.0
+offset_right = 552.0
+offset_bottom = 53.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hp_lag")
+
+[node name="P1HpBar" type="Panel" parent="."]
+offset_left = 112.0
+offset_top = 25.0
+offset_right = 552.0
+offset_bottom = 53.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hp_p1")
+
+[node name="P1HpFrame" type="TextureRect" parent="."]
+offset_left = 102.0
+offset_top = 16.0
+offset_right = 562.0
+offset_bottom = 62.0
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="P1MeterBg" type="Panel" parent="."]
+offset_left = 112.0
+offset_top = 64.0
+offset_right = 552.0
+offset_bottom = 82.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_mt_bg")
+
+[node name="P1MeterBar" type="Panel" parent="."]
+offset_left = 115.0
+offset_top = 67.0
+offset_right = 115.0
+offset_bottom = 79.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_mt_p1")
+
+[node name="P1ReadyLabel" type="Label" parent="."]
+visible = false
+offset_left = 112.0
+offset_top = 61.0
+offset_right = 552.0
+offset_bottom = 83.0
+theme_override_colors/font_color = Color(0.2, 1, 0.45098, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 14
+text = "¡DOMINIO LISTO!"
+horizontal_alignment = 2
+
+[node name="P1NameLabel" type="Label" parent="."]
+offset_left = 112.0
+offset_top = 85.0
+offset_right = 480.0
+offset_bottom = 117.0
+theme_override_colors/font_color = Color(0.94902, 0.713726, 0.196078, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+text = "ABNER"
+
+[node name="P1Pip0" type="TextureRect" parent="."]
+offset_left = 500.0
+offset_top = 86.0
+offset_right = 524.0
+offset_bottom = 110.0
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P1Pip1" type="TextureRect" parent="."]
+offset_left = 528.0
+offset_top = 86.0
+offset_right = 552.0
+offset_bottom = 110.0
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P1ComboLabel" type="Label" parent="."]
+offset_left = 112.0
+offset_top = 122.0
+offset_right = 552.0
+offset_bottom = 176.0
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 38
+
+[node name="P2PortraitBg" type="TextureRect" parent="."]
+offset_left = 1178.0
+offset_top = 16.0
+offset_right = 1256.0
+offset_bottom = 94.0
+texture = ExtResource("6")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P2Portrait" type="TextureRect" parent="."]
+offset_left = 1186.0
+offset_top = 24.0
+offset_right = 1248.0
+offset_bottom = 86.0
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+
+[node name="P2HpBg" type="Panel" parent="."]
+offset_left = 728.0
+offset_top = 24.0
+offset_right = 1168.0
+offset_bottom = 54.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hp_bg")
+
+[node name="P2HpLag" type="Panel" parent="."]
+offset_left = 728.0
+offset_top = 25.0
+offset_right = 1168.0
+offset_bottom = 53.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hp_lag")
+
+[node name="P2HpBar" type="Panel" parent="."]
+offset_left = 728.0
+offset_top = 25.0
+offset_right = 1168.0
+offset_bottom = 53.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hp_p2")
+
+[node name="P2HpFrame" type="TextureRect" parent="."]
+offset_left = 718.0
+offset_top = 16.0
+offset_right = 1178.0
+offset_bottom = 62.0
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="P2MeterBg" type="Panel" parent="."]
+offset_left = 728.0
+offset_top = 64.0
+offset_right = 1168.0
+offset_bottom = 82.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_mt_bg")
+
+[node name="P2MeterBar" type="Panel" parent="."]
+offset_left = 1165.0
+offset_top = 67.0
+offset_right = 1165.0
+offset_bottom = 79.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_mt_p2")
+
+[node name="P2ReadyLabel" type="Label" parent="."]
+visible = false
+offset_left = 728.0
+offset_top = 61.0
+offset_right = 1168.0
+offset_bottom = 83.0
+theme_override_colors/font_color = Color(0.2, 1, 0.45098, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 14
+text = "¡DOMINIO LISTO!"
+
+[node name="P2NameLabel" type="Label" parent="."]
+offset_left = 800.0
+offset_top = 85.0
+offset_right = 1168.0
+offset_bottom = 117.0
+theme_override_colors/font_color = Color(0.901961, 0.223529, 0.27451, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+text = "JULS"
+horizontal_alignment = 2
+
+[node name="P2Pip0" type="TextureRect" parent="."]
+offset_left = 756.0
+offset_top = 86.0
+offset_right = 780.0
+offset_bottom = 110.0
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P2Pip1" type="TextureRect" parent="."]
+offset_left = 728.0
+offset_top = 86.0
+offset_right = 752.0
+offset_bottom = 110.0
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P2ComboLabel" type="Label" parent="."]
+offset_left = 728.0
+offset_top = 122.0
+offset_right = 1168.0
+offset_bottom = 176.0
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 38
+horizontal_alignment = 2
+
+[node name="BannerLabel" type="Label" parent="."]
+offset_top = 245.0
+offset_right = 1280.0
+offset_bottom = 375.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 94
+horizontal_alignment = 1
+
+[node name="SubBannerLabel" type="Label" parent="."]
+offset_top = 355.0
+offset_right = 1280.0
+offset_bottom = 415.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 38
+horizontal_alignment = 1
+
+[node name="PostMatchMenu" type="VBoxContainer" parent="."]
+visible = false
+offset_left = 510.0
+offset_top = 425.0
+offset_right = 770.0
+offset_bottom = 595.0
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BtnStoryNext" type="TextureButton" parent="PostMatchMenu"]
+visible = false
+custom_minimum_size = Vector2(260, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+texture_normal = ExtResource("10")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BtnRevancha" type="TextureButton" parent="PostMatchMenu"]
+custom_minimum_size = Vector2(260, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+texture_normal = ExtResource("8")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BtnMenu" type="TextureButton" parent="PostMatchMenu"]
+custom_minimum_size = Vector2(260, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+texture_normal = ExtResource("9")
+ignore_texture_size = true
+stretch_mode = 5

@@ -1,0 +1,167 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/match/boss_council_bg.gd" id="1_script"]
+
+[node name="BossCouncilBg" type="Node2D"]
+z_index = -8
+script = ExtResource("1_script")
+
+[node name="DaisSprite" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(0, 366)
+scale = Vector2(0.96, 0.36)
+
+[node name="Throne0" type="Node2D" parent="."]
+position = Vector2(-410, 262)
+
+[node name="Seat" type="Polygon2D" parent="Throne0"]
+color = Color(0.14, 0.11, 0.2, 0.96)
+polygon = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110)
+
+[node name="ThroneSprite" type="Sprite2D" parent="Throne0"]
+visible = false
+position = Vector2(0, -88)
+scale = Vector2(0.42, 0.42)
+
+[node name="Trim" type="Line2D" parent="Throne0"]
+points = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110, -48, 35)
+width = 3.0
+default_color = Color(0.85, 0.68, 0.25, 0.8)
+
+[node name="Portrait" type="Sprite2D" parent="Throne0"]
+position = Vector2(0, -41)
+scale = Vector2(0.33, 0.33)
+
+[node name="NameLabel" type="Label" parent="Throne0"]
+visible = false
+offset_left = -64.0
+offset_top = 50.0
+offset_right = 64.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 15
+text = "Jefe 1"
+horizontal_alignment = 1
+
+[node name="Throne1" type="Node2D" parent="."]
+position = Vector2(-205, 262)
+
+[node name="Seat" type="Polygon2D" parent="Throne1"]
+color = Color(0.14, 0.11, 0.2, 0.96)
+polygon = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110)
+
+[node name="ThroneSprite" type="Sprite2D" parent="Throne1"]
+visible = false
+position = Vector2(0, -88)
+scale = Vector2(0.42, 0.42)
+
+[node name="Trim" type="Line2D" parent="Throne1"]
+points = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110, -48, 35)
+width = 3.0
+default_color = Color(0.85, 0.68, 0.25, 0.8)
+
+[node name="Portrait" type="Sprite2D" parent="Throne1"]
+position = Vector2(0, -41)
+scale = Vector2(0.33, 0.33)
+
+[node name="NameLabel" type="Label" parent="Throne1"]
+visible = false
+offset_left = -64.0
+offset_top = 50.0
+offset_right = 64.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 15
+text = "Jefe 2"
+horizontal_alignment = 1
+
+[node name="Throne2" type="Node2D" parent="."]
+position = Vector2(0, 262)
+
+[node name="Seat" type="Polygon2D" parent="Throne2"]
+color = Color(0.14, 0.11, 0.2, 0.96)
+polygon = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110)
+
+[node name="ThroneSprite" type="Sprite2D" parent="Throne2"]
+visible = false
+position = Vector2(0, -88)
+scale = Vector2(0.42, 0.42)
+
+[node name="Trim" type="Line2D" parent="Throne2"]
+points = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110, -48, 35)
+width = 3.0
+default_color = Color(0.85, 0.68, 0.25, 0.8)
+
+[node name="Portrait" type="Sprite2D" parent="Throne2"]
+position = Vector2(0, -41)
+scale = Vector2(0.33, 0.33)
+
+[node name="NameLabel" type="Label" parent="Throne2"]
+visible = false
+offset_left = -64.0
+offset_top = 50.0
+offset_right = 64.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 15
+text = "Jefe 3"
+horizontal_alignment = 1
+
+[node name="Throne3" type="Node2D" parent="."]
+position = Vector2(205, 262)
+
+[node name="Seat" type="Polygon2D" parent="Throne3"]
+color = Color(0.14, 0.11, 0.2, 0.96)
+polygon = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110)
+
+[node name="ThroneSprite" type="Sprite2D" parent="Throne3"]
+visible = false
+position = Vector2(0, -88)
+scale = Vector2(0.42, 0.42)
+
+[node name="Trim" type="Line2D" parent="Throne3"]
+points = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110, -48, 35)
+width = 3.0
+default_color = Color(0.85, 0.68, 0.25, 0.8)
+
+[node name="Portrait" type="Sprite2D" parent="Throne3"]
+position = Vector2(0, -41)
+scale = Vector2(0.33, 0.33)
+
+[node name="NameLabel" type="Label" parent="Throne3"]
+visible = false
+offset_left = -64.0
+offset_top = 50.0
+offset_right = 64.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 15
+text = "Jefe 4"
+horizontal_alignment = 1
+
+[node name="Throne4" type="Node2D" parent="."]
+position = Vector2(410, 262)
+
+[node name="Seat" type="Polygon2D" parent="Throne4"]
+color = Color(0.14, 0.11, 0.2, 0.96)
+polygon = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110)
+
+[node name="ThroneSprite" type="Sprite2D" parent="Throne4"]
+visible = false
+position = Vector2(0, -88)
+scale = Vector2(0.42, 0.42)
+
+[node name="Trim" type="Line2D" parent="Throne4"]
+points = PackedVector2Array(-48, 35, 48, 35, 58, -110, 26, -150, 0, -168, -26, -150, -58, -110, -48, 35)
+width = 3.0
+default_color = Color(0.98, 0.8, 0.25, 0.95)
+
+[node name="Portrait" type="Sprite2D" parent="Throne4"]
+position = Vector2(0, -41)
+scale = Vector2(0.33, 0.33)
+
+[node name="NameLabel" type="Label" parent="Throne4"]
+visible = false
+offset_left = -64.0
+offset_top = 50.0
+offset_right = 64.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 15
+text = "Jefe 5"
+horizontal_alignment = 1

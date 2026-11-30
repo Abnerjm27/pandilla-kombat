@@ -1,0 +1,377 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/story_cutscene.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.03, 0.05, 0.12, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.95, 0.78, 0.25, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialog"]
+bg_color = Color(0.04, 0.05, 0.12, 0.92)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.22, 0.78, 1, 0.9)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip"]
+bg_color = Color(0.12, 0.16, 0.28, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.82, 0.35, 0.8)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ending"]
+bg_color = Color(0.05, 0.07, 0.16, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.82, 0.3, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="StoryCutscene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="StageLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FallbackBg" type="ColorRect" parent="StageLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.06, 0.12, 1)
+
+[node name="SkyTex" type="TextureRect" parent="StageLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="FarTex" type="TextureRect" parent="StageLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="MidTex" type="TextureRect" parent="StageLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="FloorTex" type="TextureRect" parent="StageLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StageDimmer" type="ColorRect" parent="StageLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.08, 0.42)
+
+[node name="DialogueLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ChapterBanner" type="Panel" parent="DialogueLayer"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 24.0
+offset_right = 680.0
+offset_bottom = 96.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="ChapterTagLabel" type="Label" parent="DialogueLayer/ChapterBanner"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 8.0
+offset_right = 620.0
+offset_bottom = 32.0
+theme_override_colors/font_color = Color(0.35, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "CAPÍTULO 1 · HISTORIA DE ABNER"
+
+[node name="ChapterTitleLabel" type="Label" parent="DialogueLayer/ChapterBanner"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 30.0
+offset_right = 620.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_font_sizes/font_size = 22
+text = "Café y Calentamiento"
+
+[node name="LeftPortrait" type="TextureRect" parent="DialogueLayer"]
+layout_mode = 0
+offset_left = 54.0
+offset_top = 128.0
+offset_right = 454.0
+offset_bottom = 528.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightPortrait" type="TextureRect" parent="DialogueLayer"]
+layout_mode = 0
+offset_left = 826.0
+offset_top = 128.0
+offset_right = 1226.0
+offset_bottom = 528.0
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+
+[node name="DialogueBox" type="Panel" parent="DialogueLayer"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 502.0
+offset_right = 1224.0
+offset_bottom = 688.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialog")
+
+[node name="SpeakerLabel" type="Label" parent="DialogueLayer/DialogueBox"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 14.0
+offset_right = 920.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "Abner"
+
+[node name="DialogueText" type="Label" parent="DialogueLayer/DialogueBox"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 56.0
+offset_right = 1140.0
+offset_bottom = 142.0
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Texto del diálogo..."
+autowrap_mode = 3
+
+[node name="HintLabel" type="Label" parent="DialogueLayer/DialogueBox"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 148.0
+offset_right = 760.0
+offset_bottom = 176.0
+theme_override_colors/font_color = Color(0.62, 0.72, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+text = "Clic o Espacio / Enter para continuar"
+
+[node name="BtnSkip" type="Button" parent="DialogueLayer/DialogueBox"]
+layout_mode = 0
+offset_left = 980.0
+offset_top = 136.0
+offset_right = 1144.0
+offset_bottom = 174.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_skip")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_skip")
+theme_override_styles/hover = SubResource("StyleBoxFlat_skip")
+text = "Saltar escena ⏭"
+
+[node name="VideoLayer" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VideoBg" type="ColorRect" parent="VideoLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="VideoPlayer" type="VideoStreamPlayer" parent="VideoLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand = true
+
+[node name="VideoTitleBar" type="Panel" parent="VideoLayer"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 24.0
+offset_right = 680.0
+offset_bottom = 78.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="VideoChapterLabel" type="Label" parent="VideoLayer/VideoTitleBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_right = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_font_sizes/font_size = 20
+text = "CAPÍTULO 1"
+vertical_alignment = 1
+
+[node name="BtnSkipVideo" type="Button" parent="VideoLayer"]
+layout_mode = 0
+offset_left = 1044.0
+offset_top = 652.0
+offset_right = 1244.0
+offset_bottom = 694.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_skip")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_skip")
+theme_override_styles/hover = SubResource("StyleBoxFlat_skip")
+text = "Saltar video ⏭"
+
+[node name="EndingLayer" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="EndingBackdrop" type="ColorRect" parent="EndingLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.08, 0.84)
+
+[node name="EndingPanel" type="Panel" parent="EndingLayer"]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 110.0
+offset_right = 1090.0
+offset_bottom = 610.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_ending")
+
+[node name="EndingPortrait" type="TextureRect" parent="EndingLayer/EndingPanel"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 86.0
+offset_right = 310.0
+offset_bottom = 396.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EndingBadge" type="Label" parent="EndingLayer/EndingPanel"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 60.0
+offset_right = 856.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "★ HISTORIA COMPLETADA ★"
+
+[node name="EndingTitle" type="Label" parent="EndingLayer/EndingPanel"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 104.0
+offset_right = 856.0
+offset_bottom = 158.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 28
+text = "¡RUTA COMPLETADA!"
+autowrap_mode = 3
+
+[node name="EndingBody" type="Label" parent="EndingLayer/EndingPanel"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 176.0
+offset_right = 856.0
+offset_bottom = 376.0
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "Resumen del final..."
+autowrap_mode = 3
+
+[node name="BtnBackToHub" type="Button" parent="EndingLayer/EndingPanel"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 410.0
+offset_right = 680.0
+offset_bottom = 462.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_skip")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_skip")
+theme_override_styles/hover = SubResource("StyleBoxFlat_skip")
+text = "Volver a Rutas de Historia"

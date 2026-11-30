@@ -1,0 +1,478 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/story_hub.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/story_map_bg.png" id="2_map"]
+[ext_resource type="Texture2D" path="res://assets/ui/story_cloud.png" id="3_cloud"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_volver.png" id="4_volver"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
+bg_color = Color(0.03, 0.05, 0.11, 0.88)
+border_width_bottom = 2
+border_color = Color(0.95, 0.78, 0.25, 0.65)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.04, 0.06, 0.14, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.22, 0.78, 1, 0.8)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cta"]
+bg_color = Color(0.96, 0.56, 0.06, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(1, 0.92, 0.58, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 5
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cta_hover"]
+bg_color = Color(1, 0.72, 0.16, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(1, 0.8, 0.25, 0.4)
+shadow_size = 7
+shadow_offset = Vector2(0, 3)
+
+[node name="StoryHub" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="MapViewport" type="Control" parent="."]
+clip_contents = true
+layout_mode = 0
+offset_top = 62.0
+offset_right = 1280.0
+offset_bottom = 720.0
+
+[node name="MapCanvas" type="Control" parent="MapViewport"]
+layout_mode = 0
+offset_right = 2200.0
+offset_bottom = 900.0
+mouse_filter = 2
+
+[node name="MapBg" type="TextureRect" parent="MapViewport/MapCanvas"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_map")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="RoadPath" type="Line2D" parent="MapViewport/MapCanvas"]
+width = 6.0
+default_color = Color(1, 0.85, 0.35, 0.72)
+
+[node name="NodesContainer" type="Control" parent="MapViewport/MapCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Slot1" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 210.0
+offset_top = 120.0
+offset_right = 290.0
+offset_bottom = 200.0
+
+[node name="Slot2" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 600.0
+offset_right = 280.0
+offset_bottom = 680.0
+
+[node name="Slot3" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 340.0
+offset_top = 400.0
+offset_right = 420.0
+offset_bottom = 480.0
+
+[node name="Slot4" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 610.0
+offset_top = 640.0
+offset_right = 690.0
+offset_bottom = 720.0
+
+[node name="Slot5" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 830.0
+offset_top = 450.0
+offset_right = 910.0
+offset_bottom = 530.0
+
+[node name="Slot6" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 720.0
+offset_top = 140.0
+offset_right = 800.0
+offset_bottom = 220.0
+
+[node name="Slot7" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 1120.0
+offset_top = 200.0
+offset_right = 1200.0
+offset_bottom = 280.0
+
+[node name="Slot8" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 1210.0
+offset_top = 490.0
+offset_right = 1290.0
+offset_bottom = 570.0
+
+[node name="Slot9" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 1340.0
+offset_top = 640.0
+offset_right = 1420.0
+offset_bottom = 720.0
+
+[node name="Slot10" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 1860.0
+offset_top = 620.0
+offset_right = 1940.0
+offset_bottom = 700.0
+
+[node name="Slot11" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 1710.0
+offset_top = 360.0
+offset_right = 1790.0
+offset_bottom = 440.0
+
+[node name="Slot12" type="Control" parent="MapViewport/MapCanvas/NodesContainer"]
+layout_mode = 0
+offset_left = 1890.0
+offset_top = 180.0
+offset_right = 1970.0
+offset_bottom = 260.0
+
+[node name="CloudsLayer" type="Control" parent="MapViewport/MapCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Cloud1" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 400.0
+offset_bottom = 240.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud2" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 470.0
+offset_right = 460.0
+offset_bottom = 700.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud3" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 120.0
+offset_right = 820.0
+offset_bottom = 340.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud4" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 520.0
+offset_right = 880.0
+offset_bottom = 750.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud5" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 740.0
+offset_top = 290.0
+offset_right = 1140.0
+offset_bottom = 520.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud6" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 980.0
+offset_top = 70.0
+offset_right = 1380.0
+offset_bottom = 300.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud7" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 1040.0
+offset_top = 440.0
+offset_right = 1460.0
+offset_bottom = 680.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud8" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 1220.0
+offset_top = 560.0
+offset_right = 1640.0
+offset_bottom = 800.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud9" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 1380.0
+offset_top = 180.0
+offset_right = 1800.0
+offset_bottom = 420.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud10" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 1560.0
+offset_top = 460.0
+offset_right = 1980.0
+offset_bottom = 700.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud11" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 1740.0
+offset_top = 40.0
+offset_right = 2160.0
+offset_bottom = 290.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cloud12" type="TextureRect" parent="MapViewport/MapCanvas/CloudsLayer"]
+layout_mode = 0
+offset_left = 1780.0
+offset_top = 520.0
+offset_right = 2200.0
+offset_bottom = 770.0
+mouse_filter = 2
+texture = ExtResource("3_cloud")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TopBar" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 62.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
+
+[node name="BtnVolver" type="TextureButton" parent="TopBar"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 148.0
+offset_bottom = 54.0
+pivot_offset = Vector2(66, 23)
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4_volver")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 168.0
+offset_top = 8.0
+offset_right = 760.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "MODO HISTORIA · MAPA DEL PARCHE"
+vertical_alignment = 1
+clip_text = true
+
+[node name="HintLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 760.0
+offset_top = 12.0
+offset_right = 1264.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.7, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "D-Pad: Capítulos · Stick Der/Mouse: Mover · A: Jugar · B: Volver"
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+
+[node name="BtnDifficulty" type="Button" parent="TopBar"]
+visible = false
+layout_mode = 0
+offset_left = 1054.0
+offset_top = 8.0
+offset_right = 1266.0
+offset_bottom = 54.0
+pivot_offset = Vector2(106, 23)
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.55, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.04, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "IA: NORMAL"
+clip_text = true
+
+[node name="RouteBar" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+offset_top = 62.0
+offset_right = 1280.0
+offset_bottom = 114.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
+
+[node name="RouteScroll" type="ScrollContainer" parent="RouteBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 6.0
+offset_right = -14.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+vertical_scroll_mode = 0
+
+[node name="RouteButtons" type="HBoxContainer" parent="RouteBar/RouteScroll"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ChapterCard" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 836.0
+offset_top = 528.0
+offset_right = 1260.0
+offset_bottom = 704.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="RivalPortrait" type="TextureRect" parent="ChapterCard"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 108.0
+offset_bottom = 108.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CardTag" type="Label" parent="ChapterCard"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 12.0
+offset_right = 410.0
+offset_bottom = 32.0
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "CAPÍTULO 1 · 1v1"
+
+[node name="CardTitle" type="Label" parent="ChapterCard"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 32.0
+offset_right = 410.0
+offset_bottom = 58.0
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+text = "Café y Calentamiento"
+text_overrun_behavior = 3
+
+[node name="CardDesc" type="Label" parent="ChapterCard"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 58.0
+offset_right = 410.0
+offset_bottom = 112.0
+theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 12
+text = "Descripción del capítulo"
+autowrap_mode = 3
+
+[node name="BtnPlayChapter" type="Button" parent="ChapterCard"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 120.0
+offset_right = 410.0
+offset_bottom = 164.0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.04, 0.01, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_cta")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cta")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cta_hover")
+text = "▶ JUGAR CAPÍTULO 1"

@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://wbsn0xf4ka53" path="res://stages/stage.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bwnrys8ifhsms" path="res://assets/stages/miguel_debate/sky.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://dx4ktkx4ogdkt" path="res://assets/stages/miguel_debate/mid.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://cbpqc2nkfg26c" path="res://assets/stages/miguel_debate/floor.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://dcgw5jbvt18sl" path="res://assets/stages/miguel_debate/far.png" id="5"]
+
+[node name="StageMiguelDebate" type="Node2D"]
+script = ExtResource("1")
+
+[node name="SkyParallax" type="Parallax2D" parent="."]
+z_index = -100
+scroll_scale = Vector2(0.05, 0)
+repeat_size = Vector2(1648.64, 0)
+repeat_times = 5
+
+[node name="Center" type="Sprite2D" parent="SkyParallax"]
+position = Vector2(0, 220)
+scale = Vector2(1.61, 1.61)
+texture = ExtResource("2")
+
+[node name="MidParallax" type="Parallax2D" parent="."]
+z_index = -60
+scroll_scale = Vector2(0.28, 0)
+repeat_size = Vector2(1290.24, 0)
+repeat_times = 5
+
+[node name="Center" type="Sprite2D" parent="MidParallax"]
+position = Vector2(0, 270)
+scale = Vector2(1.26, 1.26)
+texture = ExtResource("3")
+
+[node name="FgFramed" type="Sprite2D" parent="MidParallax"]
+position = Vector2(0, 250)
+scale = Vector2(1.26, 1.26)
+texture = ExtResource("5")
+
+[node name="FloorParallax" type="Parallax2D" parent="."]
+z_index = -20
+scroll_scale = Vector2(1, 0)
+repeat_size = Vector2(1542.14, 0)
+repeat_times = 5
+
+[node name="Center" type="Sprite2D" parent="FloorParallax"]
+position = Vector2(0, 375)
+scale = Vector2(1.506, 1.506)
+texture = ExtResource("4")

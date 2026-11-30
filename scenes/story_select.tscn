@@ -1,0 +1,365 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/story_select.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/select_bg_futuristic.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_volver.png" id="3_volver"]
+[ext_resource type="Texture2D" path="res://assets/ui/icono_candado.png" id="4_lock"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
+bg_color = Color(0.0235, 0.0392, 0.0862, 0.78)
+border_width_bottom = 2
+border_color = Color(0, 0.898, 1, 0.38)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sidecard"]
+bg_color = Color(0.035, 0.055, 0.13, 0.78)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0.898, 1, 0.34)
+corner_radius_top_left = 10
+corner_radius_top_right = 18
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_diffpanel"]
+bg_color = Color(0.038, 0.058, 0.14, 0.97)
+border_width_left = 3
+border_width_top = 4
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0, 0.898, 1, 0.78)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0, 0, 0, 0.65)
+shadow_size = 16
+
+[node name="StorySelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+modulate = Color(0.78, 0.82, 0.94, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BackgroundDim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.08, 0.30)
+
+[node name="FxCanvas" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 62.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
+
+[node name="BtnVolver" type="TextureButton" parent="TopBar"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 148.0
+offset_bottom = 54.0
+pivot_offset = Vector2(66, 23)
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("3_volver")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 168.0
+offset_top = 8.0
+offset_right = 830.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.12, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "MODO HISTORIA · ELIGE TU PROTAGONISTA"
+vertical_alignment = 1
+clip_text = true
+
+[node name="HintLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 830.0
+offset_top = 12.0
+offset_right = 1262.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.7, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "D-Pad / Stick: Elegir · A / Enter: Dificultad · B / Esc: Volver"
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+
+[node name="HeroStage" type="Control" parent="."]
+layout_mode = 0
+offset_top = 62.0
+offset_right = 1280.0
+offset_bottom = 426.0
+mouse_filter = 2
+
+[node name="SpriteAnchor" type="Node2D" parent="HeroStage"]
+position = Vector2(640, 312)
+
+[node name="NameBanner" type="Label" parent="HeroStage"]
+layout_mode = 0
+offset_left = 410.0
+offset_top = 318.0
+offset_right = 870.0
+offset_bottom = 362.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.09, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 32
+text = "ABNER"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="LockedHeroBadge" type="HBoxContainer" parent="HeroStage"]
+visible = false
+layout_mode = 0
+offset_left = 440.0
+offset_top = 148.0
+offset_right = 840.0
+offset_bottom = 196.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="LockIcon" type="TextureRect" parent="HeroStage/LockedHeroBadge"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LockText" type="Label" parent="HeroStage/LockedHeroBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.55, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.06, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+text = "HISTORIA PRÓXIMAMENTE"
+vertical_alignment = 1
+
+[node name="FighterCard" type="Panel" parent="HeroStage"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 24.0
+offset_right = 378.0
+offset_bottom = 324.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_sidecard")
+
+[node name="FighterTag" type="Label" parent="HeroStage/FighterCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 326.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "PERFIL DEL LUCHADOR"
+clip_text = true
+
+[node name="FighterRole" type="Label" parent="HeroStage/FighterCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 34.0
+offset_right = 326.0
+offset_bottom = 68.0
+theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "ABNER"
+clip_text = true
+
+[node name="StatsVBox" type="VBoxContainer" parent="HeroStage/FighterCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 74.0
+offset_right = 326.0
+offset_bottom = 146.0
+theme_override_constants/separation = 6
+
+[node name="FighterDomain" type="Label" parent="HeroStage/FighterCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 158.0
+offset_right = 326.0
+offset_bottom = 222.0
+theme_override_colors/font_color = Color(0.86, 0.9, 0.98, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.09, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "Dominio: Root Access\nFatality: Fork Bomb"
+autowrap_mode = 3
+
+[node name="ActionPrompt" type="Label" parent="HeroStage/FighterCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 234.0
+offset_right = 326.0
+offset_bottom = 286.0
+theme_override_colors/font_color = Color(0.55, 0.98, 0.68, 1)
+theme_override_font_sizes/font_size = 13
+text = "▶ Pulsa [A] o clic para elegir dificultad y jugar."
+autowrap_mode = 3
+
+[node name="RouteCard" type="Panel" parent="HeroStage"]
+layout_mode = 0
+offset_left = 902.0
+offset_top = 24.0
+offset_right = 1246.0
+offset_bottom = 324.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_sidecard")
+
+[node name="StatusBadge" type="Label" parent="HeroStage/RouteCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 326.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(0.45, 0.98, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "★ CAMPAÑA DISPONIBLE · 12 CAPÍTULOS"
+clip_text = true
+
+[node name="RouteTitle" type="Label" parent="HeroStage/RouteCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 38.0
+offset_right = 326.0
+offset_bottom = 68.0
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Acceso Root: Crónicas del Parche"
+clip_text = true
+
+[node name="RouteDesc" type="Label" parent="HeroStage/RouteCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 70.0
+offset_right = 326.0
+offset_bottom = 140.0
+theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 12
+text = "Descripción de la historia."
+autowrap_mode = 3
+
+[node name="ProgressHeader" type="Label" parent="HeroStage/RouteCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 152.0
+offset_right = 326.0
+offset_bottom = 174.0
+theme_override_colors/font_color = Color(0, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "PROGRESO POR DIFICULTAD"
+
+[node name="DiffSummary" type="Label" parent="HeroStage/RouteCard"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 176.0
+offset_right = 326.0
+offset_bottom = 286.0
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Fácil: 0/12\nNormal: 0/12\nDifícil: 0/12\nImposible: 0/12"
+
+[node name="HexRoster" type="Control" parent="."]
+layout_mode = 0
+offset_top = 426.0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+
+[node name="DifficultyOverlay" type="ColorRect" parent="."]
+visible = false
+z_index = 40
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.08, 0.84)
+
+[node name="DiffPanel" type="Panel" parent="DifficultyOverlay"]
+layout_mode = 0
+offset_left = 340.0
+offset_top = 86.0
+offset_right = 940.0
+offset_bottom = 636.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_diffpanel")
+
+[node name="DiffTitle" type="Label" parent="DifficultyOverlay/DiffPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 576.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "ELIGE DIFICULTAD · ABNER"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="DiffSubtitle" type="Label" parent="DifficultyOverlay/DiffPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 56.0
+offset_right = 576.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.72, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Cada dificultad guarda su propia partida y progreso."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DiffVBox" type="VBoxContainer" parent="DifficultyOverlay/DiffPanel"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 92.0
+offset_right = 560.0
+offset_bottom = 532.0
+theme_override_constants/separation = 12
+alignment = 1

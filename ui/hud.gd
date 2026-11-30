@@ -1,0 +1,688 @@
+class_name Hud
+extends CanvasLayer
+## HUD estilizado estilo cartoon/arcade: sus nodos y texturas viven en res://scenes/hud.tscn
+## para poder editarlos directamente en el editor de Godot.
+
+const GF := preload("res://ui/gamepad_focus.gd")
+
+const BAR_W := 440.0
+const MT_W := 434.0
+const P2_RIGHT_EDGE := 1168.0
+
+var f1: Fighter
+var f2: Fighter
+var _tag_enabled: bool = false
+var _coop_enabled: bool = false
+var _partners: Array[Fighter] = [null, null]
+var _tag_cds: Array[float] = [0.0, 0.0]
+var _tag_boxes: Array[Control] = []
+var _tag_bars: Array[Panel] = []
+var _tag_labels: Array[Label] = []
+var _tag_thumbs: Array[TextureRect] = []
+var _tag_badges: Array[Label] = []
+var _lag_val: Array[float] = [1.0, 1.0]
+var _bars_canvas: Control
+var _gauntlet_lbl: Label
+var _arcade_badge: Label
+var _coop_assist_lbl: Label = null
+var _tween: Tween
+var _gem_on: Texture2D
+var _gem_off: Texture2D
+
+@onready var _timer_lbl: Label = $TimerLabel
+@onready var _p1_portrait: TextureRect = $P1Portrait
+@onready var _p2_portrait: TextureRect = $P2Portrait
+@onready var _p1_name: Label = $P1NameLabel
+@onready var _p2_name: Label = $P2NameLabel
+@onready var _hp: Array = [$P1HpBar, $P2HpBar]
+@onready var _hp_lag: Array = [$P1HpLag, $P2HpLag]
+@onready var _meter: Array = [$P1MeterBar, $P2MeterBar]
+@onready var _ready_lbl: Array = [$P1ReadyLabel, $P2ReadyLabel]
+@onready var _combo: Array = [$P1ComboLabel, $P2ComboLabel]
+@onready var _pips: Array = [$P1Pip0, $P1Pip1, $P2Pip0, $P2Pip1]
+@onready var _banner: Label = $BannerLabel
+@onready var _sub: Label = $SubBannerLabel
+@onready var _menu: VBoxContainer = $PostMatchMenu
+@onready var _btn_story_next: TextureButton = $PostMatchMenu/BtnStoryNext
+@onready var _btn_revancha: TextureButton = $PostMatchMenu/BtnRevancha
+@onready var _btn_menu: TextureButton = $PostMatchMenu/BtnMenu
+
+var _revancha_cb: Callable
+var _menu_cb: Callable
+var _story_next_cb: Callable
+var _tex_siguiente: Texture2D
+var _tex_ver_final: Texture2D
+
+
+func _ready() -> void:
+	if ResourceLoader.exists("res://assets/ui/hud_gem_on.png"):
+		_gem_on = load("res://assets/ui/hud_gem_on.png") as Texture2D
+	if ResourceLoader.exists("res://assets/ui/hud_gem_off.png"):
+		_gem_off = load("res://assets/ui/hud_gem_off.png") as Texture2D
+	if ResourceLoader.exists("res://assets/ui/btn_siguiente.png"):
+		_tex_siguiente = load("res://assets/ui/btn_siguiente.png") as Texture2D
+	if ResourceLoader.exists("res://assets/ui/btn_ver_final.png"):
+		_tex_ver_final = load("res://assets/ui/btn_ver_final.png") as Texture2D
+	GF.attach_glow(self)
+	_wire_btn(_btn_story_next, func() -> void:
+		if _story_next_cb.is_valid():
+			_story_next_cb.call())
+	_wire_btn(_btn_revancha, func() -> void:
+		if _revancha_cb.is_valid():
+			_revancha_cb.call())
+	_wire_btn(_btn_menu, func() -> void:
+		if _menu_cb.is_valid():
+			_menu_cb.call())
+	_setup_arcade_bars()
+
+
+func _setup_arcade_bars() -> void:
+	for n in ["P1HpBg", "P1HpLag", "P1HpBar", "P1HpFrame", "P1MeterBg", "P1MeterBar",
+			"P2HpBg", "P2HpLag", "P2HpBar", "P2HpFrame", "P2MeterBg", "P2MeterBar"]:
+		var node := get_node_or_null(n) as CanvasItem
+		if node != null:
+			node.visible = false
+	_bars_canvas = ArcadeBars.new()
+	_bars_canvas.size = Vector2(1280.0, 720.0)
+	_bars_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bars_canvas.z_index = 0
+	add_child(_bars_canvas)
+	move_child(_bars_canvas, 0)
+
+
+func set_coop_mode(on: bool) -> void:
+	_coop_enabled = on
+
+
+func setup(a: Fighter, b: Fighter) -> void:
+	layer = 50
+	f1 = a
+	f2 = b
+	var p1_pre_tag := ("[J1] " if a.pre == "p1_" else "[J2] ") if (_coop_enabled and _tag_enabled) else ""
+	_p1_name.text = p1_pre_tag + a.data.display_name.to_upper()
+	_p1_name.add_theme_color_override("font_color", a.data.accent)
+	_p2_name.text = ("%s (CPU)" % b.data.display_name.to_upper()) if b.is_cpu else b.data.display_name.to_upper()
+	_p2_name.add_theme_color_override("font_color", b.data.accent)
+	_load_portrait(_p1_portrait, a.data.sprite_dir)
+	_load_portrait(_p2_portrait, b.data.sprite_dir)
+	_p2_portrait.modulate = Fighter.ALT_PALETTE_MOD if b.alt_palette else Color.WHITE
+
+
+func setup_tag(p1_partner: Fighter, p2_partner: Fighter) -> void:
+	_tag_enabled = (p1_partner != null and p2_partner != null)
+	_partners = [p1_partner, p2_partner]
+	_tag_cds = [0.0, 0.0]
+	if _tag_enabled:
+		_ensure_tag_widgets()
+		for i in 2:
+			_combo[i].position.y = 184.0 if (i == 0 and _coop_enabled) else 166.0
+			_sync_tag_thumb(i, _partners[i])
+	if _bars_canvas != null:
+		_bars_canvas.tag_on = _tag_enabled
+		_bars_canvas.queue_redraw()
+	for box in _tag_boxes:
+		box.visible = _tag_enabled
+
+
+func _sync_tag_thumb(side: int, p: Fighter) -> void:
+	if side >= _tag_thumbs.size() or p == null:
+		return
+	_load_portrait(_tag_thumbs[side], p.data.sprite_dir)
+	_tag_thumbs[side].modulate = Color(0.4, 0.4, 0.45, 0.7) if p.hp <= 0.0 else (Fighter.ALT_PALETTE_MOD if p.alt_palette else Color.WHITE)
+
+
+func update_tag_state(side: int, active_f: Fighter, partner_f: Fighter, cd: float) -> void:
+	if side == 0:
+		f1 = active_f
+		var p1_pre_tag := ("[J1] " if active_f.pre == "p1_" else "[J2] ") if (_coop_enabled and _tag_enabled) else ""
+		_p1_name.text = p1_pre_tag + active_f.data.display_name.to_upper()
+		_p1_name.add_theme_color_override("font_color", active_f.data.accent)
+		_load_portrait(_p1_portrait, active_f.data.sprite_dir)
+		_p1_portrait.modulate = Fighter.ALT_PALETTE_MOD if active_f.alt_palette else Color.WHITE
+	else:
+		f2 = active_f
+		_p2_name.text = ("%s (CPU)" % active_f.data.display_name.to_upper()) if active_f.is_cpu else active_f.data.display_name.to_upper()
+		_p2_name.add_theme_color_override("font_color", active_f.data.accent)
+		_load_portrait(_p2_portrait, active_f.data.sprite_dir)
+		_p2_portrait.modulate = Fighter.ALT_PALETTE_MOD if active_f.alt_palette else Color.WHITE
+	_lag_val[side] = clampf(active_f.hp / active_f.data.max_hp, 0.0, 1.0)
+	_partners[side] = partner_f
+	_tag_cds[side] = cd
+	_sync_tag_thumb(side, partner_f)
+
+
+func set_gauntlet_progress(cur: int, total: int) -> void:
+	if _tag_boxes.size() > 1 and _tag_boxes[1] != null:
+		_tag_boxes[1].visible = false
+	if _bars_canvas != null:
+		_bars_canvas.hide_p2_tag = true
+		_bars_canvas.queue_redraw()
+	if _gauntlet_lbl == null:
+		_gauntlet_lbl = Label.new()
+		_gauntlet_lbl.position = Vector2(1018.0, 118.0)
+		_gauntlet_lbl.size = Vector2(240.0, 32.0)
+		_gauntlet_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_gauntlet_lbl.add_theme_font_size_override("font_size", 20)
+		_gauntlet_lbl.add_theme_color_override("font_color", Color("ffd166"))
+		_gauntlet_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+		_gauntlet_lbl.add_theme_constant_override("outline_size", 5)
+		add_child(_gauntlet_lbl)
+	_gauntlet_lbl.text = "JEFE %d / %d" % [cur, total]
+
+
+func set_tag_cooldowns(cd0: float, cd1: float) -> void:
+	_tag_cds[0] = cd0
+	_tag_cds[1] = cd1
+
+
+func set_coop_assist(enabled: bool, cd: float, charges: int, bench_pre: String) -> void:
+	if _coop_assist_lbl == null:
+		return
+	if not enabled:
+		_coop_assist_lbl.visible = false
+		return
+	_coop_assist_lbl.visible = true
+	var who := "J1" if bench_pre == "p1_" else "J2"
+	if charges <= 0:
+		_coop_assist_lbl.text = "%s ASIST: AGOTADA" % who
+		_coop_assist_lbl.add_theme_color_override("font_color", Color("94a3b8"))
+	elif cd > 0.0:
+		_coop_assist_lbl.text = "%s ASIST: %ds (%d)" % [who, ceili(cd), charges]
+		_coop_assist_lbl.add_theme_color_override("font_color", Color("ffb703"))
+	else:
+		_coop_assist_lbl.text = "%s ASIST [X]: %d LISTO" % [who, charges]
+		_coop_assist_lbl.add_theme_color_override("font_color", Color("80ed99"))
+
+
+func _ensure_tag_widgets() -> void:
+	if not _tag_boxes.is_empty():
+		return
+	for side in 2:
+		var is_p1 := (side == 0)
+		var box := Control.new()
+		box.position = Vector2(22.0 if is_p1 else 1018.0, 112.0)
+		box.size = Vector2(240.0, 50.0)
+		box.z_index = 2
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var frame := TextureRect.new()
+		frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		frame.custom_minimum_size = Vector2(46.0, 46.0)
+		frame.position = Vector2(0.0 if is_p1 else 194.0, 2.0)
+		frame.size = Vector2(46.0, 46.0)
+		var fpath := "res://assets/ui/hud_portrait_%s.png" % ("p1" if is_p1 else "p2")
+		if ResourceLoader.exists(fpath):
+			frame.texture = load(fpath) as Texture2D
+		box.add_child(frame)
+
+		var tr := TextureRect.new()
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(36.0, 36.0)
+		tr.position = Vector2(5.0 if is_p1 else 199.0, 7.0)
+		tr.size = Vector2(36.0, 36.0)
+		tr.flip_h = not is_p1
+		box.add_child(tr)
+
+		var lbl := Label.new()
+		lbl.position = Vector2(52.0 if is_p1 else 46.0, 2.0)
+		lbl.size = Vector2(138.0, 18.0)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if is_p1 else HORIZONTAL_ALIGNMENT_RIGHT
+		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_color_override("font_color", Color.WHITE)
+		lbl.add_theme_color_override("font_outline_color", Color("0b0614"))
+		lbl.add_theme_constant_override("outline_size", 4)
+		box.add_child(lbl)
+
+		var dummy_bar := Panel.new()
+		dummy_bar.visible = false
+		box.add_child(dummy_bar)
+
+		var badge := Label.new()
+		badge.position = Vector2(194.0 if is_p1 else 2.0, 14.0)
+		badge.size = Vector2(42.0, 24.0)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.add_theme_font_size_override("font_size", 12)
+		badge.add_theme_color_override("font_color", Color("33ff73"))
+		badge.add_theme_color_override("font_outline_color", Color("0b0614"))
+		badge.add_theme_constant_override("outline_size", 4)
+		var bdg_st := StyleBoxFlat.new()
+		bdg_st.bg_color = Color(0.08, 0.06, 0.16, 0.94)
+		bdg_st.border_color = Color("33ff73")
+		bdg_st.set_border_width_all(2)
+		bdg_st.border_width_bottom = 3
+		bdg_st.set_corner_radius_all(6)
+		badge.add_theme_stylebox_override("normal", bdg_st)
+		box.add_child(badge)
+
+		add_child(box)
+		if is_p1 and _coop_assist_lbl == null:
+			_coop_assist_lbl = Label.new()
+			_coop_assist_lbl.position = Vector2(52.0, 44.0)
+			_coop_assist_lbl.size = Vector2(168.0, 18.0)
+			_coop_assist_lbl.add_theme_font_size_override("font_size", 11)
+			_coop_assist_lbl.add_theme_color_override("font_color", Color("80ed99"))
+			_coop_assist_lbl.add_theme_color_override("font_outline_color", Color("0b0614"))
+			_coop_assist_lbl.add_theme_constant_override("outline_size", 4)
+			_coop_assist_lbl.visible = false
+			box.add_child(_coop_assist_lbl)
+		_tag_boxes.append(box)
+		_tag_thumbs.append(tr)
+		_tag_labels.append(lbl)
+		_tag_bars.append(dummy_bar)
+		_tag_badges.append(badge)
+
+
+func _load_portrait(tr: TextureRect, sprite_dir: String) -> void:
+	var path := "res://assets/characters/%s/idle/idle_00.png" % sprite_dir
+	if not sprite_dir.is_empty() and ResourceLoader.exists(path):
+		tr.texture = load(path) as Texture2D
+
+
+func _set_panel_color(p: Panel, bg: Color) -> void:
+	var sb := p.get_theme_stylebox("panel") as StyleBoxFlat
+	if sb != null:
+		sb.bg_color = bg
+
+
+func _process(delta: float) -> void:
+	if f1 == null:
+		return
+	var fs := [f1, f2]
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01)
+	for i in 2:
+		var f: Fighter = fs[i]
+		var ratio := clampf(f.hp / f.data.max_hp, 0.0, 1.0)
+		_lag_val[i] = move_toward(_lag_val[i], ratio, delta * 0.45) if _lag_val[i] > ratio else ratio
+		var w := BAR_W * ratio
+		var lw: float = BAR_W * float(_lag_val[i])
+		var mw := MT_W * clampf(f.meter / 100.0, 0.0, 1.0)
+		_hp[i].size.x = w
+		_hp_lag[i].size.x = lw
+		_meter[i].size.x = mw
+		if i == 1:
+			_hp[i].position.x = P2_RIGHT_EDGE - w
+			_hp_lag[i].position.x = P2_RIGHT_EDGE - lw
+			_meter[i].position.x = (P2_RIGHT_EDGE - 3.0) - mw
+		var hp_col := Color("ff4d4d") if ratio < 0.25 else Color("ffb703")
+		_set_panel_color(_hp[i], hp_col)
+		var full := f.meter >= 100.0
+		_set_panel_color(_meter[i], Color("33ff73").lerp(Color.WHITE, pulse * 0.35) if full else Color("00e5ff"))
+		_ready_lbl[i].visible = full and not f.domain_on
+		if _bars_canvas != null:
+			_bars_canvas.hp[i] = ratio
+			_bars_canvas.lag[i] = float(_lag_val[i])
+			_bars_canvas.mt[i] = clampf(f.meter / 100.0, 0.0, 1.0)
+			_bars_canvas.guard[i] = clampf(f.guard / Fighter.MAX_GUARD, 0.0, 1.0)
+			_bars_canvas.full[i] = full
+			_bars_canvas.pulse = pulse
+			_bars_canvas.queue_redraw()
+		var other: Fighter = fs[1 - i]
+		_combo[i].text = ("%d HIT!" % other.combo_taken) if other.combo_taken >= 2 else ""
+		if _tag_enabled and i < _tag_boxes.size() and _partners[i] != null:
+			var p: Fighter = _partners[i]
+			var pratio := clampf(p.hp / p.data.max_hp, 0.0, 1.0)
+			if _bars_canvas != null:
+				_bars_canvas.tag_hp[i] = pratio
+			var bench_pre_tag := ("[J1] " if p.pre == "p1_" else "[J2] ") if (i == 0 and _coop_enabled and _tag_enabled) else ""
+			_tag_labels[i].text = bench_pre_tag + p.data.display_name.to_upper()
+			var bdg := _tag_badges[i]
+			var bdg_st := bdg.get_theme_stylebox("normal") as StyleBoxFlat
+			var key_hint := ("RB" if (i == 0 and _coop_enabled) else ("Q" if i == 0 else ("IA" if fs[i].is_cpu else "U")))
+			if p.hp <= 0.0:
+				bdg.text = "K.O."
+				bdg.add_theme_color_override("font_color", Color("ff4d4d"))
+				if bdg_st != null:
+					bdg_st.border_color = Color("ff4d4d")
+				_tag_thumbs[i].modulate = Color(0.4, 0.4, 0.45, 0.7)
+			elif _tag_cds[i] > 0.0:
+				bdg.text = "%.1fs" % _tag_cds[i]
+				bdg.add_theme_color_override("font_color", Color("ffb703"))
+				if bdg_st != null:
+					bdg_st.border_color = Color("ffb703")
+			else:
+				bdg.text = key_hint
+				bdg.add_theme_color_override("font_color", Color("33ff73"))
+				if bdg_st != null:
+					bdg_st.border_color = Color("33ff73")
+
+
+func set_time(t: float) -> void:
+	_timer_lbl.text = str(maxi(0, ceili(t)))
+
+
+func set_arcade_badge(txt: String) -> void:
+	if _arcade_badge == null:
+		_arcade_badge = Label.new()
+		_arcade_badge.position = Vector2(440.0, 92.0)
+		_arcade_badge.size = Vector2(400.0, 24.0)
+		_arcade_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_arcade_badge.add_theme_font_size_override("font_size", 14)
+		_arcade_badge.add_theme_color_override("font_color", Color("ffd166"))
+		_arcade_badge.add_theme_color_override("font_outline_color", Color("0b0614"))
+		_arcade_badge.add_theme_constant_override("outline_size", 5)
+		add_child(_arcade_badge)
+	_arcade_badge.text = txt
+	_arcade_badge.visible = not txt.is_empty()
+
+
+func set_wins(w: Array) -> void:
+	for i in 4:
+		var side := 0 if i < 2 else 1
+		var idx := i % 2
+		var won: bool = w[side] > idx
+		var tex := _gem_on if won else _gem_off
+		if tex != null:
+			_pips[i].texture = tex
+
+
+func banner(text: String, color: Color = Color.WHITE, sub: String = "", dur: float = 1.2) -> void:
+	var font := _banner.get_theme_font("font")
+	var fs := 72 if text.length() <= 12 else 56
+	if font != null:
+		while fs > 30 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x > 1060.0:
+			fs -= 2
+	_banner.add_theme_font_size_override("font_size", fs)
+	_banner.offset_left = 40.0
+	_banner.offset_right = 1240.0
+	_banner.offset_top = 128.0
+	_banner.offset_bottom = 216.0
+	_banner.text = text
+	_banner.add_theme_color_override("font_color", color)
+
+	var sub_font := _sub.get_theme_font("font")
+	var fs_sub := 28
+	if sub_font != null and not sub.is_empty():
+		while fs_sub > 18 and sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_CENTER, -1, fs_sub).x > 1060.0:
+			fs_sub -= 2
+	_sub.add_theme_font_size_override("font_size", fs_sub)
+	_sub.offset_left = 60.0
+	_sub.offset_right = 1220.0
+	_sub.offset_top = 212.0
+	_sub.offset_bottom = 256.0
+	_sub.text = sub
+
+	_banner.modulate.a = 1.0
+	_sub.modulate.a = 1.0
+	_banner.scale = Vector2(1.22, 1.22)
+	_banner.pivot_offset = Vector2(600, 44)
+	if _tween:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(_banner, "scale", Vector2.ONE, 0.16)
+	if dur > 0.0:
+		_tween.tween_interval(dur)
+		_tween.tween_property(_banner, "modulate:a", 0.0, 0.25)
+		_tween.parallel().tween_property(_sub, "modulate:a", 0.0, 0.25)
+
+
+func clear_banner() -> void:
+	_banner.text = ""
+	_sub.text = ""
+
+
+func _wire_btn(tb: TextureButton, cb: Callable) -> void:
+	tb.focus_mode = Control.FOCUS_ALL
+	tb.mouse_entered.connect(func() -> void:
+		Sfx.play("ui_hover", -4.0)
+		tb.scale = Vector2(1.07, 1.07)
+		tb.modulate = Color(1.12, 1.12, 1.12, 1.0))
+	tb.mouse_exited.connect(func() -> void:
+		tb.scale = Vector2.ONE
+		tb.modulate = Color.WHITE)
+	tb.focus_entered.connect(func() -> void:
+		tb.scale = Vector2(1.07, 1.07)
+		tb.modulate = Color(1.12, 1.12, 1.12, 1.0))
+	tb.focus_exited.connect(func() -> void:
+		tb.scale = Vector2.ONE
+		tb.modulate = Color.WHITE)
+	tb.button_down.connect(func() -> void: tb.scale = Vector2(0.95, 0.95))
+	tb.button_up.connect(func() -> void:
+		tb.scale = Vector2(1.07, 1.07) if tb.is_hovered() else Vector2.ONE)
+	tb.pressed.connect(func() -> void:
+		Sfx.play("ui_click")
+		cb.call())
+
+
+func show_menu(items: Dictionary) -> void:
+	var vals := items.values()
+	var is_story_next := items.has("Siguiente nivel") or items.has("Ver final") or items.has("Continuar historia")
+	_menu_cb = items.get("Menú principal", vals[1] if vals.size() > 1 else Callable())
+	if is_story_next:
+		var key_next := "Ver final" if items.has("Ver final") else ("Siguiente nivel" if items.has("Siguiente nivel") else "Continuar historia")
+		_story_next_cb = items.get(key_next, Callable())
+		if key_next == "Ver final":
+			if _tex_ver_final != null:
+				_btn_story_next.texture_normal = _tex_ver_final
+			_btn_story_next.tooltip_text = "VER FINAL"
+		else:
+			if _tex_siguiente != null:
+				_btn_story_next.texture_normal = _tex_siguiente
+			_btn_story_next.tooltip_text = "SIGUIENTE NIVEL"
+		_btn_story_next.visible = _story_next_cb.is_valid()
+		_revancha_cb = Callable()
+		_btn_revancha.visible = false
+	else:
+		_btn_story_next.visible = false
+		_story_next_cb = Callable()
+		_revancha_cb = items.get("Revancha", vals[0] if vals.size() > 0 else Callable())
+		_btn_revancha.visible = _revancha_cb.is_valid()
+	_btn_menu.visible = _menu_cb.is_valid()
+	_menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	_menu.visible = true
+	var vis_btns: Array = []
+	if _btn_story_next != null and _btn_story_next.visible:
+		vis_btns.append(_btn_story_next)
+	if _btn_revancha.visible:
+		vis_btns.append(_btn_revancha)
+	if _btn_menu.visible:
+		vis_btns.append(_btn_menu)
+	if not vis_btns.is_empty():
+		GF.wire_vertical(vis_btns)
+		var first_btn := vis_btns[0] as Control
+		first_btn.grab_focus()
+		first_btn.call_deferred("grab_focus")
+
+
+func set_combat_hud_visible(show_hud: bool) -> void:
+	var legacy := ["P1HpBg", "P1HpLag", "P1HpBar", "P1HpFrame", "P1MeterBg", "P1MeterBar",
+		"P2HpBg", "P2HpLag", "P2HpBar", "P2HpFrame", "P2MeterBg", "P2MeterBar"]
+	for child in get_children():
+		if child is CanvasItem and child != _banner and child != _sub and child != _menu:
+			if child.name in legacy:
+				child.visible = false
+			else:
+				child.visible = show_hud
+	if show_hud and not _tag_enabled:
+		for box in _tag_boxes:
+			box.visible = false
+	elif show_hud and _bars_canvas != null and _bars_canvas.hide_p2_tag and _tag_boxes.size() > 1 and _tag_boxes[1] != null:
+		_tag_boxes[1].visible = false
+
+
+class ArcadeBars extends Control:
+	var hp: Array[float] = [1.0, 1.0]
+	var lag: Array[float] = [1.0, 1.0]
+	var mt: Array[float] = [0.0, 0.0]
+	var guard: Array[float] = [1.0, 1.0]
+	var full: Array[bool] = [false, false]
+	var tag_on: bool = false
+	var hide_p2_tag: bool = false
+	var tag_hp: Array[float] = [1.0, 1.0]
+	var pulse: float = 0.0
+
+	func _draw() -> void:
+		# P1 HP + Meter (izquierda -> centro, ancho 444 + skew 14 = 458, ocupa x=108..566)
+		_draw_fighting_bar(108.0, 22.0, 444.0, 30.0, 14.0, hp[0], lag[0], false, Color("3a86ff"))
+		_draw_meter_bar(108.0, 58.0, 412.0, 11.0, 8.0, mt[0], full[0], false)
+		# P2 HP + Meter (espejo exacto x=714..1172, nunca toca P2Portrait en 1178)
+		_draw_fighting_bar(728.0, 22.0, 444.0, 30.0, -14.0, hp[1], lag[1], true, Color("e63946"))
+		_draw_meter_bar(760.0, 58.0, 412.0, 11.0, -8.0, mt[1], full[1], true)
+		if tag_on:
+			_draw_fighting_bar(74.0, 134.0, 132.0, 14.0, 7.0, tag_hp[0], tag_hp[0], false, Color("3a86ff"))
+			if not hide_p2_tag:
+				_draw_fighting_bar(1067.0, 134.0, 132.0, 14.0, -7.0, tag_hp[1], tag_hp[1], true, Color("e63946"))
+		# Escudos segmentados de Guardia en las esquinas inferiores
+		_draw_guard_bar(54.0, 678.0, 244.0, 18.0, 7.0, guard[0], false, Color("3a86ff"))
+		_draw_guard_bar(978.0, 678.0, 244.0, 18.0, -7.0, guard[1], true, Color("e63946"))
+
+	func _draw_guard_bar(x: float, y: float, w: float, h: float, skew: float, val: float, align_right: bool, team_col: Color) -> void:
+		var v := clampf(val, 0.0, 1.0)
+		var c_top: Color
+		var c_bot: Color
+		if v < 0.35:
+			c_top = Color("ff4d4d").lerp(Color("ff9e00"), pulse)
+			c_bot = Color("c9184a")
+		elif v < 0.60:
+			c_top = Color("ffd166")
+			c_bot = Color("f77f00")
+		else:
+			c_top = Color("70f3ff")
+			c_bot = Color("0284c7")
+
+		# Carcasa oscura biselada con borde del color de equipo
+		var bg_pts := _skew_poly(x, y, w, h, skew)
+		draw_colored_polygon(bg_pts, Color(0.05, 0.04, 0.12, 0.88))
+
+		# 5 segmentos brillantes (20% cada uno) con relleno parcial en el segmento activo
+		var segs := 5
+		var gap := 4.0
+		var pad_x := 4.0
+		var seg_w := (w - pad_x * 2.0 - gap * float(segs - 1)) / float(segs)
+		var inner_h := h - 6.0
+		var inner_skew := skew * (inner_h / h)
+		for s in segs:
+			var idx := (segs - 1 - s) if align_right else s
+			var sx := x + pad_x + float(idx) * (seg_w + gap)
+			var seg_bg := _skew_poly(sx, y + 3.0, seg_w, inner_h, inner_skew)
+			draw_colored_polygon(seg_bg, Color(0.11, 0.13, 0.24, 0.85))
+			var seg_frac := clampf((v - float(s) * 0.20) / 0.20, 0.0, 1.0)
+			if seg_frac > 0.01:
+				var fw := seg_w * seg_frac
+				var fx := (sx + seg_w - fw) if align_right else sx
+				var f_pts := _skew_poly(fx, y + 3.0, fw, inner_h, inner_skew)
+				draw_polygon(f_pts, PackedColorArray([c_top, c_top, c_bot, c_bot]))
+				var hi_pts := _skew_sub_top(fx, y + 3.0, fw, inner_h * 0.38, inner_h, inner_skew)
+				draw_colored_polygon(hi_pts, Color(1, 1, 1, 0.30))
+
+		var loop := bg_pts
+		loop.append(bg_pts[0])
+		draw_polyline(loop, Color("0b0614"), 4.0)
+		draw_polyline(loop, Color("ff4d4d") if v < 0.35 else team_col, 2.0)
+
+		# Insignia octogonal con escudo vectorial al extremo exterior
+		var badge_c := Vector2((x + w + 22.0) if align_right else (x - 16.0), y + h * 0.5)
+		var oct := PackedVector2Array([
+			badge_c + Vector2(-13, -6), badge_c + Vector2(-6, -13),
+			badge_c + Vector2(6, -13), badge_c + Vector2(13, -6),
+			badge_c + Vector2(13, 6), badge_c + Vector2(6, 13),
+			badge_c + Vector2(-6, 13), badge_c + Vector2(-13, 6),
+		])
+		draw_colored_polygon(oct, Color(0.05, 0.04, 0.12, 0.94))
+		var oct_loop := oct
+		oct_loop.append(oct[0])
+		draw_polyline(oct_loop, Color("0b0614"), 3.5)
+		draw_polyline(oct_loop, team_col, 2.0)
+		var shield := PackedVector2Array([
+			badge_c + Vector2(0, -8),
+			badge_c + Vector2(7, -5),
+			badge_c + Vector2(6, 2),
+			badge_c + Vector2(0, 8),
+			badge_c + Vector2(-6, 2),
+			badge_c + Vector2(-7, -5),
+		])
+		draw_colored_polygon(shield, c_top)
+		var shield_loop := shield
+		shield_loop.append(shield[0])
+		draw_polyline(shield_loop, Color("0b0614"), 1.8)
+
+		# Etiqueta GUARDIA discreta sobre el extremo interior
+		var font := ThemeDB.fallback_font
+		if font != null:
+			var txt_x := (x + 8.0) if align_right else (x + w - 58.0)
+			draw_string_outline(font, Vector2(txt_x, y - 5.0), "GUARDIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, Color("0b0614"))
+			draw_string(font, Vector2(txt_x, y - 5.0), "GUARDIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, c_top)
+
+	func _skew_poly(x: float, y: float, w: float, h: float, skew: float) -> PackedVector2Array:
+		var s_top := maxf(0.0, skew)
+		var s_bot := maxf(0.0, -skew)
+		return PackedVector2Array([
+			Vector2(x + s_top, y),
+			Vector2(x + w + s_top, y),
+			Vector2(x + w + s_bot, y + h),
+			Vector2(x + s_bot, y + h),
+		])
+
+	func _skew_sub_top(x: float, y: float, w: float, h_sub: float, h_full: float, skew: float) -> PackedVector2Array:
+		var t := h_sub / maxf(1.0, h_full)
+		var s_top := maxf(0.0, skew)
+		var s_bot := maxf(0.0, -skew)
+		var b_off_l := lerpf(s_top, s_bot, t)
+		return PackedVector2Array([
+			Vector2(x + s_top, y),
+			Vector2(x + w + s_top, y),
+			Vector2(x + w + b_off_l, y + h_sub),
+			Vector2(x + b_off_l, y + h_sub),
+		])
+
+	func _draw_fighting_bar(x: float, y: float, w: float, h: float, skew: float, val: float, lag_v: float, align_right: bool, team_col: Color) -> void:
+		var bg_pts := _skew_poly(x, y, w, h, skew)
+		draw_colored_polygon(bg_pts, Color(0.05, 0.04, 0.12, 0.94))
+		# Barra de daño retrasado (lag)
+		if lag_v > val + 0.002:
+			var lw := w * clampf(lag_v, 0.0, 1.0)
+			var lx := (x + w - lw) if align_right else x
+			draw_colored_polygon(_skew_poly(lx, y + 2.0, lw, h - 4.0, skew * ((h - 4.0) / h)), Color("ff2a55"))
+		# Relleno principal con gradiente vertical
+		if val > 0.002:
+			var fw := w * clampf(val, 0.0, 1.0)
+			var fx := (x + w - fw) if align_right else x
+			var inner_skew := skew * ((h - 4.0) / h)
+			var top_c: Color
+			var bot_c: Color
+			if val < 0.25:
+				top_c = Color("ff6b6b")
+				bot_c = Color("c9184a")
+			elif val < 0.55:
+				top_c = Color("ffd166")
+				bot_c = Color("f77f00")
+			else:
+				top_c = Color("80ed99")
+				bot_c = Color("2ec4b6")
+			var f_pts := _skew_poly(fx, y + 2.0, fw, h - 4.0, inner_skew)
+			draw_polygon(f_pts, PackedColorArray([top_c, top_c, bot_c, bot_c]))
+			# Brillo glass superior siguiendo exactamente la pendiente del paralelogramo
+			var hi_pts := _skew_sub_top(fx, y + 2.0, fw, (h - 4.0) * 0.36, h - 4.0, inner_skew)
+			draw_colored_polygon(hi_pts, Color(1, 1, 1, 0.28))
+		# Divisiones cada 20%
+		for s in range(1, 5):
+			var frac := float(s) * 0.2
+			var lx := x + w * frac
+			var s_top := maxf(0.0, skew)
+			var s_bot := maxf(0.0, -skew)
+			draw_line(Vector2(lx + s_top, y + 2.0), Vector2(lx + s_bot, y + h - 2.0), Color(0.04, 0.03, 0.09, 0.55), 2.0)
+		# Marco exterior oscuro + borde team + filete dorado
+		var frame_loop := bg_pts
+		frame_loop.append(bg_pts[0])
+		draw_polyline(frame_loop, Color("0b0614"), 5.0)
+		draw_polyline(frame_loop, team_col, 2.5)
+		draw_line(bg_pts[0], bg_pts[1], Color("ffd166"), 1.5)
+
+	func _draw_meter_bar(x: float, y: float, w: float, h: float, skew: float, val: float, is_full: bool, align_right: bool) -> void:
+		var bg_pts := _skew_poly(x, y, w, h, skew)
+		draw_colored_polygon(bg_pts, Color(0.04, 0.07, 0.14, 0.92))
+		if val > 0.002:
+			var fw := w * clampf(val, 0.0, 1.0)
+			var fx := (x + w - fw) if align_right else x
+			var c_top := Color("33ff73").lerp(Color.WHITE, pulse * 0.4) if is_full else Color("48cae4")
+			var c_bot := Color("00b4d8") if not is_full else Color("2dc653")
+			draw_polygon(_skew_poly(fx, y + 2.0, fw, h - 4.0, skew), PackedColorArray([c_top, c_top, c_bot, c_bot]))
+		var loop := bg_pts
+		loop.append(bg_pts[0])
+		draw_polyline(loop, Color("0b0614"), 3.5)
+		draw_polyline(loop, Color("33ff73") if is_full else Color("00b4d8"), 1.5)
+		for seg in [0.25, 0.50, 0.75]:
+			var sx: float = x + w * float(seg)
+			draw_line(Vector2(sx + skew, y), Vector2(sx, y + h), Color("0b0614"), 2.5)

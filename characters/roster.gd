@@ -1,0 +1,864 @@
+class_name Roster
+extends RefCounted
+## Plantel de amigos. Cambia los nombres/colores aquí (o migra a .tres) cuando tengas los datos reales.
+## Cada personaje tiene su propia Expansión de Dominio (escenario + combo + mejora) y su Fatality.
+
+static var _cache: Array = []
+
+
+static func get_all() -> Array:
+	if _cache.is_empty():
+		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12()]
+	return _cache
+
+
+static func by_id(id: String) -> CharacterData:
+	for c in get_all():
+		if c.id == id:
+			return c
+	return get_all()[0]
+
+
+static func _mv(key: String, dmg: float, st: int, ac: int, rc: int, hs: int, bs: int, kb: float,
+		launch: float, size: Vector2, off: Vector2, lunge: float = 0.0, meter: float = 6.0) -> AttackData:
+	var a := AttackData.new()
+	a.key = key
+	a.damage = dmg
+	a.startup = st
+	a.active = ac
+	a.recovery = rc
+	a.hitstun = hs
+	a.blockstun = bs
+	a.knockback = kb
+	a.launch = launch
+	a.size = size
+	a.offset = off
+	a.lunge = lunge
+	a.meter = meter
+	return a
+
+
+## speedf: <1 más rápido, >1 más lento. dmgf: multiplicador de daño. reach: multiplicador de alcance.
+static func _moves(speedf: float, dmgf: float, reach: float) -> Dictionary:
+	var base := [
+		_mv("l1", 30, 4, 3, 8, 18, 10, 120, 0, Vector2(70, 40), Vector2(65, -120)),
+		_mv("l2", 35, 5, 3, 9, 20, 11, 140, 0, Vector2(75, 40), Vector2(70, -110)),
+		_mv("l3", 50, 6, 4, 14, 24, 12, 320, 0, Vector2(85, 50), Vector2(75, -115)),
+		_mv("heavy", 90, 12, 4, 22, 30, 16, 500, 350, Vector2(95, 60), Vector2(80, -120)),
+		_mv("sweep", 60, 9, 4, 20, 30, 14, 100, 600, Vector2(115, 40), Vector2(80, -25)),
+		_mv("air", 55, 7, 8, 8, 22, 12, 250, 0, Vector2(80, 70), Vector2(60, -90)),
+		_mv("sa", 70, 10, 4, 18, 28, 14, 400, 0, Vector2(90, 60), Vector2(75, -110), 650.0),
+		_mv("sb", 130, 14, 6, 28, 34, 18, 650, 700, Vector2(110, 70), Vector2(85, -110), 1050.0, 12.0),
+	]
+	var out := {}
+	for a in base:
+		a.startup = maxi(2, roundi(a.startup * speedf))
+		a.recovery = maxi(4, roundi(a.recovery * speedf))
+		a.damage = roundf(a.damage * dmgf * 0.85)
+		a.size.x *= reach
+		a.offset.x *= reach
+		out[a.key] = a
+	var gb := _mv("guard_break", 45, 18, 4, 22, 34, 0, 180, 0, Vector2(105, 65), Vector2(85, -115), 260.0, 8.0)
+	gb.startup = maxi(14, roundi(gb.startup * speedf))
+	gb.recovery = maxi(16, roundi(gb.recovery * speedf))
+	gb.damage = roundf(gb.damage * dmgf * 0.85)
+	gb.size.x *= reach
+	gb.offset.x *= reach
+	gb.unblockable = true
+	gb.guard_damage = 100.0
+	out["guard_break"] = gb
+	return out
+
+
+static func _dcombo(names: Array, base: float, finisher: float) -> Array:
+	var arr := []
+	for i in names.size():
+		arr.append({"name": names[i], "dmg": roundf((finisher if i == names.size() - 1 else base) * 0.65)})
+	return arr
+
+
+static func _make(id: String, nm: String, col: Color, acc: Color, hp: float, walk: float,
+		speedf: float, dmgf: float, reach: float, fat: String, dom: Dictionary) -> CharacterData:
+	var d := CharacterData.new()
+	d.id = id
+	d.display_name = nm
+	d.color = col
+	d.accent = acc
+	d.max_hp = roundf(hp * 1.40)
+	d.walk_speed = walk
+	d.moves = _moves(speedf, dmgf, reach)
+	d.fatality_name = fat
+	d.domain = dom
+	return d
+
+
+
+## Abner: rápido, hacker, de largo alcance, con teletransporte y especial de café.
+##   Proyectil ligero (sa):      Especial               -> "print('hola')"
+##   Proyectil pesado (sb):      ↓ ↘ → + Especial       -> "sudo rm -rf /"
+##   Teletransporte (tp):        ↓ ↓ + Especial         -> 0 y 1 verdes, reaparece detrás del rival
+##   Espresso (sc):              ↓ ↙ ← + Especial       -> cura un poco y +25% de velocidad 6 s
+static func _c1() -> CharacterData:
+	var d := _make("c1", "Abner", Color("1b2a44"), Color("f2b632"), 950.0, 400.0, 0.8, 0.9, 1.0,
+		"Fork Bomb", {
+			"name": "Root Access", "tagline": "Permiso concedido. Sin escapatoria.",
+			"duration": 11.0, "dmg_mult": 1.4, "speed_mult": 1.35,
+			"combo": _dcombo(["sudo", "git push -f", "SELECT *", "chmod 777", "ping -t", "kill -9",
+				"DROP TABLE", "sudo rm -rf /"], 24.0, 80.0),
+			"palette": {"shape": "matrix", "layers": "res://assets/stages/root_access", "sky_top": Color("000a03"), "sky_bot": Color("03300f"),
+				"far": Color("04210d"), "mid": Color("03170a"), "near": Color("020f06"),
+				"floor": Color("010a04"), "accent": Color("33ff73")}})
+	d.fatality_style = "fork_bomb"
+	d.sprite_dir = "abner"
+	d.intro_line = "Listo el código. Que empiece el combate."
+	d.intro_vs = {
+		"c2": "Juls, ni con todas tus cartas me vas a enredar hoy.",
+		"c3": "David, baja la moto que aquí se gana a punta de lógica.",
+		"c4": "Miguel, mucho verbo... veamos si te corre el código.",
+		"c5": "Negro, respira que apenas vamos en el primer round.",
+		"c6": "Cetina, deja el celular antes de que te cierre el programa.",
+		"c7": "Profe, ¡el código ya corre sin un solo error!",
+		"c8": "Amor... ¿en serio me vas a tirar un michi?",
+		"c9": "Ronald, mucho moonwalk... pero hoy te falta código.",
+		"c10": "Profe Fabian, la IA ayuda... pero yo sí entiendo el código.",
+		"c11": "Santiago, mucho gimnasio y Corvette, pero hoy te gano con lógica.",
+		"c12": "Borrego, deja tanta pereza que toca entregar el trabajo ya.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 55.0
+	sa.startup = 10
+	sa.active = 1
+	sa.recovery = 20
+	sa.proj_speed = 700.0
+	sa.proj_text = "print('hola')"
+	sa.size = Vector2(190, 44)
+	sa.offset = Vector2(0, -115)
+	sa.knockback = 300.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 115.0
+	sb.startup = 16
+	sb.active = 1
+	sb.recovery = 30
+	sb.proj_speed = 1100.0
+	sb.proj_text = "sudo rm -rf /"
+	sb.size = Vector2(260, 80)
+	sb.offset = Vector2(0, -115)
+	sb.launch = 650.0
+	sb.lunge = 0.0
+	var sc := _mv("sc", 0, 14, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "coffee"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 24, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "coldbrew"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+
+static func _c1_old() -> CharacterData:
+	return _make("c1", "Abner", Color("1b2a44"), Color("f2b632"), 950.0, 400.0, 0.8, 0.9, 1.0,
+		"Mil Cortes", {
+			"name": "Tormenta Carmesí", "tagline": "Nadie escapa a la velocidad",
+			"duration": 10.0, "dmg_mult": 1.4, "speed_mult": 1.35,
+			"combo": _dcombo(["¡ZAS!", "¡ZAS!", "¡ZAS!", "¡ZAS!", "¡ZAS!", "¡ZAS!", "¡ZAS!", "¡MIL CORTES!"], 22.0, 70.0),
+			"palette": {"shape": "spikes", "sky_top": Color("2b0008"), "sky_bot": Color("8a0f1f"),
+				"far": Color("5c0a14"), "mid": Color("3d0610"), "near": Color("24030a"),
+				"floor": Color("1a0207"), "accent": Color("ff4d5e")}})
+
+
+## Juls: peleador táctico con baraja de póker, calculador y veloz.
+##   Proyectil ligero (sa):      Especial               -> "Ráfaga de Dealer" (3 naipes giratorios en abanico)
+##   Proyectil pesado (sb):      ↓ ↘ → + Especial       -> "Maldita Suma" (Abanico de 6 cartas que suman 16)
+##   Pide Carta (sc):            ↓ ↙ ← + Especial       -> "Pide Carta" ([10♠]+[6♥]=16, entra en tilt +40% daño)
+##   Deck Cut (sd):              ← ↙ ↓ + Especial       -> Trampa de naipes cortantes en el suelo
+##   Teletransporte (tp):        ↓ ↓ + Especial         -> Se desintegra en cartas y reaparece detrás del rival
+static func _c2() -> CharacterData:
+	var d := _make("c2", "Juls", Color("18181c"), Color("e63946"), 1000.0, 360.0, 0.85, 1.0, 1.1,
+		"52 Pick-Up", {
+			"name": "Mesa Final", "tagline": "La casa nunca pierde... y a Juls siempre le suma 16.",
+			"duration": 11.0, "dmg_mult": 1.45, "speed_mult": 1.3,
+			"combo": _dcombo(["Barajar", "Apuesta Ciega", "El Flop", "El Turn", "El River", "All-In", "10 en mano... cae un 6...", "¡10 + 6 = 16! (BOOM)"], 26.0, 116.0),
+			"palette": {"shape": "diamonds", "layers": "res://assets/stages/mesa_final", "sky_top": Color("1a0520"), "sky_bot": Color("420c54"),
+				"far": Color("2b0838"), "mid": Color("1b0524"), "near": Color("120318"),
+				"floor": Color("0b0210"), "accent": Color("e63946")}})
+	d.fatality_style = "card_storm"
+	d.sprite_dir = "juls"
+	d.intro_line = "La casa nunca pierde... aunque siempre sume 16."
+	d.intro_vs = {
+		"c1": "Abner, ni tu código descifra mi siguiente carta.",
+		"c3": "David, deja las fichas quietas que la mesa es mía.",
+		"c4": "Miguel, buena labia... pero yo tengo póker.",
+		"c5": "Negro, no te pongas morado que apenas estoy barajando.",
+		"c6": "Cetina, aquí no fiamos tragos... solo derrotas.",
+		"c7": "Profe, hoy apuesto el semestre en una sola mano.",
+		"c8": "Carito, ¿un café cargado mientras reparto?",
+		"c9": "Ronald, ni bailando te escapas del Bankai.",
+		"c10": "Fabian, ¿Mugetsu contra mi Bankai? Me gusta ese reto.",
+		"c11": "Santiago, veamos si ese músculo aguanta la maldición del 16.",
+		"c12": "Borrego, mucha mente tranquila, pero hoy te barajo el destino.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 22.0
+	sa.startup = 9
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 780.0
+	sa.proj_text = "[A♠]"
+	sa.size = Vector2(56, 56)
+	sa.offset = Vector2(0, -115)
+	sa.knockback = 180.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 22.0
+	sb.startup = 15
+	sb.active = 1
+	sb.recovery = 28
+	sb.proj_speed = 980.0
+	sb.proj_text = "[10♠]+[6♥]=16"
+	sb.size = Vector2(56, 56)
+	sb.offset = Vector2(0, -115)
+	sb.launch = 520.0
+	sb.lunge = 0.0
+	var sc := _mv("sc", 0, 14, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "curse_16"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "card_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+
+## David: "El Crupier Bilingüe" — rápido, táctico con fichas de póker y la moto en pique.
+##   Proyectil ligero (sa):      H / P                  -> "ALL IN!" (ficha dorada veloz)
+##   ¿Tienes moto? (sb):         → + H/P (o ↓ → + H/P)  -> Aparece la chica ("¿Tienes moto?") y lanza la moto en pique
+##   House Rules (sc):           ← + H/P (o ↓ ← + H/P)  -> "House Rules" (cura + velocidad)
+##   Split the Pot (sd):         ↓ + H/P                -> Trampa de fichas/cartas en el suelo
+##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Sleight of Hand" (reaparece detrás del rival)
+static func _c3() -> CharacterData:
+	var d := _make("c3", "David", Color("1d3557"), Color("ffd166"), 980.0, 380.0, 0.85, 0.95, 1.05,
+		"¡A Todo Pique!", {
+			"name": "Fury of the Dealer", "tagline": "Se acabó la paciencia. ¡The house is FURIOUS!",
+			"duration": 11.0, "dmg_mult": 1.45, "speed_mult": 1.35,
+			"combo": _dcombo(["¡NO ME PROVOQUES!", "Double Down!", "¡MESA VOLTEADA!", "Checkmate!", "¡FURIA TOTAL!", "¿Tienes moto?", "¡A PURO PIQUE!"], 26.0, 112.0),
+			"palette": {"shape": "spikes", "layers": "res://assets/stages/david_fury", "sky_top": Color("1f0204"), "sky_bot": Color("a3161b"),
+				"far": Color("6b0b10"), "mid": Color("420609"), "near": Color("260305"),
+				"floor": Color("160203"), "accent": Color("ffaa00")}})
+	d.fatality_style = "moto_frenzy"
+	d.sprite_dir = "david"
+	d.intro_line = "¿Tienes moto... o prefieres irte caminando?"
+	d.intro_vs = {
+		"c1": "Abner, mucho teclado pero cero cilindraje.",
+		"c2": "Juls, te apuesto las llaves a que no aguantas un pique.",
+		"c4": "Miguel, a mí no me convences ni con tu novia.",
+		"c5": "Negro, ¡escucha cómo ruge este motor!",
+		"c6": "Cetina, súbete atrás pero sin botar el trago.",
+		"c7": "Profe, ¡me vine en moto para no llegar tarde al parcial!",
+		"c8": "Carito, ¡un espresso doble para el pique!",
+		"c9": "Ronald, ¡baila al ritmo del escape!",
+		"c10": "Profe Fabian, ¿calculamos a qué velocidad pasa mi moto?",
+		"c11": "Santiago, ¡tu Corvette naranja contra mi moto infernal!",
+		"c12": "Borrego, ¿ese halo aguanta que le pase por encima en moto?",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 48.0
+	sa.startup = 9
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 760.0
+	sa.proj_text = "ALL IN!"
+	sa.size = Vector2(96, 48)
+	sa.offset = Vector2(0, -115)
+	sa.knockback = 240.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 115.0
+	sb.startup = 15
+	sb.active = 1
+	sb.recovery = 26
+	sb.proj_speed = 860.0
+	sb.proj_text = "¡PIQUE!"
+	sb.size = Vector2(118, 86)
+	sb.offset = Vector2(0, -82)
+	sb.knockback = 380.0
+	sb.launch = 340.0
+	sb.lunge = 0.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "rage_buff"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "chip_mine"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+
+## Miguel: carismático, elocuente y luchador en dúo con su novia ("Amor").
+##   Proyectil ligero (sa):      H / P                  -> "Puro Verbo" (onda de diálogo)
+##   Combo Dúo (sb):             → + H/P (o ↓ → + H/P)  -> "¡Amor, Míralo!" (Amor aparece y golpea en conjunto)
+##   Convencimiento (sc):        ← + H/P (o ↓ ← + H/P)  -> "Poder de Convencimiento" (cura + buff + medidor)
+##   Emboscada (sd):             ↓ + H/P                -> "Emboscada de Pareja" (Amor sale del suelo)
+##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Cambio de Escena" (aparece detrás del rival)
+static func _c4() -> CharacterData:
+	var d := _make("c4", "Miguel", Color("1d4ed8"), Color("ffd166"), 980.0, 375.0, 0.85, 0.95, 1.05,
+		"Discurso Final", {
+			"name": "La Última Palabra", "tagline": "Nadie le gana una discusión... menos los dos juntos.",
+			"duration": 11.0, "dmg_mult": 1.45, "speed_mult": 1.35,
+			"combo": _dcombo(["¡Escúchame!", "Punto 1...", "¡Amor, míralo!", "Sin excusas", "¡A dos voces!", "¡CASO CERRADO!"], 28.0, 110.0),
+			"palette": {"shape": "pillars", "layers": "res://assets/stages/miguel_debate", "sky_top": Color("07102a"), "sky_bot": Color("1b3b8b"),
+				"far": Color("132966"), "mid": Color("0d1c47"), "near": Color("08112e"),
+				"floor": Color("050b1f"), "accent": Color("ffd166")}})
+	d.fatality_style = "duo_speech"
+	d.sprite_dir = "miguel"
+	d.intro_line = "Hablemos claro... hoy pierdes."
+	d.intro_vs = {
+		"c1": "Abner, te voy a debatir hasta la última línea de código.",
+		"c2": "Juls, tus cartas no valen contra un buen argumento.",
+		"c3": "Amor, mira al de la moto.",
+		"c5": "Respira hondo, que esto va a ser rápido.",
+		"c6": "Cetina, deja la tusa y concéntrate en el combate.",
+		"c7": "Profe, ¡le sustento el proyecto de palabra!",
+		"c8": "Carito, ¡Amor dice que le des suave con el café!",
+		"c9": "Ronald, buen baile, pero aquí gana el argumento.",
+		"c10": "Profe Fabian, muy buenas clases, pero aquí gana el que habla mejor.",
+		"c11": "Santiago, la fuerza bruta no vence a un buen argumento.",
+		"c12": "Borrego, eres brillante, pero hoy te gana quien sí se mueve.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 50.0
+	sa.startup = 9
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 760.0
+	sa.proj_text = "¡ESCÚCHAME!"
+	sa.size = Vector2(165, 48)
+	sa.offset = Vector2(0, -115)
+	sa.knockback = 260.0
+	var sb := _mv("sb", 105, 11, 5, 22, 32, 16, 480, 560, Vector2(150, 85), Vector2(95, -110), 420.0, 12.0)
+	sb.effect = "amor_combo"
+	d.moves["sb"] = sb
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "eloquence_buff"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "amor_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+
+## Negro: enojón, futbolero y cómico ("¡Se fue la luz!" + "¡YA ME ESTRESÉ!").
+##   Proyectil ligero (sa):      H / P                  -> "¡BALONAZO!" (balón morado en llamas)
+##   Ráfaga Futbolera (sb):      → + H/P (o ↓ → + H/P)  -> "¡HAT-TRICK DE RABIA!" (3 balones morados)
+##   Estrés Máximo (sc):         ← + H/P (o ↓ ← + H/P)  -> "¡YA ME ESTRESÉ!" (se pone morado + +35% DMG)
+##   Trampa de Falta (sd):       ↓ + H/P                -> "¡TARJETA ROJA!" (cono + tarjeta en el suelo)
+##   Teletransporte (tp):        ↓ ↓ + H/P              -> "¡Se fue la luz!" (apagón + reflector atrás)
+static func _c5() -> CharacterData:
+	var d := _make("c5", "Negro", Color("9333ea"), Color("e879f9"), 1050.0, 345.0, 0.90, 1.05, 1.08,
+		"¡Tiro Libre al Arco!", {
+			"name": "¡YA ME ESTRESÉ!", "tagline": "Pausa incómoda... ¡y se pone morado a balonazos!",
+			"duration": 11.5, "dmg_mult": 1.48, "speed_mult": 1.32,
+			"combo": _dcombo(["...", "¡YA ME ESTRESÉ!", "¡BALONAZO!", "¡CHILENA!", "¡TARJETA ROJA!", "¡GOLAZO!"], 28.0, 115.0),
+			"palette": {"shape": "circles", "layers": "res://assets/stages/negro_stress", "sky_top": Color("18052e"), "sky_bot": Color("5b21b6"),
+				"far": Color("3b0764"), "mid": Color("240b42"), "near": Color("140529"),
+				"floor": Color("142e1b"), "accent": Color("e879f9")}})
+	d.fatality_style = "soccer_frenzy"
+	d.sprite_dir = "negro"
+	d.intro_line = "Ojalá no me hagan estresar hoy..."
+	d.intro_vs = {
+		"c1": "¡Mucho código y poco fútbol!",
+		"c2": "¡Deja de sacar ese 16 que ya me estresé!",
+		"c3": "¡Deja el ruido de esa moto que me estreso!",
+		"c4": "¡Miguel, deja tanta habladera y juega!",
+		"c6": "¡Cetina, suelta esa botella que esto es cancha!",
+		"c7": "¡Profe, otro parcial sorpresa y me pongo morado!",
+		"c8": "¡Carito, no me sueltes los gatos que me estreso!",
+		"c9": "¡Ronald, apaga esa música disco que me estreso!",
+		"c10": "Profe Fabian, ¿cómo está tan relajado con tanta matemática?",
+		"c11": "Santiago, ¡deja de entrenar un segundo que me estresas!",
+		"c12": "Borrego, ¿cómo puedes estar tan tranquilo mientras todo arde?",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 55.0
+	sa.startup = 9
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 760.0
+	sa.proj_text = "¡BALONAZO!"
+	sa.size = Vector2(72, 64)
+	sa.offset = Vector2(0, -108)
+	sa.knockback = 280.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 42.0
+	sb.startup = 11
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 780.0
+	sb.proj_text = "¡HAT-TRICK!"
+	sb.size = Vector2(70, 62)
+	sb.offset = Vector2(0, -108)
+	sb.knockback = 310.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "stress_buff"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "redcard_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+
+## Cetina: "El Virgen Borracho" — estilo Drunken Master, recarga viendo el celular, botellazos y tanque en dominio.
+##   Proyectil ligero (sa):      H / P                  -> "¡Botellazo!" (botella giratoria verde)
+##   Ronda de Tragos (sb):       → + H/P (o ↓ → + H/P)  -> "¡Ronda de Tragos!" (3 botellas en abanico)
+##   Celular y Tusa (sc):        ← + H/P (o ↓ ← + H/P)  -> "¡Qué lindas... pero por qué no me aman!" (+medidor, +HP, +35% DMG)
+##   Visto ✓✓ y Charco (sd):     ↓ + H/P                -> Trampa de licor y "Visto ✓✓" que frena al rival
+##   Teletransporte (tp):        ↓ ↓ + H/P              -> "¡Laguna Mental!" (mareado detrás del rival)
+##   Dominio:                    +65% DMG y -35% daño recibido, pero más lento (0.78×) y puntería borracha.
+static func _c6() -> CharacterData:
+	var d := _make("c6", "Cetina", Color("7c3aed"), Color("f59e0b"), 1040.0, 335.0, 0.94, 1.04, 1.06,
+		"¡Me Tiemblan Las Piernas!", {
+			"name": "¡¿Por Qué No Me Quieren?!", "tagline": "Se tomó el trago... ¡más duro y aguantador, pero más lento y chueco!",
+			"duration": 12.0, "dmg_mult": 1.65, "speed_mult": 0.78,
+			"combo": _dcombo(["*Ve el celular*", "*Toma un trago*", "¡¿POR QUÉ NO ME QUIEREN?!", "¡BOTELLAZO!", "¡OTRO TRAGO!", "¡PA' LA CASA!"], 32.0, 130.0),
+			"palette": {"shape": "circles", "layers": "res://assets/stages/cetina_cantina", "sky_top": Color("1a0628"), "sky_bot": Color("4c1d95"),
+				"far": Color("3b0764"), "mid": Color("2a0a3d"), "near": Color("180524"),
+				"floor": Color("1b1008"), "accent": Color("f59e0b")}})
+	d.fatality_style = "drunk_frenzy"
+	d.sprite_dir = "cetina"
+	d.intro_line = "¡Qué lindas... pero por qué no me aman!"
+	d.intro_vs = {
+		"c1": "Abner, dame otro código... pero en botella.",
+		"c2": "Juls, hoy me tomo hasta el 16.",
+		"c3": "David, ¿tienes moto pa' llevarme a tomar?",
+		"c4": "Miguel, tú sí tienes novia... ¡qué envidia!",
+		"c5": "Negro, no te estreses y tómate un trago conmigo.",
+		"c7": "Profe, ¡no me deje en habilitación por favor!",
+		"c8": "Carito, dame un tinto bien cargado pa' la tusa.",
+		"c9": "Ronald, pon una de despecho pa' bailar la tusa.",
+		"c10": "Profe Fabian, ¡hoy pasamos web y cálculo con un traguito!",
+		"c11": "Santiago, ¿cambiamos ese pre-entreno por una fría?",
+		"c12": "Borrego, un trago y se te quita hasta la pereza celestial.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 54.0
+	sa.startup = 10
+	sa.active = 1
+	sa.recovery = 19
+	sa.proj_speed = 730.0
+	sa.proj_text = "¡BOTELLAZO!"
+	sa.size = Vector2(54, 54)
+	sa.offset = Vector2(0, -110)
+	sa.knockback = 280.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 40.0
+	sb.startup = 13
+	sb.active = 1
+	sb.recovery = 25
+	sb.proj_speed = 740.0
+	sb.proj_text = "¡SALUD!"
+	sb.size = Vector2(54, 54)
+	sb.offset = Vector2(0, -110)
+	sb.knockback = 310.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 14, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "phone_recharge"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "visto_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+
+## Cristian ("El Profe · Jefe Final"): carismático, divertido y exigente.
+##   Proyectil ligero (sa):      H / P                  -> "¡Build Failed!" (shuriken de error </>)
+##   Ráfaga de Rúbrica (sb):     → + H/P (o ↓ → + H/P)  -> "¡Nota 0.0!" (3 shurikens de código en abanico)
+##   Un Sorbo y Sigan (sc):      ← + H/P (o ↓ ← + H/P)  -> Toma de su termo negro 🤙 (+HP, +medidor, Modo Exigente)
+##   Parcial Sorpresa (sd):      ↓ + H/P                -> Sello QUIZ en el suelo que detona y ralentiza
+##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Revisión de Código" (Hiraishin dorado/azul detrás)
+##   Dominio:                    "SUSTENTACIÓN FINAL" — transformación Goku/Naruto (profe_domain), +45% DMG y +25% velocidad.
+static func _c7() -> CharacterData:
+	var d := _make("c7", "Cristian", Color("1d4ed8"), Color("fbbf24"), 1150.0, 345.0, 0.90, 1.06, 1.08,
+		"¡Nos Vemos en Habilitación!", {
+			"name": "SUSTENTACIÓN FINAL", "tagline": "Modo Exigente + Ki Saiyajin y Chakra Sabio: ¡explícame esa línea!",
+			"duration": 12.0, "dmg_mult": 1.45, "speed_mult": 1.25,
+			"combo": _dcombo(["¡Explícame esa línea!", "¿Y las pruebas unitarias?", "¡Faltó el punto y coma!", "¡Revisión de código!", "¡APLAZADO!"], 30.0, 120.0),
+			"palette": {"shape": "circles", "layers": "res://assets/stages/profe_domain", "sky_top": Color("07102a"), "sky_bot": Color("1e3a8a"),
+				"far": Color("172554"), "mid": Color("0f172a"), "near": Color("080d1a"),
+				"floor": Color("111827"), "accent": Color("fbbf24")}})
+	d.fatality_style = "profe_fail"
+	d.sprite_dir = "profe"
+	d.intro_line = "Abran el editor... hoy hay parcial sorpresa."
+	d.intro_vs = {
+		"c1": "Abner, ¿y el código sin IA dónde está?",
+		"c2": "Juls, esto no es póker... ¡susténtame el código!",
+		"c3": "David, baja la moto y entrega el taller.",
+		"c4": "Miguel, hablas muy bonito... pero ¿dónde está el proyecto?",
+		"c5": "Negro, no te estreses que apenas es el primer quiz.",
+		"c6": "Cetina, deja el celular que ya voy a cerrar la plataforma.",
+		"c8": "Carito, veamos si ese latte art pasa mis pruebas.",
+		"c9": "Ronald, ¿esto es sustentación o discoteca de los 80?",
+		"c10": "Fabian, ¡veamos esa página web y ese Mugetsu en vivo!",
+		"c11": "Santiago, ¡buen PR en el gym, ahora demuestra lógica aquí!",
+		"c12": "Borrego, tienes el talento de sobra... ¡demuéstralo en vivo!",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 54.0
+	sa.startup = 9
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 860.0
+	sa.proj_text = "BUILD FAILED"
+	sa.size = Vector2(56, 56)
+	sa.offset = Vector2(0, -110)
+	sa.knockback = 280.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 40.0
+	sb.startup = 11
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 840.0
+	sb.proj_text = "0.0!"
+	sb.size = Vector2(54, 54)
+	sb.offset = Vector2(0, -110)
+	sb.knockback = 310.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "profe_coffee"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "quiz_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+## Carito: barista felina rápida y técnica, con gatito que araña, arte latte y Transformación Gatuna.
+##   Proyectil ligero (sa):      H / P                  -> "Zarpazo Latte" (onda de espuma felina)
+##   Proyectil pesado (sb):      → + H/P (o ↓ → + H/P)  -> "¡Triple Espresso + Garra!" (proyectil felino pesado)
+##   Arte Latte Perfecto (sc):   ← + H/P (o ↓ ← + H/P)  -> Toma su taza de arte latte (+70 HP, +25% vel 6s)
+##   ¡Michi al Ataque! (sd):     ↓ + H/P                -> Invoca un gatito negro en el suelo que salta y araña
+##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Paso Felino" (reaparece detrás entre vapor y patitas)
+##   Dominio:                    "Santuario Neko-Barista" — Transformación Gatuna (carito_domain), +42% DMG y +32% vel.
+static func _c8() -> CharacterData:
+	var d := _make("c8", "Carito", Color("3b2314"), Color("ff8fab"), 960.0, 390.0, 0.82, 0.95, 1.0,
+		"Nueve Vidas en Taza", {
+			"name": "Santuario Neko-Barista", "tagline": "Hoy el menú es espresso doble y nueve vidas.",
+			"duration": 11.5, "dmg_mult": 1.42, "speed_mult": 1.32,
+			"combo": _dcombo(["Molienda Fina", "Prensa Francesa", "Vapor a Presión", "Maullido Supersónico",
+				"Lluvia de Granos", "Manada de Michis", "Arte Latte Supremo", "¡Cuenta Pagada con Propina!"], 24.0, 95.0),
+			"palette": {"shape": "circles", "layers": "res://assets/stages/carito_domain", "sky_top": Color("1a0a18"), "sky_bot": Color("4c1d45"),
+				"far": Color("2b1228"), "mid": Color("1f0d1c"), "near": Color("120710"),
+				"floor": Color("1c0f0a"), "accent": Color("ff8fab")}})
+	d.fatality_style = "cat_barista"
+	d.sprite_dir = "carito"
+	d.intro_line = "¿Un espresso doble... o nueve vidas?"
+	d.intro_vs = {
+		"c1": "Amor, hoy te toca perder contra la barista.",
+		"c2": "Juls, ni con todas tus cartas le ganas a mis michis.",
+		"c3": "David, ¡baja esa moto que asustas a los gatos!",
+		"c4": "Miguel, ¡ni con discursos te salvas de un arañazo!",
+		"c5": "Negro, tómate un latte y deja de estresarte.",
+		"c6": "Cetina, deja esa cerveza y tómate un buen latte.",
+		"c7": "Profe, ¡este proyecto sí tiene arte latte 5.0!",
+		"c9": "Ronald, ¡música disco con un buen latte suena brutal!",
+		"c10": "Profe Fabian, ¿un café tranquilo mientras revisamos variables?",
+		"c11": "Santiago, ¡te preparo un espresso doble antes de tu serie!",
+		"c12": "Borrego, ¡tómate este café bien cargado para despertar esas alas!",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 58.0
+	sa.startup = 9
+	sa.active = 1
+	sa.recovery = 19
+	sa.proj_speed = 740.0
+	sa.proj_text = "¡ZARPAZO LATTE!"
+	sa.size = Vector2(70, 58)
+	sa.offset = Vector2(0, -110)
+	sa.knockback = 280.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 118.0
+	sb.startup = 13
+	sb.active = 1
+	sb.recovery = 25
+	sb.proj_speed = 820.0
+	sb.proj_text = "¡NEKO LATTE!"
+	sb.size = Vector2(96, 82)
+	sb.offset = Vector2(0, -110)
+	sb.knockback = 420.0
+	sb.launch = 620.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "coffee_cat"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "michi_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+
+## Ronald ("El Rey del Flow / Disco 80s"): ágil bailarín urbano que se transforma en leyenda disco de los 80s.
+##   Proyectil ligero (sa):      H / P                  -> "Onda Groove" (onda musical neón)
+##   Proyectil pesado (sb):      → + H/P (o ↓ → + H/P)  -> "Bola Disco Láser" (bola giratoria con rayos)
+##   Subir el Beat (sc):         ← + H/P (o ↓ ← + H/P)  -> Cura +65 HP, +28% velocidad 6s y activa RonaldAura
+##   Pista Electrizante (sd):    ↓ + H/P                -> Baldosa luminosa 80s en el suelo que lanza al rival
+##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Moonwalk Warp" (reaparece detrás al ritmo)
+##   Dominio:                    "Fiebre Disco 80s" — Transformación Bailarín 80s (ronald_domain), +44% DMG y +36% vel.
+static func _c9() -> CharacterData:
+	var d := _make("c9", "Ronald", Color("0891b2"), Color("22d3ee"), 975.0, 395.0, 0.80, 0.96, 1.02,
+		"Último Baile Mortal", {
+			"name": "Fiebre Disco 80s", "tagline": "Luces neón, bola disco y el mejor paso de los 80.",
+			"duration": 11.5, "dmg_mult": 1.44, "speed_mult": 1.36,
+			"combo": _dcombo(["Toprock", "Moonwalk", "Giro 360°", "Windmill",
+				"Flare Kick", "Fiebre Disco", "Rayo Láser", "¡FINAL DEL SHOW!"], 25.0, 100.0),
+			"palette": {"shape": "circles", "layers": "res://assets/stages/ronald_domain", "sky_top": Color("1a0536"), "sky_bot": Color("6b21a8"),
+				"far": Color("3b0764"), "mid": Color("240b42"), "near": Color("140529"),
+				"floor": Color("0f0720"), "accent": Color("22d3ee")}})
+	d.fatality_style = "disco_fever"
+	d.sprite_dir = "ronald"
+	d.intro_line = "¡Sube el volumen que empezó la fiesta!"
+	d.intro_vs = {
+		"c1": "Abner, deja el código y tírate un paso.",
+		"c2": "Juls, ni con Bankai sigues este ritmo.",
+		"c3": "David, baja de esa moto y baila.",
+		"c4": "Miguel, menos discurso y más groove.",
+		"c5": "Negro, relájate que con este beat se te quita el estrés.",
+		"c6": "Cetina, guarda esa botella que vamos a bailar.",
+		"c7": "Profe, ¡este proyecto merece 5.0 en ritmo!",
+		"c8": "Carito, ¡prepara un espresso que hoy bailamos toda la noche!",
+		"c10": "Profe Fabian, ¿su Mugetsu aguanta el ritmo de los 80?",
+		"c11": "Santiago, ¡baila al beat mientras levantas esas pesas!",
+		"c12": "Borrego, ni modo de quedarse dormido con este temazo ochentoso.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 55.0
+	sa.startup = 9
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 760.0
+	sa.proj_text = "¡ONDA GROOVE!"
+	sa.size = Vector2(72, 60)
+	sa.offset = Vector2(0, -110)
+	sa.knockback = 270.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 115.0
+	sb.startup = 13
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 840.0
+	sb.proj_text = "¡BOLA DISCO!"
+	sb.size = Vector2(96, 84)
+	sb.offset = Vector2(0, -110)
+	sb.knockback = 420.0
+	sb.launch = 620.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "disco_beat"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "dance_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+
+## Fabian ("El Relajado"): profe de desarrollo web y matemática computacional; enseña a usar IA dominando variables y arquitectura.
+## Transformación: Forma Getsuga Tensho Final (Mugetsu).
+static func _c10() -> CharacterData:
+	var d := _make("c10", "Fabian", Color("0d9488"), Color("2dd4bf"), 1000.0, 375.0, 0.86, 1.0, 1.04,
+		"Cero Absoluto: Mugetsu", {
+			"name": "Arquitectura Final: Mugetsu", "tagline": "Variables claras, lógica limpia y el tajo final del vacío.",
+			"duration": 12.0, "dmg_mult": 1.48, "speed_mult": 1.32,
+			"combo": _dcombo(["Variable Cero", "Grafo Limpio", "Refactor", "Dominio DOM",
+				"Vector Propio", "Reiatsu Negro", "Getsuga Final", "¡MUGETSU!"], 26.0, 105.0),
+			"palette": {"shape": "grid", "layers": "res://assets/stages/fabian_domain", "sky_top": Color("070b14"), "sky_bot": Color("1e1b4b"),
+				"far": Color("111827"), "mid": Color("0f172a"), "near": Color("090d16"),
+				"floor": Color("060911"), "accent": Color("2dd4bf")}})
+	d.fatality_style = "mugetsu_final"
+	d.sprite_dir = "fabian"
+	d.intro_line = "La IA ayuda, pero tú mandas en las variables y tu lógica."
+	d.intro_vs = {
+		"c1": "Abner, la IA acelera, pero mira siempre qué variables tocas.",
+		"c2": "Juls, buena lógica... vamos a ordenar ese 16.",
+		"c3": "David, antes de acelerar la moto revisa bien tu código.",
+		"c4": "Miguel, buena idea... pero falta armar bien el programa.",
+		"c5": "Negro, respira tranquilo; con código ordenado no hay estrés.",
+		"c6": "Cetina, dejar variables sueltas es como esa botella: siempre da error.",
+		"c7": "Colega Cristian, hoy toca duelo de programación y cálculo.",
+		"c8": "Carito, un buen café y una página bien hecha no fallan nunca.",
+		"c9": "Ronald, buen ritmo... pero aquí manda la lógica.",
+		"c11": "Santiago, mucha fuerza de gym... recuerda calcular bien las palancas.",
+		"c12": "Borrego, mente brillante: usa la IA a favor sin quedarte dormido.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 58.0
+	sa.startup = 10
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 740.0
+	sa.proj_text = "¡NODO MATRIZ!"
+	sa.size = Vector2(74, 62)
+	sa.offset = Vector2(0, -112)
+	sa.knockback = 280.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 118.0
+	sb.startup = 14
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 820.0
+	sb.proj_text = "¡MUGETSU!"
+	sb.size = Vector2(98, 88)
+	sb.offset = Vector2(0, -112)
+	sb.knockback = 430.0
+	sb.launch = 620.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "fabian_zen"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "var_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+## Santiago ("El Titán del Hierro"): físico de gym, disco de 45 lb y transformación estilo Toji/Titán Desatado.
+static func _c11() -> CharacterData:
+	var d := _make("c11", "Santiago", Color("ea580c"), Color("fb923c"), 1080.0, 365.0, 0.88, 1.12, 1.06,
+		"Impacto Sísmico: PR Máximo", {
+			"name": "Templo del Hierro", "tagline": "Camisa rasgada, puro hierro y récord personal al límite.",
+			"duration": 12.0, "dmg_mult": 1.52, "speed_mult": 1.30,
+			"combo": _dcombo(["Calentamiento", "Press Titán", "Disco 45", "Drop Set",
+				"Sin Camisa", "Furia Toji", "Récord Personal", "¡PR MÁXIMO!"], 27.0, 110.0),
+			"palette": {"shape": "grid", "layers": "res://assets/stages/santiago_domain", "sky_top": Color("110805"), "sky_bot": Color("431407"),
+				"far": Color("1c1917"), "mid": Color("292524"), "near": Color("0c0a09"),
+				"floor": Color("09090b"), "accent": Color("fb923c")}})
+	d.fatality_style = "titan_smash"
+	d.sprite_dir = "santiago"
+	d.intro_line = "No hay excusas: hoy rompemos el récord personal en la arena."
+	d.intro_vs = {
+		"c1": "Abner, suelta el teclado un rato y carga discos de 45 conmigo.",
+		"c2": "Juls, tus cartas no pesan nada comparadas con mi barra.",
+		"c3": "David, ¡el Corvette naranja le saca ventaja a cualquier moto!",
+		"c4": "Miguel, menos labia y más repeticiones al fallo.",
+		"c5": "Negro, ven al gym conmigo y se te quita todo ese estrés.",
+		"c6": "Cetina, deja la cerveza que hoy toca pierna pesada.",
+		"c7": "Profe Cristian, ¡a prueba física también se gana el semestre!",
+		"c8": "Carito, ese espresso cargado es el mejor pre-entreno.",
+		"c9": "Ronald, pon ese beat bien duro que voy por PR máximo.",
+		"c10": "Profe Fabian, el código manda, pero el músculo también empuja.",
+		"c12": "Borrego, levántate de esa silla que hoy toca levantar fierro.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 62.0
+	sa.startup = 10
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 730.0
+	sa.proj_text = "¡DISCO DE 45 LB!"
+	sa.size = Vector2(76, 64)
+	sa.offset = Vector2(0, -112)
+	sa.knockback = 300.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 122.0
+	sb.startup = 14
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 820.0
+	sb.proj_text = "¡ONDA TITÁN!"
+	sb.size = Vector2(100, 90)
+	sb.offset = Vector2(0, -112)
+	sb.knockback = 440.0
+	sb.launch = 630.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "santiago_preworkout"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "gym_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+## Borrego ("El Ángel Perezoso"): muy bueno y brillante aunque perezoso; alas compactas y transformación Serafín Dorado.
+static func _c12() -> CharacterData:
+	var d := _make("c12", "Borrego", Color("38bdf8"), Color("facc15"), 980.0, 385.0, 0.82, 0.98, 1.03,
+		"Juicio del Descanso", {
+			"name": "Santuario del Séptimo Descanso", "tagline": "Mente brillante, cero esfuerzo y luz serafín dorada.",
+			"duration": 12.0, "dmg_mult": 1.48, "speed_mult": 1.34,
+			"combo": _dcombo(["Bostezo", "Pluma Blanca", "Halo Justo", "Mente Fría",
+				"Vuelo Sereno", "Lanza de Luz", "Descanso Eterno", "¡AMÉN!"], 26.0, 108.0),
+			"palette": {"shape": "grid", "layers": "res://assets/stages/borrego_domain", "sky_top": Color("1e3a8a"), "sky_bot": Color("92400e"),
+				"far": Color("475569"), "mid": Color("334155"), "near": Color("1e293b"),
+				"floor": Color("cbd5e1"), "accent": Color("facc15")}})
+	d.fatality_style = "angel_judgment"
+	d.sprite_dir = "borrego"
+	d.intro_line = "Qué pereza pelear... mejor terminamos esto rápido y elegante."
+	d.intro_vs = {
+		"c1": "Abner, mucho código... yo lo resuelvo en dos líneas sin esforzarme.",
+		"c2": "Juls, qué estrés andar contando cartas... mejor descansa un rato.",
+		"c3": "David, aceleras demasiado para algo tan fácil de calcular.",
+		"c4": "Miguel, tanta charla cansa; deja que hable una sola pluma.",
+		"c5": "Negro, te tomas todo muy en serio, deberías tomar una siesta.",
+		"c6": "Cetina, al menos compartimos la calma... aunque yo sin resaca.",
+		"c7": "Profe Cristian, ya calculé toda su clase antes de bostezar.",
+		"c8": "Carito, pásame un latte bien dulce para aguantar la ronda.",
+		"c9": "Ronald, lindo baile, pero la paz celestial es mucho más cómoda.",
+		"c10": "Profe Fabian, usted también sabe que pensar claro ahorra trabajo.",
+		"c11": "Santiago, tanto gym... ¿no te cansas? Mira qué fácil es flotar.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 58.0
+	sa.startup = 10
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 760.0
+	sa.proj_text = "¡PLUMA CELESTIAL!"
+	sa.size = Vector2(74, 62)
+	sa.offset = Vector2(0, -112)
+	sa.knockback = 275.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 118.0
+	sb.startup = 14
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 840.0
+	sb.proj_text = "¡LANZA SERAFÍN!"
+	sb.size = Vector2(98, 88)
+	sb.offset = Vector2(0, -112)
+	sb.knockback = 425.0
+	sb.launch = 620.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "borrego_siesta"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "halo_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d

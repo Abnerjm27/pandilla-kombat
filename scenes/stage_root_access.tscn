@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://brkoo30jim6ow"]
+
+[ext_resource type="Script" uid="uid://wbsn0xf4ka53" path="res://stages/stage.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://74neysnx6rp2" path="res://assets/stages/root_access/sky.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://brjhivi5o5vso" path="res://assets/stages/root_access/mid.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://do4b5yf770j1y" path="res://assets/stages/root_access/floor.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://chrdtkwqwrubm" path="res://assets/stages/root_access/fg_backup.png" id="5"]
+
+[node name="StageRootAccess" type="Node2D" unique_id=1208239727]
+script = ExtResource("1")
+
+[node name="SkyParallax" type="Parallax2D" parent="." unique_id=1441513377]
+z_index = -100
+scroll_scale = Vector2(0.05, 0)
+repeat_size = Vector2(1648.333, 0)
+repeat_times = 5
+
+[node name="Center" type="Sprite2D" parent="SkyParallax" unique_id=861410188]
+position = Vector2(0, 220)
+scale = Vector2(1.197917, 1.197917)
+texture = ExtResource("2")
+
+[node name="MidParallax" type="Parallax2D" parent="." unique_id=1384753472]
+z_index = -60
+scroll_scale = Vector2(0.28, 0)
+repeat_size = Vector2(1254.167, 0)
+repeat_times = 5
+
+[node name="Center" type="Sprite2D" parent="MidParallax" unique_id=1794633552]
+position = Vector2(0, 310)
+scale = Vector2(0.911458, 0.911458)
+texture = ExtResource("3")
+
+[node name="FgParallax" type="Parallax2D" parent="." unique_id=347645383]
+z_index = -35
+scroll_scale = Vector2(1.45, 0)
+repeat_size = Vector2(1528.889, 0)
+repeat_times = 5
+
+[node name="Center" type="Sprite2D" parent="FgParallax" unique_id=2050976455]
+position = Vector2(0, 310)
+scale = Vector2(1.194444, 1.194444)
+texture = ExtResource("5")
+
+[node name="FloorParallax" type="Parallax2D" parent="." unique_id=1246893342]
+z_index = -20
+scroll_scale = Vector2(1, 0)
+repeat_size = Vector2(1540.833, 0)
+repeat_times = 5
+
+[node name="Center" type="Sprite2D" parent="FloorParallax" unique_id=976841361]
+position = Vector2(0, 375)
+scale = Vector2(1.119792, 1.119792)
+texture = ExtResource("4")

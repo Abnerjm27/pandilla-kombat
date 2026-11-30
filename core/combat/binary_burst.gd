@@ -1,0 +1,44 @@
+class_name BinaryBurst
+extends Node2D
+## Ráfaga de 0 y 1 (estilo Matrix) para teletransportes, impactos y fatality de Abner.
+
+var col: Color = Color(0.2, 1.0, 0.45)
+var _p: Array = []
+
+
+static func spawn(parent: Node, pos: Vector2, count: int = 24, c: Color = Color(0.2, 1.0, 0.45)) -> void:
+	var b := BinaryBurst.new()
+	b.position = pos
+	b.col = c
+	b.z_index = 25
+	for i in count:
+		b._p.append({
+			"p": Vector2(randf_range(-45.0, 45.0), randf_range(-95.0, 95.0)),
+			"v": Vector2(randf_range(-70.0, 70.0), randf_range(-170.0, -20.0)),
+			"t": "0" if randf() < 0.5 else "1",
+			"life": randf_range(0.5, 1.1),
+			"size": randi_range(18, 36),
+		})
+	parent.add_child(b)
+
+
+func _process(delta: float) -> void:
+	var alive: Array = []
+	for q in _p:
+		var n: Dictionary = q.duplicate()
+		n.p = q.p + q.v * delta
+		n.life = q.life - delta
+		if n.life > 0.0:
+			alive.append(n)
+	_p = alive
+	if _p.is_empty():
+		queue_free()
+		return
+	queue_redraw()
+
+
+func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	for q in _p:
+		var a := clampf(q.life / 0.5, 0.0, 1.0)
+		draw_string(font, q.p, q.t, HORIZONTAL_ALIGNMENT_LEFT, -1, q.size, Color(col, a))

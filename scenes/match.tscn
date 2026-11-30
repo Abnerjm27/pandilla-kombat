@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://boxebq5fn4ssh"]
+
+[ext_resource type="Script" uid="uid://co2ijeenm3agu" path="res://core/match/match_controller.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/stage.tscn" id="2"]
+[ext_resource type="Script" uid="uid://wbsn0xf4ka53" path="res://stages/stage.gd" id="3"]
+[ext_resource type="Script" uid="uid://46dvilgr7ixi" path="res://core/fighter/fighter.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://bcu43r4geax4d" path="res://scenes/pause_menu.tscn" id="6"]
+
+[node name="Root" type="Node2D" unique_id=813628830]
+script = ExtResource("1")
+
+[node name="Stage" parent="." unique_id=671328844 instance=ExtResource("2")]
+
+[node name="DomainStage" type="Node2D" parent="." unique_id=1468582436]
+script = ExtResource("3")
+
+[node name="P1" type="Node2D" parent="." unique_id=688733628]
+z_index = 10
+position = Vector2(-260, 600)
+script = ExtResource("4")
+
+[node name="P2" type="Node2D" parent="." unique_id=1752708215]
+z_index = 10
+position = Vector2(260, 600)
+script = ExtResource("4")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1340916378]
+position = Vector2(0, 325)
+zoom = Vector2(0.84, 0.84)
+
+[node name="FxLayer" type="CanvasLayer" parent="." unique_id=2020238049]
+layer = 40
+
+[node name="FadeOverlay" type="ColorRect" parent="FxLayer" unique_id=905727751]
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Hud" parent="." unique_id=418513970 instance=ExtResource("5")]
+
+[node name="PauseMenu" parent="." unique_id=1808640780 instance=ExtResource("6")]
