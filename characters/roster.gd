@@ -686,10 +686,10 @@ static func _c9() -> CharacterData:
 ## Fabian ("El Relajado"): profe de desarrollo web y matemática computacional; enseña a usar IA dominando variables y arquitectura.
 ## Transformación: Forma Getsuga Tensho Final (Mugetsu).
 static func _c10() -> CharacterData:
-	var d := _make("c10", "Fabian", Color("0d9488"), Color("2dd4bf"), 1000.0, 375.0, 0.86, 1.0, 1.04,
+	var d := _make("c10", "Fabian", Color("0d9488"), Color("2dd4bf"), 1040.0, 390.0, 0.81, 1.07, 1.10,
 		"Cero Absoluto: Mugetsu", {
 			"name": "Arquitectura Final: Mugetsu", "tagline": "Variables claras, lógica limpia y el tajo final del vacío.",
-			"duration": 12.0, "dmg_mult": 1.48, "speed_mult": 1.32,
+			"duration": 12.0, "dmg_mult": 1.52, "speed_mult": 1.36,
 			"combo": _dcombo(["Variable Cero", "Grafo Limpio", "Refactor", "Dominio DOM",
 				"Vector Propio", "Reiatsu Negro", "Getsuga Final", "¡MUGETSU!"], 26.0, 105.0),
 			"palette": {"shape": "grid", "layers": "res://assets/stages/fabian_domain", "sky_top": Color("070b14"), "sky_bot": Color("1e1b4b"),
@@ -712,32 +712,32 @@ static func _c10() -> CharacterData:
 		"c12": "Borrego, mente brillante: usa la IA a favor sin quedarte dormido.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 58.0
-	sa.startup = 10
+	sa.damage = 66.0
+	sa.startup = 8
 	sa.active = 1
-	sa.recovery = 18
-	sa.proj_speed = 740.0
+	sa.recovery = 15
+	sa.proj_speed = 860.0
 	sa.proj_text = "¡NODO MATRIZ!"
-	sa.size = Vector2(74, 62)
+	sa.size = Vector2(104, 72)
 	sa.offset = Vector2(0, -112)
-	sa.knockback = 280.0
+	sa.knockback = 310.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 118.0
-	sb.startup = 14
+	sb.damage = 132.0
+	sb.startup = 12
 	sb.active = 1
-	sb.recovery = 24
-	sb.proj_speed = 820.0
+	sb.recovery = 20
+	sb.proj_speed = 980.0
 	sb.proj_text = "¡MUGETSU!"
-	sb.size = Vector2(98, 88)
+	sb.size = Vector2(138, 108)
 	sb.offset = Vector2(0, -112)
-	sb.knockback = 430.0
-	sb.launch = 620.0
+	sb.knockback = 460.0
+	sb.launch = 650.0
 	sb.lunge = 0.0
 	sb.meter = 12.0
-	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	var sc := _mv("sc", 0, 11, 1, 16, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
 	sc.effect = "fabian_zen"
 	d.moves["sc"] = sc
-	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	var sd := _mv("sd", 0, 10, 1, 18, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
 	sd.effect = "var_trap"
 	d.moves["sd"] = sd
 	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)

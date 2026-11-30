@@ -22,8 +22,9 @@ func update(facing: int) -> void:
 	for b in BUTTONS:
 		if Input.is_action_just_pressed(prefix + b):
 			_presses[b] = frame
-	var dev_id := 0 if prefix == "p1_" else 1
-	var both := is_both_triggers_pressed(
+	var pid := 1 if prefix == "p1_" else 2
+	var dev_id := _get_joypad_device(pid)
+	var both := dev_id >= 0 and is_both_triggers_pressed(
 		Input.get_joy_axis(dev_id, JOY_AXIS_TRIGGER_LEFT),
 		Input.get_joy_axis(dev_id, JOY_AXIS_TRIGGER_RIGHT)
 	)
@@ -95,3 +96,13 @@ static func _numpad(h: int, v: int) -> int:
 	if v > 0:
 		return 7 if h < 0 else (9 if h > 0 else 8)
 	return 4 if h < 0 else (6 if h > 0 else 5)
+
+
+func _get_joypad_device(pid: int) -> int:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var gs := (ml as SceneTree).root.get_node_or_null("GameState")
+		if gs != null and gs.has_method("get_player_joypad_device"):
+			return int(gs.call("get_player_joypad_device", pid))
+	var pads := Input.get_connected_joypads()
+	return pads[pid - 1] if pads.size() >= pid else -1

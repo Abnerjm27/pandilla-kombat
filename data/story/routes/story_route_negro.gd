@@ -13,6 +13,15 @@ static func build() -> StoryRouteData:
 	r.ending_title = "¡HISTORIA COMPLETADA!"
 	r.ending_text = "Después de botar toda la rabia en la cancha, aguantar a Aldana y a Juls y superar a los profes en equipo, el Negro por fin soltó el estrés y terminó riéndose con sus amigos."
 	r.ending_video_path = VID_DIR + "ending.ogv"
+	r.map_texture_path = "res://assets/ui/story_map_trio.png"
+	r.map_canvas_size = Vector2(1760.0, 990.0)
+	r.map_node_positions = [
+		Vector2(980.0, 320.0),
+		Vector2(535.0, 675.0),
+		Vector2(360.0, 345.0),
+		Vector2(1375.0, 665.0),
+		Vector2(1515.0, 255.0),
+	]
 	r.chapters = _build_chapters()
 	return r
 

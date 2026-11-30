@@ -88,12 +88,12 @@ const VERSUS_STAGES := [
 	{"id": "campus_cafe", "name": "Cafetería Campus", "layers": "res://assets/stages/campus_cafe", "preview": "res://assets/stages/campus_cafe/sky.jpg", "accent": "#f59e0b"},
 	{"id": "carito_cafe", "name": "Café de Carito", "layers": "res://assets/stages/carito_cafe", "preview": "res://assets/stages/carito_cafe/sky.jpg", "accent": "#ff8fab"},
 	{"id": "juls_campus", "name": "Casino · Mesa 16", "layers": "res://assets/stages/juls_campus", "preview": "res://assets/stages/juls_campus/sky.jpg", "accent": "#ef4444"},
-	{"id": "david_fury", "name": "Autopista Nocturna", "layers": "res://assets/stages/david_fury", "preview": "res://assets/stages/david_fury/sky.png", "accent": "#fb923c"},
-	{"id": "miguel_debate", "name": "Auditorio de Debate", "layers": "res://assets/stages/miguel_debate", "preview": "res://assets/stages/miguel_debate/sky.png", "accent": "#38bdf8"},
-	{"id": "negro_stress", "name": "Cancha Nocturna", "layers": "res://assets/stages/negro_stress", "preview": "res://assets/stages/negro_stress/sky.png", "accent": "#a855f7"},
-	{"id": "cetina_cantina", "name": "La Cantina", "layers": "res://assets/stages/cetina_cantina", "preview": "res://assets/stages/cetina_cantina/sky.jpg", "accent": "#f59e0b"},
+	{"id": "story_abner_cap2", "name": "Carretera Nocturna", "layers": "res://assets/stages/story_abner_cap2", "preview": "res://assets/stages/story_abner_cap2/sky.jpg", "accent": "#fb923c"},
+	{"id": "story_abner_cap3", "name": "Auditorio de Debate", "layers": "res://assets/stages/story_abner_cap3", "preview": "res://assets/stages/story_abner_cap3/sky.jpg", "accent": "#38bdf8"},
+	{"id": "story_abner_cap4", "name": "Cancha Nocturna", "layers": "res://assets/stages/story_abner_cap4", "preview": "res://assets/stages/story_abner_cap4/sky.jpg", "accent": "#a855f7"},
+	{"id": "story_abner_cap5", "name": "La Cantina", "layers": "res://assets/stages/story_abner_cap5", "preview": "res://assets/stages/story_abner_cap5/sky.jpg", "accent": "#f59e0b"},
 	{"id": "ronald_studio", "name": "Discoteca 80s", "layers": "res://assets/stages/ronald_studio", "preview": "res://assets/stages/ronald_studio/sky.jpg", "accent": "#ec4899"},
-	{"id": "profe_lab", "name": "Lab de Sistemas", "layers": "res://assets/stages/profe_lab", "preview": "res://assets/stages/profe_lab/sky.jpg", "accent": "#fbbf24"},
+	{"id": "profe_lab", "name": "Lab de Sistemas", "layers": "res://assets/stages/profe_lab", "preview": "res://assets/stages/profe_lab/preview.jpg", "accent": "#fbbf24"},
 	{"id": "story_abner_cap10", "name": "Gimnasio Templo", "layers": "res://assets/stages/story_abner_cap10", "preview": "res://assets/stages/story_abner_cap10/sky.jpg", "accent": "#fb923c"},
 	{"id": "story_abner_cap11", "name": "Santuario Celestial", "layers": "res://assets/stages/story_abner_cap11", "preview": "res://assets/stages/story_abner_cap11/sky.jpg", "accent": "#fde047"},
 	{"id": "story_abner_cap12", "name": "Consejo del Parche", "layers": "res://assets/stages/story_abner_cap12", "preview": "res://assets/stages/story_abner_cap12/sky.jpg", "accent": "#c084fc"},
@@ -147,10 +147,36 @@ func can_play_local_2p() -> bool:
 	return (not is_mobile()) or (get_joypad_count() >= 2)
 
 
+func get_connected_joypad_ids() -> Array[int]:
+	if test_joy_count_override >= 0:
+		var mock: Array[int] = []
+		for i in test_joy_count_override:
+			mock.append(i)
+		return mock
+	return Input.get_connected_joypads()
+
+
 func get_joypad_count() -> int:
 	if test_joy_count_override >= 0:
 		return test_joy_count_override
 	return Input.get_connected_joypads().size()
+
+
+func get_player_joypad_device(pid: int) -> int:
+	var pads := get_connected_joypad_ids()
+	if pid == 1:
+		return pads[0] if pads.size() >= 1 else -1
+	return pads[1] if pads.size() >= 2 else -1
+
+
+func get_joypad_player(device_id: int) -> int:
+	var p1_dev := get_player_joypad_device(1)
+	if p1_dev >= 0 and device_id == p1_dev:
+		return 1
+	var p2_dev := get_player_joypad_device(2)
+	if p2_dev >= 0 and device_id == p2_dev:
+		return 2
+	return 1 if get_joypad_count() <= 1 else 2
 
 
 func get_player_input_scheme(pid: int) -> String:
@@ -220,13 +246,34 @@ func reset_touch_layout() -> void:
 
 
 func refresh_input_bindings() -> void:
-	var jc := get_joypad_count()
+	var pads := get_connected_joypad_ids()
+	var jc := pads.size()
+	var p1_dev := pads[0] if jc >= 1 else 0
+	var p2_dev := pads[1] if jc >= 2 else 1
 	var p1_keys: Dictionary = {} if jc == 1 else WASD_KEYS
-	var p2_keys: Dictionary = WASD_KEYS if jc == 1 else ARROW_KEYS
+	var p2_keys: Dictionary = {}
+	if jc == 1:
+		for act: String in ACTIONS:
+			var combined: Array = []
+			combined.append_array(WASD_KEYS.get(act, []))
+			combined.append_array(ARROW_KEYS.get(act, []))
+			p2_keys[act] = combined
+	else:
+		p2_keys = ARROW_KEYS
 	for act: String in ACTIONS:
 		_set_action_keys("p1_" + act, p1_keys.get(act, []))
 		_set_action_keys("p2_" + act, p2_keys.get(act, []))
+		_set_action_joypad_device("p1_" + act, p1_dev)
+		_set_action_joypad_device("p2_" + act, p2_dev)
 	input_schemes_changed.emit()
+
+
+func _set_action_joypad_device(action_name: String, dev_id: int) -> void:
+	if not InputMap.has_action(action_name):
+		return
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+			ev.device = dev_id
 
 
 func _set_action_keys(action_name: String, keys: Array) -> void:

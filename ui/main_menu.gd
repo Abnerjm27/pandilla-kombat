@@ -29,6 +29,8 @@ var _btn_touch_cfg: Button
 var _versus_overlay: ColorRect
 var _btn_1v1: TextureButton
 var _btn_2v2: TextureButton
+var _btn_vs_coop: TextureButton
+var _lbl_vs_coop_sub: Label
 var _btn_vs_back: TextureButton
 
 var _arcade_overlay: ColorRect
@@ -50,6 +52,12 @@ func _ready() -> void:
 	_build_arcade_modal()
 
 	_wire_button(_btn_versus, func() -> void:
+		if _btn_vs_coop != null:
+			var can_2p := GameState.can_play_local_2p()
+			_btn_vs_coop.disabled = not can_2p
+			_btn_vs_coop.modulate = Color.WHITE if can_2p else Color(0.55, 0.52, 0.65, 0.85)
+			if _lbl_vs_coop_sub != null:
+				_lbl_vs_coop_sub.text = "2J Co-op vs CPU · Relevo [RB] y Asistencia [X]" if can_2p else "Conecta otro mando (o mando + teclado) para 2J Co-op"
 		_versus_overlay.visible = true
 		if _btn_1v1 != null:
 			_btn_1v1.grab_focus())
@@ -216,8 +224,8 @@ func _build_versus_modal() -> void:
 	add_child(_versus_overlay)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(350.0, 140.0)
-	panel.size = Vector2(580.0, 440.0)
+	panel.position = Vector2(350.0, 56.0)
+	panel.size = Vector2(580.0, 608.0)
 	var pst := StyleBoxFlat.new()
 	pst.bg_color = Color(0.11, 0.08, 0.24, 0.97)
 	pst.border_color = Color("ffd166")
@@ -225,32 +233,33 @@ func _build_versus_modal() -> void:
 	pst.set_corner_radius_all(22)
 	pst.content_margin_left = 34
 	pst.content_margin_right = 34
-	pst.content_margin_top = 24
-	pst.content_margin_bottom = 24
+	pst.content_margin_top = 18
+	pst.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", pst)
 	_versus_overlay.add_child(panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 6)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(vbox)
 
 	var title := Label.new()
 	title.text = "ELIGE MODO VERSUS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color("ffd166"))
 	title.add_theme_color_override("font_outline_color", Color("0b0614"))
 	title.add_theme_constant_override("outline_size", 6)
 	vbox.add_child(title)
 
+	var vs_btn_sz := Vector2(280, 96)
 	var row1v1 := _make_mode_choice_btn("res://assets/ui/btn_1v1.png", "Combate clásico al mejor de 3 rondas", Color("8ecae6"), func() -> void:
 		GameState.tag_mode = false
 		GameState.coop_mode = false
 		if not GameState.can_play_local_2p():
 			GameState.vs_cpu = true
 		_versus_overlay.visible = false
-		SceneTransition.change_scene("res://scenes/character_select.tscn"))
+		SceneTransition.change_scene("res://scenes/character_select.tscn"), vs_btn_sz)
 	_btn_1v1 = row1v1.get_meta("btn") as TextureButton
 	vbox.add_child(row1v1)
 
@@ -260,14 +269,24 @@ func _build_versus_modal() -> void:
 		if not GameState.can_play_local_2p():
 			GameState.vs_cpu = true
 		_versus_overlay.visible = false
-		SceneTransition.change_scene("res://scenes/character_select.tscn"))
+		SceneTransition.change_scene("res://scenes/character_select.tscn"), vs_btn_sz)
 	_btn_2v2 = row2v2.get_meta("btn") as TextureButton
 	vbox.add_child(row2v2)
 
+	var row_coop := _make_mode_choice_btn("res://assets/ui/btn_coop.png", "2J Co-op vs CPU · Relevo [RB] y Asistencia [X]", Color("70f3ff"), func() -> void:
+		GameState.tag_mode = true
+		GameState.coop_mode = true
+		GameState.vs_cpu = true
+		_versus_overlay.visible = false
+		SceneTransition.change_scene("res://scenes/character_select.tscn"), vs_btn_sz)
+	_btn_vs_coop = row_coop.get_meta("btn") as TextureButton
+	_lbl_vs_coop_sub = row_coop.get_meta("sub") as Label
+	vbox.add_child(row_coop)
+
 	var back := TextureButton.new()
-	back.custom_minimum_size = Vector2(210, 74)
+	back.custom_minimum_size = Vector2(196, 68)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pivot_offset = Vector2(105, 37)
+	back.pivot_offset = Vector2(98, 34)
 	back.focus_mode = Control.FOCUS_ALL
 	back.ignore_texture_size = true
 	back.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
@@ -279,7 +298,7 @@ func _build_versus_modal() -> void:
 	_btn_vs_back = back
 	vbox.add_child(back)
 
-	GF.wire_vertical([_btn_1v1, _btn_2v2, _btn_vs_back])
+	GF.wire_vertical([_btn_1v1, _btn_2v2, _btn_vs_coop, _btn_vs_back])
 
 
 func _build_arcade_modal() -> void:

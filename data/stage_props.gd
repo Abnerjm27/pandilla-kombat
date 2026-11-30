@@ -15,6 +15,22 @@ const STAGE_PROP_MAP := {
 		{"id": "casino_stool", "x": -560.0},
 		{"id": "barrel", "x": 560.0},
 	],
+	"story_abner_cap2": [
+		{"id": "traffic_cone", "x": -560.0},
+		{"id": "barrel", "x": 560.0},
+	],
+	"story_abner_cap3": [
+		{"id": "debate_podium", "x": -560.0},
+		{"id": "cafe_chair", "x": 560.0},
+	],
+	"story_abner_cap4": [
+		{"id": "traffic_cone", "x": -560.0},
+		{"id": "cafe_chair", "x": 560.0},
+	],
+	"story_abner_cap5": [
+		{"id": "barrel", "x": -560.0},
+		{"id": "casino_stool", "x": 560.0},
+	],
 	"david_fury": [
 		{"id": "traffic_cone", "x": -560.0},
 		{"id": "barrel", "x": 560.0},

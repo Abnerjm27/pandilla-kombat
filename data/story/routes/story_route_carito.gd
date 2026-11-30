@@ -13,6 +13,18 @@ static func build() -> StoryRouteData:
 	r.ending_title = "¡HISTORIA COMPLETADA!"
 	r.ending_text = "Después de recorrer media ciudad siguiendo las pistas de Abner, conocer de golpe a todo su parche, hacer dúo con Ronald y cerrar hombro a hombro junto a Abner frente a Cristian y Borrego, Carito por fin entregó las llaves y regresó tranquila a su cafetería."
 	r.ending_video_path = VID_DIR + "ending.ogv"
+	r.map_texture_path = "res://assets/ui/story_map_carito.png"
+	r.map_canvas_size = Vector2(1760.0, 990.0)
+	r.map_node_positions = [
+		Vector2(280.0, 265.0),
+		Vector2(275.0, 765.0),
+		Vector2(575.0, 680.0),
+		Vector2(760.0, 325.0),
+		Vector2(1010.0, 510.0),
+		Vector2(1190.0, 705.0),
+		Vector2(1585.0, 665.0),
+		Vector2(1545.0, 250.0),
+	]
 	r.chapters = _build_chapters()
 	return r
 

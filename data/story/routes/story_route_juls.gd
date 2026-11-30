@@ -13,6 +13,15 @@ static func build() -> StoryRouteData:
 	r.ending_title = "¡HISTORIA COMPLETADA!"
 	r.ending_text = "Apostando hasta la última carta sin perder la calma, Juls sobrevivió al parcial sin IA de Cristian y remató en pareja con Aldana frente a los dos profes."
 	r.ending_video_path = VID_DIR + "ending.ogv"
+	r.map_texture_path = "res://assets/ui/story_map_trio.png"
+	r.map_canvas_size = Vector2(1760.0, 990.0)
+	r.map_node_positions = [
+		Vector2(360.0, 345.0),
+		Vector2(535.0, 675.0),
+		Vector2(980.0, 320.0),
+		Vector2(1375.0, 665.0),
+		Vector2(1515.0, 255.0),
+	]
 	r.chapters = _build_chapters()
 	return r
 

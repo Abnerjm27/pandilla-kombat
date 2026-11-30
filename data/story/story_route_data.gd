@@ -8,6 +8,9 @@ var subtitle: String = "Esta ruta se añadirá próximamente con sus propios cap
 var ending_title: String = ""
 var ending_text: String = ""
 var ending_video_path: String = ""
+var map_texture_path: String = "res://assets/ui/story_map_bg.png"
+var map_canvas_size: Vector2 = Vector2(2200.0, 900.0)
+var map_node_positions: Array[Vector2] = []
 var chapters: Array[StoryChapterData] = []
 
 

@@ -4,8 +4,8 @@ extends Node2D
 ## Sigilo holográfico matemático de 3 fases en assets/vfx/fabian/var_trap_00..07.png.
 
 var owner_f: Fighter
-var life: float = 6.5
-var width: float = 200.0
+var life: float = 7.5
+var width: float = 225.0
 var triggered: bool = false
 var _t: float = 0.0
 var _det_t: float = 0.0
@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 			_det_t = 0.0
 			var a := AttackData.new()
 			a.key = "var_trap"
-			a.damage = 68.0
+			a.damage = 78.0
 			a.hitstun = 26
 			a.blockstun = 14
 			a.knockback = 240.0

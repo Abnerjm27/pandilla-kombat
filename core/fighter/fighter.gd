@@ -1494,8 +1494,8 @@ func _dance_trap() -> void:
 
 ## Arquitectura Zen (Fabian): cura +65 HP, +28% velocidad 6s y activa FabianAura encima del sprite.
 func _fabian_zen() -> void:
-	coffee_time = 6.0
-	hp = minf(data.max_hp, hp + 65.0)
+	coffee_time = 7.0
+	hp = minf(data.max_hp, hp + 80.0)
 	if fabian_aura != null:
 		fabian_aura.mugetsu_mode = (domain_on or transform_time > 0.0)
 		fabian_aura.active = true

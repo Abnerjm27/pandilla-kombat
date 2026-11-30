@@ -529,10 +529,12 @@ func _run() -> void:
 		and gs.get_player_input_scheme(2) == "wasd"
 		and not has_key.call("p1_left", KEY_A)
 		and has_key.call("p2_left", KEY_A)
+		and has_key.call("p2_left", KEY_LEFT)
 		and has_key.call("p2_light", KEY_F)
+		and has_key.call("p2_light", KEY_K)
 		and has_joy_btn.call("p1_light", 0, JOY_BUTTON_B)
 	)
-	_check(one_gp_ok, "Con 1 mando: J1 usa Mando (sin teclas WASD) y J2 usa WASD + F/G/H/R/T/Q")
+	_check(one_gp_ok, "Con 1 mando: J1 usa Mando (sin teclas) y J2 acepta WASD y Flechas")
 
 	m_profe.pause_menu.setup(p7, opp7, func() -> bool: return false)
 	await _frames(2)
@@ -1140,6 +1142,14 @@ func _run() -> void:
 	sh._center_map_on(Vector2(1900, 220))
 	await _frames(2)
 	_check(sh._map_canvas.position.x < -100.0 and cloud0.modulate.a > a_before, "Mapa scrolleable mueve cámara y despeja/opaca nubes dinámicamente")
+	var ab_map_ok: bool = (sh._map_bg.texture != null and sh._map_bg.texture.resource_path.ends_with("story_map_bg.png") and sh._road_path.get_point_count() == 12)
+	sh._select_route("c8")
+	await _frames(2)
+	var car_map_ok: bool = (sh._map_bg.texture != null and sh._map_bg.texture.resource_path.ends_with("story_map_carito.png") and sh._road_path.get_point_count() == 8)
+	sh._select_route("c3")
+	await _frames(2)
+	var tri_map_ok: bool = (sh._map_bg.texture != null and sh._map_bg.texture.resource_path.ends_with("story_map_trio.png") and sh._road_path.get_point_count() == 5 and StoryRoutes.get_route("c2").map_texture_path == "res://assets/ui/story_map_trio.png" and StoryRoutes.get_route("c5").map_texture_path == "res://assets/ui/story_map_trio.png")
+	_check(ab_map_ok and car_map_ok and tri_map_ok, "StoryHub usa mapa personalizado para Carito (8 nodos) y para el Trío (5 nodos) sin usar el de 12 de Abner")
 	sh.queue_free()
 	await _frames(2)
 	var all_vids_ok := ResourceLoader.exists(ab_route.ending_video_path)
@@ -1323,14 +1333,18 @@ func _run() -> void:
 	var ai_out := ai_chk.tick(0.016)
 	_check(ai_out.has("block") and ai_chk._block_cd >= 0.0, "CpuAI balanceada con cooldown de bloqueo funciona sin errores")
 	var all_stage_props_ok := true
+	var no_domain_in_versus_ok := true
+	var domain_stage_names := ["root_access", "mesa_final", "david_fury", "miguel_debate", "negro_stress", "cetina_cantina", "profe_domain", "carito_domain", "ronald_domain", "fabian_domain", "santiago_domain", "borrego_domain"]
 	for st: Dictionary in gs.VERSUS_STAGES:
 		var lp := str(st.get("layers", ""))
 		if lp.is_empty():
 			continue
+		if lp.get_file() in domain_stage_names:
+			no_domain_in_versus_ok = false
 		var plist := StageProps.for_stage(lp)
 		if plist.size() != 2:
 			all_stage_props_ok = false
-	_check(all_stage_props_ok, "Todos los escenarios Versus tienen 2 objetos interactivos válidos en StageProps")
+	_check(all_stage_props_ok and no_domain_in_versus_ok, "Escenarios Versus tienen 2 StageProps válidos y 0 mapas de Dominio colados")
 	m_int.queue_free()
 	await _frames(3)
 	gs.tag_mode = false
@@ -1424,17 +1438,36 @@ func _run() -> void:
 	arc_champ.queue_free()
 	await _frames(2)
 
-	# --- Modo Co-op Local 2v2 (2 Mandos vs CPU + Asistencia limitada por cargas y cooldown) ---
+	# --- Modo Co-op Local 2v2 (botón en modal Versus del Menú Principal + 2 Mandos vs CPU) ---
 	gs.test_joy_count_override = 2
 	gs.refresh_input_bindings()
+	var mm_coop: Node = load("res://scenes/main_menu.tscn").instantiate()
+	root.add_child(mm_coop)
+	await _frames(2)
+	var mm_vs_coop_btn: TextureButton = mm_coop._btn_vs_coop
+	var mm_vs_coop_ok: bool = (mm_vs_coop_btn != null and not mm_vs_coop_btn.disabled)
+	mm_coop.queue_free()
+	await _frames(2)
+
 	gs.tag_mode = true
 	gs.vs_cpu = false
 	gs.coop_mode = false
+	var cs_toggle: Node = load("res://scenes/character_select.tscn").instantiate()
+	root.add_child(cs_toggle)
+	await _frames(3)
+	cs_toggle._cycle_versus_mode()
+	var cs_toggle_ok: bool = (not gs.coop_mode and gs.vs_cpu and cs_toggle._mode_btn.text == "MODO: VS CPU")
+	cs_toggle.queue_free()
+	await _frames(2)
+
+	gs.tag_mode = true
+	gs.coop_mode = true
+	gs.vs_cpu = true
 	var cs_coop: Node = load("res://scenes/character_select.tscn").instantiate()
 	root.add_child(cs_coop)
 	await _frames(3)
 	cs_coop._cycle_versus_mode()
-	var cs_coop_ok: bool = (gs.coop_mode and gs.vs_cpu and cs_coop._mode_btn.text == "MODO: 2J CO-OP vs CPU")
+	var cs_coop_ok: bool = (mm_vs_coop_ok and cs_toggle_ok and gs.coop_mode and gs.vs_cpu and cs_coop._mode_btn.text == "MODO: 2J CO-OP vs CPU" and cs_coop._mode_btn.disabled)
 	cs_coop.queue_free()
 	await _frames(2)
 

@@ -16,6 +16,7 @@ const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
 @onready var _route_buttons: HBoxContainer = $RouteBar/RouteScroll/RouteButtons
 @onready var _map_viewport: Control = $MapViewport
 @onready var _map_canvas: Control = $MapViewport/MapCanvas
+@onready var _map_bg: TextureRect = $MapViewport/MapCanvas/MapBg
 @onready var _road_path: Line2D = $MapViewport/MapCanvas/RoadPath
 @onready var _nodes_container: Control = $MapViewport/MapCanvas/NodesContainer
 @onready var _clouds_layer: Control = $MapViewport/MapCanvas/CloudsLayer
@@ -31,6 +32,8 @@ var _selected_chapter_idx: int = 0
 var _route_btns_map: Dictionary = {}
 var _dragging: bool = false
 var _cloud_base_pos: Dictionary = {}
+var _default_slot_positions: Array[Vector2] = []
+var _default_canvas_size: Vector2 = Vector2(2200.0, 900.0)
 var _map_offset: Vector2 = Vector2.ZERO
 var _glow_ring: Node2D
 var _node_buttons: Array[Button] = []
@@ -52,6 +55,11 @@ func _ready() -> void:
 	_glow_ring = SelectedChapterGlow.new()
 	_glow_ring.z_index = 25
 	_map_canvas.add_child(_glow_ring)
+
+	_default_canvas_size = _map_canvas.size
+	for slot in _nodes_container.get_children():
+		if slot is Control:
+			_default_slot_positions.append(slot.position)
 
 	for cloud in _clouds_layer.get_children():
 		if cloud is Control:
@@ -258,6 +266,10 @@ func _refresh_route_bar_styles(accent: Color) -> void:
 
 
 func _populate_map_nodes(route: StoryRouteData) -> void:
+	var map_path := route.map_texture_path if (not route.map_texture_path.is_empty() and ResourceLoader.exists(route.map_texture_path)) else "res://assets/ui/story_map_bg.png"
+	if _map_bg != null and ResourceLoader.exists(map_path):
+		_map_bg.texture = load(map_path) as Texture2D
+	_map_canvas.size = route.map_canvas_size if route.map_canvas_size.x > 0.0 and route.map_canvas_size.y > 0.0 else _default_canvas_size
 	_road_path.clear_points()
 	_node_buttons.clear()
 	var total := route.get_chapter_count()
@@ -268,6 +280,10 @@ func _populate_map_nodes(route: StoryRouteData) -> void:
 		var slot: Control = slots[i]
 		for ch_node in slot.get_children():
 			ch_node.queue_free()
+		if i < route.map_node_positions.size():
+			slot.position = route.map_node_positions[i] - slot.size * 0.5
+		elif i < _default_slot_positions.size():
+			slot.position = _default_slot_positions[i]
 		if i >= total:
 			slot.visible = false
 			continue

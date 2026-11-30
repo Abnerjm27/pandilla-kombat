@@ -787,19 +787,13 @@ func _cycle_versus_mode() -> void:
 		GameState.coop_mode = false
 		_refresh()
 		return
-	if not GameState.tag_mode:
-		GameState.coop_mode = false
-		GameState.vs_cpu = not GameState.vs_cpu
-	else:
-		if GameState.coop_mode:
-			GameState.coop_mode = false
-			GameState.vs_cpu = true
-		elif GameState.vs_cpu:
-			GameState.vs_cpu = false
-			GameState.coop_mode = false
-		else:
-			GameState.vs_cpu = true
-			GameState.coop_mode = true
+	if GameState.tag_mode and GameState.coop_mode:
+		GameState.vs_cpu = true
+		_refresh()
+		return
+	GameState.coop_mode = false
+	GameState.vs_cpu = not GameState.vs_cpu
+	if GameState.tag_mode:
 		_p1_locked_slots = [false, false]
 		_p2_locked_slots = [false, false]
 		_p1_edit_slot = 0
@@ -824,11 +818,7 @@ func _resolve_move_target(from_p1_input: bool) -> int:
 			return 2
 		return 0
 	if from_p1_input:
-		if not _is_p1_locked():
-			return 1
-		if not _is_p2_locked() and GameState.get_joypad_count() <= 1:
-			return 2
-		return 0
+		return 1 if not _is_p1_locked() else 0
 	return 2 if not _is_p2_locked() else 0
 
 
@@ -855,6 +845,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	if event is InputEventKey and event.pressed and not event.echo:
+		var jc := GameState.get_joypad_count()
 		if event.is_action_pressed("p1_light") and GameState.get_player_input_scheme(1) != "gamepad":
 			get_viewport().set_input_as_handled()
 			_handle_zone_accept(0, true)
@@ -868,22 +859,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			_confirm_match()
 		elif event.keycode == KEY_SPACE:
 			get_viewport().set_input_as_handled()
-			_handle_zone_accept(0, true)
+			var space_dev := 1 if (jc == 1 and (not GameState.vs_cpu or (GameState.tag_mode and GameState.coop_mode))) else 0
+			_handle_zone_accept(space_dev, true)
 		elif event.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			SceneTransition.change_scene("res://scenes/main_menu.tscn")
-		elif event.keycode == KEY_R:
+		elif event.keycode == KEY_TAB or (event.keycode == KEY_R and not (jc == 1 and not GameState.vs_cpu)):
 			get_viewport().set_input_as_handled()
 			Sfx.play("ui_click")
 			_randomize_selection()
 	elif event is InputEventJoypadButton and event.pressed:
+		var jp_dev := GameState.get_joypad_player(event.device) - 1
 		if event.button_index == JOY_BUTTON_A:
 			get_viewport().set_input_as_handled()
-			_handle_zone_accept(event.device, false)
+			_handle_zone_accept(jp_dev, false)
 		elif event.button_index == JOY_BUTTON_B:
 			get_viewport().set_input_as_handled()
 			Sfx.play("ui_click")
-			_handle_zone_back(event.device)
+			_handle_zone_back(jp_dev)
 		elif event.button_index == JOY_BUTTON_X:
 			get_viewport().set_input_as_handled()
 			Sfx.play("ui_click")
@@ -971,8 +964,6 @@ func _handle_zone_accept(dev_id: int, _from_kb: bool) -> void:
 			owner_p = 0
 	elif GameState.vs_cpu:
 		owner_p = 1 if not _is_p1_locked() else (2 if not _is_p2_locked() else 0)
-	elif owner_p == 1 and _is_p1_locked() and not _is_p2_locked() and GameState.get_joypad_count() <= 1:
-		owner_p = 2
 	if owner_p == 0:
 		_nav_zone = NavZone.FIGHT_BTN
 		_refresh()
@@ -1002,7 +993,7 @@ func _handle_zone_back(dev_id: int) -> void:
 		_refresh()
 		return
 
-	if GameState.vs_cpu or GameState.get_joypad_count() <= 1:
+	if GameState.vs_cpu:
 		if GameState.tag_mode and _p2_locked_slots[1]:
 			_edit_tag_slot(2, 1)
 			return
@@ -1232,6 +1223,8 @@ var _stage_name_lbl: Label = null
 var _stage_preview_tex: TextureRect = null
 var _stage_preview_box: PanelContainer = null
 var _stage_cards: Array[Button] = []
+var _stage_frame_styles: Array[StyleBoxFlat] = []
+var _stage_preview_cache: Dictionary = {}
 var _stage_idx: int = 0
 var _stage_animating: bool = false
 
@@ -1312,9 +1305,9 @@ func _launch_selected_stage() -> void:
 	var win_idx: int = randi_range(1, total_stages - 1) if is_random else clampi(_stage_idx, 1, total_stages - 1)
 	var st_win: Dictionary = GameState.VERSUS_STAGES[win_idx]
 	GameState.selected_stage_layers = str(st_win.get("layers", ""))
-	_start_battle_background_preload(GameState.selected_stage_layers)
 
 	if DisplayServer.get_name() == "headless":
+		_start_battle_background_preload(GameState.selected_stage_layers)
 		_stage_idx = win_idx
 		_stage_animating = false
 		if _stage_overlay != null:
@@ -1323,7 +1316,7 @@ func _launch_selected_stage() -> void:
 		return
 
 	if is_random:
-		var steps: int = 16
+		var steps: int = 14
 		var cur_step_idx: int = randi_range(1, total_stages - 1)
 		for s in steps:
 			if not is_instance_valid(self) or _stage_overlay == null or not _stage_overlay.visible:
@@ -1333,7 +1326,7 @@ func _launch_selected_stage() -> void:
 				cur_step_idx = win_idx
 			else:
 				var next_cand: int = 1 + ((cur_step_idx - 1 + randi_range(1, 3)) % (total_stages - 1))
-				if next_cand == cur_step_idx:
+				if next_cand == cur_step_idx or (s == steps - 2 and next_cand == win_idx):
 					next_cand = 1 + (cur_step_idx % (total_stages - 1))
 				cur_step_idx = next_cand
 			_stage_idx = cur_step_idx
@@ -1341,13 +1334,16 @@ func _launch_selected_stage() -> void:
 			if _stage_idx < _stage_cards.size():
 				var c := _stage_cards[_stage_idx]
 				c.pivot_offset = c.size * 0.5
-				c.scale = Vector2(1.07, 1.07)
-				var pt := c.create_tween()
-				pt.tween_property(c, "scale", Vector2.ONE, 0.11)
+				c.scale = Vector2(1.06, 1.06)
+				_tween_scale(c, Vector2.ONE, 0.10)
 			Sfx.play("ui_hover", -3.0)
 			var t_frac: float = float(s) / float(maxi(1, steps - 1))
-			var step_dur: float = lerpf(0.045, 0.17, t_frac * t_frac)
+			var step_dur: float = lerpf(0.042, 0.145, t_frac * t_frac * t_frac)
 			await get_tree().create_timer(step_dur).timeout
+		if not is_instance_valid(self) or _stage_overlay == null:
+			_stage_animating = false
+			return
+		await get_tree().create_timer(0.16).timeout
 	else:
 		_stage_idx = win_idx
 		_refresh_stage_overlay()
@@ -1356,6 +1352,7 @@ func _launch_selected_stage() -> void:
 		_stage_animating = false
 		return
 
+	_start_battle_background_preload(GameState.selected_stage_layers)
 	Sfx.play("round_start")
 	await _play_stage_zoom_animation(win_idx, st_win)
 	if not is_instance_valid(self):
@@ -1541,8 +1538,13 @@ func _build_stage_overlay() -> void:
 	vb.add_child(grid)
 
 	_stage_cards.clear()
+	_stage_frame_styles.clear()
+	_stage_preview_cache.clear()
 	for i in GameState.VERSUS_STAGES.size():
 		var st: Dictionary = GameState.VERSUS_STAGES[i]
+		var ppath := str(st.get("preview", ""))
+		if not ppath.is_empty() and not _stage_preview_cache.has(ppath) and ResourceLoader.exists(ppath):
+			_stage_preview_cache[ppath] = load(ppath) as Texture2D
 		var card := Button.new()
 		card.custom_minimum_size = Vector2(200.0, 82.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1572,9 +1574,8 @@ func _build_stage_overlay() -> void:
 			thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var ppath := str(st.get("preview", ""))
-			if not ppath.is_empty() and ResourceLoader.exists(ppath):
-				thumb.texture = load(ppath) as Texture2D
+			if _stage_preview_cache.has(ppath):
+				thumb.texture = _stage_preview_cache[ppath] as Texture2D
 			card.add_child(thumb)
 
 		var bar := ColorRect.new()
@@ -1609,6 +1610,13 @@ func _build_stage_overlay() -> void:
 		frame.name = "SelFrame"
 		frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fsb := StyleBoxFlat.new()
+		fsb.bg_color = Color(0.0, 0.0, 0.0, 0.28)
+		fsb.border_color = Color("334155")
+		fsb.set_border_width_all(2)
+		fsb.set_corner_radius_all(8)
+		frame.add_theme_stylebox_override("panel", fsb)
+		_stage_frame_styles.append(fsb)
 		card.add_child(frame)
 
 		var idx_copy := i
@@ -1672,18 +1680,14 @@ func _refresh_stage_overlay() -> void:
 		_stage_name_lbl.add_theme_color_override("font_color", acc)
 	if _stage_preview_tex != null:
 		var ppath := str(st.get("preview", ""))
-		_stage_preview_tex.texture = load(ppath) as Texture2D if (not ppath.is_empty() and ResourceLoader.exists(ppath)) else null
+		_stage_preview_tex.texture = (_stage_preview_cache.get(ppath, null) as Texture2D) if not ppath.is_empty() else null
 	for i in _stage_cards.size():
-		var c := _stage_cards[i]
 		var sel := (i == _stage_idx)
-		var frame := c.get_node_or_null("SelFrame") as Panel
-		if frame != null:
-			var fsb := StyleBoxFlat.new()
+		if i < _stage_frame_styles.size():
+			var fsb := _stage_frame_styles[i]
 			fsb.bg_color = Color(0.0, 0.0, 0.0, 0.0) if sel else Color(0.0, 0.0, 0.0, 0.28)
 			fsb.border_color = acc if sel else Color("334155")
 			fsb.set_border_width_all(4 if sel else 2)
-			fsb.set_corner_radius_all(8)
-			frame.add_theme_stylebox_override("panel", fsb)
 
 
 func _handle_stage_overlay_input(event: InputEvent) -> void:
@@ -1694,19 +1698,19 @@ func _handle_stage_overlay_input(event: InputEvent) -> void:
 	if total == 0:
 		return
 	var moved := false
-	if event.is_action_pressed("ui_right") or event.is_action_pressed("p1_right"):
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("p1_right") or event.is_action_pressed("p2_right"):
 		_stage_idx = (_stage_idx + 1) % total
 		moved = true
-	elif event.is_action_pressed("ui_left") or event.is_action_pressed("p1_left"):
+	elif event.is_action_pressed("ui_left") or event.is_action_pressed("p1_left") or event.is_action_pressed("p2_left"):
 		_stage_idx = (_stage_idx - 1 + total) % total
 		moved = true
-	elif event.is_action_pressed("ui_down") or event.is_action_pressed("p1_down"):
+	elif event.is_action_pressed("ui_down") or event.is_action_pressed("p1_down") or event.is_action_pressed("p2_down"):
 		_stage_idx = (_stage_idx + cols) % total
 		moved = true
-	elif event.is_action_pressed("ui_up") or event.is_action_pressed("p1_up"):
+	elif event.is_action_pressed("ui_up") or event.is_action_pressed("p1_up") or event.is_action_pressed("p2_up"):
 		_stage_idx = (_stage_idx - cols + total) % total
 		moved = true
-	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_light") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
+	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_light") or event.is_action_pressed("p2_light") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
 		Sfx.play("ui_click")
 		_launch_selected_stage()
 		get_viewport().set_input_as_handled()
@@ -1935,6 +1939,7 @@ func _refresh() -> void:
 		else:
 			mode_txt = "MODO: 2 JUGADORES"
 	_mode_btn.text = mode_txt
+	_mode_btn.disabled = (GameState.tag_mode and GameState.coop_mode) or (not GameState.can_play_local_2p())
 	_cpu_diff_btn.visible = GameState.vs_cpu
 	var diff_names := {1: "IA: FÁCIL", 2: "IA: NORMAL", 3: "IA: DIFÍCIL", 4: "IA: IMPOSIBLE"}
 	_cpu_diff_btn.text = diff_names.get(GameState.cpu_level, "IA: NORMAL")
@@ -2178,8 +2183,8 @@ func _refresh_input_hints(s1: String, s2: String) -> void:
 			sub = "🎮 Mando: D-Pad/Stick + [A] Fijar · [B] Deshacer · [X] Azar · [LB] Dificultad IA"
 			bot = "🎮 J1 Mando: D-Pad (↓ ¡A Pelear!) · [A] Fijar · [B] Volver · [X] Azar · [Start] Pelear"
 		else:
-			sub = "🎮 J1 Mando ([A] Fijar)  |  ⌨ J2 Teclado: WASD + [F] Fijar (o Clic Izq/Der)"
-			bot = "🎮 J1 Mando: D-Pad + [A] · [B] Volver  |  ⌨ J2: WASD + [F] Fijar  |  [Start]/[Enter] Pelear"
+			sub = "🎮 J1 Mando ([A] Fijar)  |  ⌨ J2 Teclado: WASD+F o Flechas+K (Clic Der)"
+			bot = "🎮 J1 Mando: D-Pad + [A] · [B] Volver  |  ⌨ J2: WASD+F o Flechas+K  |  [Tab] Azar · [Start]/[Enter] Pelear"
 	elif jc >= 2:
 		sub = "🎮 J1 y J2 con Mando: D-Pad/Stick + [A] Fijar · [B] Deshacer · [X] Azar"
 		bot = "🎮 Mandos J1/J2: D-Pad (↓ ¡A Pelear!) · [A] Fijar · [B] Volver · [X] Azar · [Start] Pelear"
