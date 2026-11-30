@@ -27,3 +27,16 @@ desktop.ini
 *.log
 .vscode/
 .idea/
+
+# Private references, raw asset sheets, debug shots & backups
+referencias_personajes/
+tools/raw_props/
+tools/test_cells/
+*_backup.*
+tools/ui_shots/*
+!tools/ui_shots/main_menu_polished.png
+!tools/ui_shots/character_select_1v1.png
+!tools/ui_shots/stage_select.png
+!tools/ui_shots/story_books_open.png
+!tools/ui_shots/mobile_touch_combat.png
+
