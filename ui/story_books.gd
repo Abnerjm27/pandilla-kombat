@@ -71,7 +71,7 @@ var _snap_vp_b: SubViewport
 
 func _ready() -> void:
 	Sfx.play_bgm("bgm_menu")
-	_chars = Roster.get_all()
+	_chars = Roster.get_story_roster()
 	_btn_volver.focus_mode = Control.FOCUS_NONE
 	_btn_volver.pressed.connect(_on_back_pressed)
 	_btn_open.pressed.connect(_try_open_selected_book)

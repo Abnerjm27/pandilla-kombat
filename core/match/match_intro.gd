@@ -20,8 +20,10 @@ var _video_player: VideoStreamPlayer
 var _bar_top: ColorRect
 var _bar_bot: ColorRect
 var _flash: ColorRect
-var _card: Panel
+var _card: PanelContainer
 var _card_style: StyleBoxFlat
+var _accent_bar: ColorRect
+var _mode_badge: Label
 var _name_lbl: Label
 var _line_lbl: Label
 var _skip_lbl: Label
@@ -68,36 +70,82 @@ func _build_ui() -> void:
 	_bar_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar_bot)
 
-	_card = Panel.new()
-	_card.position = Vector2(180, 554)
-	_card.size = Vector2(920, 86)
+	_card = PanelContainer.new()
+	_card.position = Vector2(160, 540)
+	_card.custom_minimum_size = Vector2(960, 84)
+	_card.size = Vector2(960, 84)
 	_card.visible = false
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_style = StyleBoxFlat.new()
-	_card_style.bg_color = Color(0.05, 0.04, 0.11, 0.88)
+	_card_style.bg_color = Color(0.035, 0.048, 0.105, 0.90)
 	_card_style.border_color = Color("ffd166")
-	_card_style.set_border_width_all(3)
-	_card_style.set_corner_radius_all(12)
+	_card_style.border_width_left = 7
+	_card_style.border_width_top = 2
+	_card_style.border_width_right = 2
+	_card_style.border_width_bottom = 2
+	_card_style.corner_radius_top_left = 4
+	_card_style.corner_radius_top_right = 16
+	_card_style.corner_radius_bottom_right = 16
+	_card_style.corner_radius_bottom_left = 4
+	_card_style.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
+	_card_style.shadow_size = 16
+	_card_style.shadow_offset = Vector2(0, 6)
 	_card.add_theme_stylebox_override("panel", _card_style)
 	add_child(_card)
 
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	_card.add_child(margin)
+
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 6)
+	margin.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_theme_constant_override("separation", 10)
+	vb.add_child(hdr)
+
 	_name_lbl = Label.new()
-	_name_lbl.position = Vector2(20, 8)
-	_name_lbl.size = Vector2(880, 28)
-	_name_lbl.add_theme_font_size_override("font_size", 21)
+	_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_lbl.add_theme_font_size_override("font_size", 18)
 	_name_lbl.add_theme_color_override("font_color", Color("ffd166"))
-	_name_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
-	_name_lbl.add_theme_constant_override("outline_size", 5)
-	_card.add_child(_name_lbl)
+	_name_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
+	_name_lbl.add_theme_constant_override("outline_size", 4)
+	_name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(_name_lbl)
+
+	_mode_badge = Label.new()
+	_mode_badge.text = "PRESENTACIÓN"
+	_mode_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_mode_badge.add_theme_font_size_override("font_size", 11)
+	_mode_badge.add_theme_color_override("font_color", Color(0.76, 0.84, 0.96, 0.85))
+	_mode_badge.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
+	_mode_badge.add_theme_constant_override("outline_size", 3)
+	_mode_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(_mode_badge)
+
+	_accent_bar = ColorRect.new()
+	_accent_bar.custom_minimum_size = Vector2(0, 2)
+	_accent_bar.color = Color(1.0, 0.82, 0.4, 0.45)
+	_accent_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_accent_bar)
 
 	_line_lbl = Label.new()
-	_line_lbl.position = Vector2(20, 38)
-	_line_lbl.size = Vector2(880, 40)
-	_line_lbl.add_theme_font_size_override("font_size", 25)
-	_line_lbl.add_theme_color_override("font_color", Color.WHITE)
-	_line_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
-	_line_lbl.add_theme_constant_override("outline_size", 6)
-	_card.add_child(_line_lbl)
+	_line_lbl.custom_minimum_size = Vector2(905, 0)
+	_line_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_line_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_line_lbl.add_theme_font_size_override("font_size", 22)
+	_line_lbl.add_theme_color_override("font_color", Color(0.97, 0.98, 1.0, 1.0))
+	_line_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
+	_line_lbl.add_theme_constant_override("outline_size", 5)
+	_line_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_line_lbl)
 
 	_skip_lbl = Label.new()
 	_skip_lbl.position = Vector2(820, 678)
@@ -119,6 +167,36 @@ func _build_ui() -> void:
 	_voice_player = AudioStreamPlayer.new()
 	_voice_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_voice_player)
+
+
+func _show_card(speaker: String, line_text: String, accent: Color, badge_text: String) -> void:
+	_name_lbl.text = speaker
+	_name_lbl.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.18))
+	_mode_badge.text = badge_text
+	_mode_badge.add_theme_color_override("font_color", Color(accent.r, accent.g, accent.b, 0.88).lerp(Color.WHITE, 0.35))
+	_card_style.border_color = accent
+	_accent_bar.color = Color(accent.r, accent.g, accent.b, 0.55)
+
+	var char_count := line_text.length()
+	var font_sz := 22 if char_count <= 66 else (20 if char_count <= 96 else 18)
+	_line_lbl.add_theme_font_size_override("font_size", font_sz)
+	_line_lbl.text = line_text
+	_card.visible = true
+	_card.reset_size()
+	var target_w := maxf(960.0, _card.size.x)
+	var target_h := maxf(84.0, _card.get_combined_minimum_size().y)
+	_card.size = Vector2(target_w, target_h)
+	var target_pos := Vector2((1280.0 - target_w) * 0.5, 638.0 - target_h)
+	_card.position = target_pos
+	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		_card.modulate.a = 0.0
+		_card.position.y = target_pos.y + 10.0
+		var tw := create_tween().set_parallel(true)
+		tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_card, "modulate:a", 1.0, 0.22)
+		tw.tween_property(_card, "position:y", target_pos.y, 0.22)
+	else:
+		_card.modulate.a = 1.0
 
 
 func _input(event: InputEvent) -> void:
@@ -238,11 +316,12 @@ func play_domain_video(_mc: Node2D, f: Fighter, hud: Hud) -> bool:
 		hud.set_combat_hud_visible(false)
 	_bar_top.position.y = 0.0
 	_bar_bot.position.y = 720.0 - BAR_H
-	_name_lbl.text = "EXPANSIÓN DE DOMINIO · %s" % f.data.display_name.to_upper()
-	_name_lbl.add_theme_color_override("font_color", f.data.accent)
-	_card_style.border_color = f.data.accent
-	_line_lbl.text = str(f.data.domain.get("name", "DOMINIO")).to_upper()
-	_card.visible = true
+	_show_card(
+		"EXPANSIÓN DE DOMINIO · %s" % f.data.display_name.to_upper(),
+		str(f.data.domain.get("name", "DOMINIO")).to_upper(),
+		f.data.accent,
+		"DOMINIO"
+	)
 
 	Sfx.set_bgm_duck(true)
 	_video_bg.visible = true
@@ -287,11 +366,12 @@ func play_fatality_video(_mc: Node2D, w: Fighter, _l: Fighter, hud: Hud) -> bool
 		hud.set_combat_hud_visible(false)
 	_bar_top.position.y = 0.0
 	_bar_bot.position.y = 720.0 - BAR_H
-	_name_lbl.text = "FATALITY · %s" % w.data.display_name.to_upper()
-	_name_lbl.add_theme_color_override("font_color", Color("ff3b3b"))
-	_card_style.border_color = Color("ff3b3b")
-	_line_lbl.text = w.data.fatality_name.to_upper()
-	_card.visible = true
+	_show_card(
+		"FATALITY · %s" % w.data.display_name.to_upper(),
+		w.data.fatality_name.to_upper(),
+		Color("ff3b3b"),
+		"REMATE FINAL"
+	)
 
 	Sfx.set_bgm_duck(true)
 	_video_bg.visible = true
@@ -336,11 +416,12 @@ func _play_fighter_intro(mc: Node2D, f: Fighter, opp: Fighter, _is_p1: bool) -> 
 		var opp_id: String = opp.data.id if (opp != null and opp.data != null) else ""
 		var quote: String = str(f.data.intro_vs.get(opp_id, f.data.intro_line)).strip_edges()
 		if not quote.is_empty():
-			_name_lbl.text = f.data.display_name.to_upper()
-			_name_lbl.add_theme_color_override("font_color", f.data.accent)
-			_card_style.border_color = f.data.accent
-			_line_lbl.text = '"%s"' % quote
-			_card.visible = true
+			_show_card(
+				f.data.display_name.to_upper(),
+				'"%s"' % quote,
+				f.data.accent,
+				"VERSUS · CARA A CARA"
+			)
 		else:
 			_card.visible = false
 	else:

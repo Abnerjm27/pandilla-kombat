@@ -13,18 +13,19 @@ const P2_LOCKED := Color("ff9e00")
 const BOTH_LOCKED := Color("ffe066")
 const HEX_UNSEL := Color(0.50, 0.47, 0.44, 0.96)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
-const HEX_W := 94.0
-const HEX_H := 108.0
+const HEX_W := 86.0
+const HEX_H := 98.0
 const HEX_POSITIONS: Array[Vector2] = [
-	Vector2(141.0, 62.0), Vector2(239.0, 62.0), Vector2(337.0, 62.0), Vector2(435.0, 62.0),
-	Vector2(92.0, 146.0), Vector2(190.0, 146.0), Vector2(386.0, 146.0), Vector2(484.0, 146.0),
-	Vector2(141.0, 230.0), Vector2(239.0, 230.0), Vector2(337.0, 230.0), Vector2(435.0, 230.0),
+	Vector2(156.0, 62.0), Vector2(244.0, 62.0), Vector2(332.0, 62.0), Vector2(420.0, 62.0),
+	Vector2(112.0, 136.0), Vector2(200.0, 136.0), Vector2(288.0, 136.0), Vector2(376.0, 136.0), Vector2(464.0, 136.0),
+	Vector2(156.0, 210.0), Vector2(244.0, 210.0), Vector2(332.0, 210.0), Vector2(420.0, 210.0),
 ]
-const HEX_CENTER_POS := Vector2(288.0, 146.0)
+const HEX_CENTER_POS := Vector2(288.0, 276.0)
 const HEX_ROW_MAP := [
 	[0, 1, 2, 3],
-	[4, 5, -1, 6, 7],
-	[8, 9, 10, 11],
+	[4, 5, 6, 7, 8],
+	[9, 10, 11, 12],
+	[-1],
 ]
 const HEX_SHADER := preload("res://shaders/hex_portrait.gdshader")
 
@@ -384,7 +385,7 @@ func _create_hex_fighter_button(c: CharacterData, idx: int, center_pos: Vector2)
 
 func _create_center_emblem_hex(center_pos: Vector2) -> Button:
 	var b := Button.new()
-	var sz := Vector2(HEX_W, HEX_H)
+	var sz := Vector2(156.0, 30.0)
 	b.position = center_pos - sz * 0.5
 	b.size = sz
 	b.custom_minimum_size = sz
@@ -392,55 +393,45 @@ func _create_center_emblem_hex(center_pos: Vector2) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	var empty_sb := StyleBoxEmpty.new()
-	b.add_theme_stylebox_override("normal", empty_sb)
-	b.add_theme_stylebox_override("hover", empty_sb)
-	b.add_theme_stylebox_override("pressed", empty_sb)
-	b.add_theme_stylebox_override("focus", empty_sb)
+	var mk_sb := func(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
+		var st := StyleBoxFlat.new()
+		st.bg_color = bg
+		st.border_color = border
+		st.set_border_width_all(bw)
+		st.set_corner_radius_all(12)
+		st.shadow_color = Color(0, 0, 0, 0.5)
+		st.shadow_size = 4
+		return st
 
-	var mat := ShaderMaterial.new()
-	mat.shader = HEX_SHADER
-	mat.set_shader_parameter("bg_color", Color(0.16, 0.07, 0.06, 0.96))
-	mat.set_shader_parameter("accent_color", GOLD)
-	mat.set_shader_parameter("border_color", GOLD)
-	mat.set_shader_parameter("border_width", 0.095)
-	mat.set_shader_parameter("glow_strength", 0.42)
+	b.add_theme_stylebox_override("normal", mk_sb.call(Color(0.16, 0.08, 0.07, 0.96), GOLD, 2))
+	b.add_theme_stylebox_override("hover", mk_sb.call(Color(0.24, 0.12, 0.09, 0.99), Color(1, 0.92, 0.60, 1), 2))
+	b.add_theme_stylebox_override("pressed", mk_sb.call(Color(0.10, 0.05, 0.05, 1.0), CYAN, 2))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
-	var tr := TextureRect.new()
-	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tr.texture = _empty_tex
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.material = mat
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(tr)
-
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", -4)
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(vb)
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 6)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(hb)
 
 	var lbl_vs := Label.new()
-	lbl_vs.text = "VS"
-	lbl_vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_vs.add_theme_font_size_override("font_size", 24)
+	lbl_vs.text = "⚔ VS ·"
+	lbl_vs.add_theme_font_size_override("font_size", 12)
 	lbl_vs.add_theme_color_override("font_color", GOLD)
 	lbl_vs.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.02, 1.0))
-	lbl_vs.add_theme_constant_override("outline_size", 5)
+	lbl_vs.add_theme_constant_override("outline_size", 3)
 	lbl_vs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(lbl_vs)
+	hb.add_child(lbl_vs)
 
 	var lbl_rnd := Label.new()
 	lbl_rnd.text = "? AZAR"
-	lbl_rnd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_rnd.add_theme_font_size_override("font_size", 10)
-	lbl_rnd.add_theme_color_override("font_color", Color(1, 0.92, 0.72, 1))
+	lbl_rnd.add_theme_font_size_override("font_size", 12)
+	lbl_rnd.add_theme_color_override("font_color", Color(1, 0.94, 0.78, 1))
 	lbl_rnd.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.02, 1.0))
 	lbl_rnd.add_theme_constant_override("outline_size", 3)
 	lbl_rnd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(lbl_rnd)
+	hb.add_child(lbl_rnd)
 
 	b.mouse_entered.connect(func() -> void:
 		Sfx.play("ui_hover", -4.0)
@@ -648,16 +639,18 @@ func _draw_fx() -> void:
 	_draw_hero_backdrop(Vector2(176.0, 270.0), P1_LOCKED if _is_p1_locked() else _p1_accent, 1.0)
 	_draw_hero_backdrop(Vector2(1104.0, 270.0), P2_LOCKED if _is_p2_locked() else _p2_accent, -1.0)
 
-	_draw_chain(Vector2(430.0, 64.0), Vector2(468.0, 112.0))
-	_draw_chain(Vector2(850.0, 64.0), Vector2(812.0, 112.0))
-	_draw_chain(Vector2(518.0, 64.0), Vector2(544.0, 102.0))
-	_draw_chain(Vector2(762.0, 64.0), Vector2(736.0, 102.0))
+	_draw_chain(Vector2(454.0, 62.0), Vector2(476.0, 78.0))
+	_draw_chain(Vector2(826.0, 62.0), Vector2(804.0, 78.0))
+	_draw_chain(Vector2(524.0, 62.0), Vector2(538.0, 78.0))
+	_draw_chain(Vector2(756.0, 62.0), Vector2(742.0, 78.0))
 
 	var crest := PackedVector2Array([
-		Vector2(438.0, 82.0), Vector2(842.0, 82.0),
-		Vector2(898.0, 220.0), Vector2(842.0, 358.0),
-		Vector2(640.0, 376.0), Vector2(438.0, 358.0),
-		Vector2(382.0, 220.0),
+		Vector2(468.0, 76.0), Vector2(812.0, 76.0),
+		Vector2(886.0, 210.0),
+		Vector2(812.0, 344.0),
+		Vector2(726.0, 368.0), Vector2(554.0, 368.0),
+		Vector2(468.0, 344.0),
+		Vector2(394.0, 210.0),
 	])
 	_fx_canvas.draw_colored_polygon(crest, Color(0.035, 0.045, 0.095, 0.86))
 	var crest_loop := crest.duplicate()
@@ -677,11 +670,23 @@ func _draw_fx() -> void:
 	# Brillo sutil según la zona de navegación actual
 	if _nav_zone == NavZone.HEX:
 		if not _is_p1_locked():
-			var pos1 := HEX_CENTER_POS if _p1_on_random else (HEX_POSITIONS[_get_player_cursor(1)] if _get_player_cursor(1) < HEX_POSITIONS.size() else HEX_POSITIONS[0])
-			_draw_hex_glow(_hex_roster.position + pos1, GOLD if _p1_on_random else CYAN)
+			if _p1_on_random and _center_hex_btn != null:
+				_focus_sb.set_corner_radius_all(12)
+				_focus_sb.border_color = GOLD
+				_focus_sb.bg_color = Color(1.0, 0.82, 0.20, 0.14)
+				_fx_canvas.draw_style_box(_focus_sb, _center_hex_btn.get_global_rect().grow(4.0))
+			else:
+				var pos1 := HEX_POSITIONS[_get_player_cursor(1)] if _get_player_cursor(1) < HEX_POSITIONS.size() else HEX_POSITIONS[0]
+				_draw_hex_glow(_hex_roster.position + pos1, CYAN)
 		if not _is_p2_locked() and (not GameState.vs_cpu or _is_p1_locked()):
-			var pos2 := HEX_CENTER_POS if _p2_on_random else (HEX_POSITIONS[_get_player_cursor(2)] if _get_player_cursor(2) < HEX_POSITIONS.size() else HEX_POSITIONS[0])
-			_draw_hex_glow(_hex_roster.position + pos2, GOLD if _p2_on_random else CRIMSON)
+			if _p2_on_random and _center_hex_btn != null:
+				_focus_sb.set_corner_radius_all(12)
+				_focus_sb.border_color = GOLD
+				_focus_sb.bg_color = Color(1.0, 0.82, 0.20, 0.14)
+				_fx_canvas.draw_style_box(_focus_sb, _center_hex_btn.get_global_rect().grow(4.0))
+			else:
+				var pos2 := HEX_POSITIONS[_get_player_cursor(2)] if _get_player_cursor(2) < HEX_POSITIONS.size() else HEX_POSITIONS[0]
+				_draw_hex_glow(_hex_roster.position + pos2, CRIMSON)
 	elif _nav_zone == NavZone.TAG_SLOTS and _tag_slot_cursor >= 0 and _tag_slot_cursor < _slot_btns.size():
 		var pulse := 0.5 + 0.5 * sin(_fx_time * 5.2)
 		_focus_sb.set_corner_radius_all(12)
@@ -699,7 +704,7 @@ func _draw_fx() -> void:
 func _draw_hex_glow(center: Vector2, col: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(_fx_time * 5.2)
 	for pass_i in 2:
-		var r_v := (58.0 + float(pass_i) * 5.0) + pulse * 2.5
+		var r_v := (53.0 + float(pass_i) * 4.5) + pulse * 2.2
 		var r_h := r_v * 0.8660254
 		var pts := PackedVector2Array([
 			center + Vector2(0.0, -r_v),
@@ -1110,8 +1115,8 @@ func _shift_player_2d(player: int, dx: int, dy: int) -> void:
 		return
 	var on_rand := _p1_on_random if player == 1 else _p2_on_random
 	var cur := -1 if on_rand else _get_player_cursor(player)
-	var row := 1 if cur == -1 else 0
-	var col := 2 if cur == -1 else 0
+	var row := 3 if cur == -1 else 0
+	var col := 0
 	if cur != -1:
 		for r in HEX_ROW_MAP.size():
 			var found_c: int = HEX_ROW_MAP[r].find(cur)

@@ -154,7 +154,7 @@ func _step_chapter(delta_idx: int) -> void:
 
 
 func _shift_route(delta_idx: int) -> void:
-	var all_chars := Roster.get_all()
+	var all_chars := Roster.get_story_roster()
 	if all_chars.is_empty():
 		return
 	var cur := 0
@@ -216,7 +216,7 @@ func _build_route_bar() -> void:
 		child.queue_free()
 	_route_btns_map.clear()
 
-	for c: CharacterData in Roster.get_all():
+	for c: CharacterData in Roster.get_story_roster():
 		var total := StoryRoutes.get_chapter_count(c.id)
 		var done := mini(total, GameState.get_story_completed(c.id))
 		var btn := Button.new()

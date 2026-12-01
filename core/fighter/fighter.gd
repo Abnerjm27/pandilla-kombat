@@ -93,6 +93,8 @@ const SantiagoAuraClass = preload("res://core/combat/santiago_aura.gd")
 const GymTrapClass = preload("res://core/combat/gym_trap.gd")
 const BorregoAuraClass = preload("res://core/combat/borrego_aura.gd")
 const HaloTrapClass = preload("res://core/combat/halo_trap.gd")
+const WilsonAuraClass = preload("res://core/combat/wilson_aura.gd")
+const TrailTrapClass = preload("res://core/combat/trail_trap.gd")
 const ALT_PALETTE_MOD := Color(0.68, 0.85, 1.42, 1.0)
 
 var alt_palette: bool = false
@@ -116,9 +118,11 @@ var ronald_aura: Node2D = null
 var fabian_aura: Node2D = null
 var santiago_aura: Node2D = null
 var borrego_aura: Node2D = null
+var wilson_aura: Node2D = null
 var _base_frames: SpriteFrames = null
 var _domain_frames: SpriteFrames = null
 var transform_time: float = 0.0
+var domain_invuln: bool = false
 var ranged_cd: float = 0.0
 var _parry_window: float = 0.0
 var _prev_block_in: bool = false
@@ -177,6 +181,9 @@ func setup(d: CharacterData, player: int, gy: float, half: float, input_prefix: 
 	if borrego_aura != null:
 		borrego_aura.queue_free()
 		borrego_aura = null
+	if wilson_aura != null:
+		wilson_aura.queue_free()
+		wilson_aura = null
 	_base_frames = rig.sprite_frames if rig != null else null
 	_domain_frames = null
 	if d.id == "c1":
@@ -364,6 +371,22 @@ func setup(d: CharacterData, player: int, gy: float, half: float, input_prefix: 
 						for fi in _base_frames.get_frame_count(anim_name):
 							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
 			bdom_rig.queue_free()
+	elif d.id == "c13":
+		wilson_aura = WilsonAuraClass.new()
+		wilson_aura.z_index = -1
+		add_child(wilson_aura)
+		var wdom_rig := SpriteRig.try_create("wilson_domain")
+		if wdom_rig != null:
+			_domain_frames = wdom_rig.sprite_frames
+			if _base_frames != null:
+				for anim_name in _base_frames.get_animation_names():
+					if not _domain_frames.has_animation(anim_name):
+						_domain_frames.add_animation(anim_name)
+						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
+						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
+						for fi in _base_frames.get_frame_count(anim_name):
+							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
+			wdom_rig.queue_free()
 	reset_round(0.0, 1)
 	meter = 0.0
 
@@ -408,6 +431,7 @@ func reset_round(x: float, face: int) -> void:
 	flash = 0.0
 	domain_on = false
 	transform_time = 0.0
+	domain_invuln = false
 	ranged_cd = 0.0
 	tp_evade_win = 0.0
 	_parry_window = 0.0
@@ -581,6 +605,10 @@ func _tick(delta: float) -> void:
 		borrego_aura.angel_mode = (domain_on or transform_time > 0.0)
 		if borrego_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
 			borrego_aura.active = false
+	if wilson_aura != null:
+		wilson_aura.summit_mode = (domain_on or transform_time > 0.0)
+		if wilson_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
+			wilson_aura.active = false
 	if active and not domain_on and transform_time <= 0.0 and state != S.SCRIPTED and rig != null and _base_frames != null and rig.sprite_frames == _domain_frames:
 		var prev_anim := rig.animation
 		rig.sprite_frames = _base_frames
@@ -841,6 +869,12 @@ func _st_attack(delta: float) -> void:
 		elif atk.effect == "halo_trap":
 			lunged = true
 			_halo_trap()
+		elif atk.effect == "wilson_segundo_aire":
+			lunged = true
+			_wilson_segundo_aire()
+		elif atk.effect == "trail_trap":
+			lunged = true
+			_trail_trap()
 	if not lunged and f >= atk.startup and atk.lunge > 0.0 and grounded():
 		vel.x = atk.lunge * facing * spd_mult()
 		lunged = true
@@ -968,7 +1002,7 @@ func _default_guard_damage(key: String) -> float:
 
 
 func take_hit(by: Fighter, a: AttackData) -> void:
-	if state in [S.KO, S.FINISH_STUN] or tag_invuln > 0.0:
+	if state in [S.KO, S.FINISH_STUN] or tag_invuln > 0.0 or domain_invuln:
 		return
 	var dmg := a.damage * by.dmg_mult()
 	if domain_on and data != null and data.id == "c6":
@@ -1561,6 +1595,29 @@ func _halo_trap() -> void:
 	spark.emit(position + Vector2(0, -200), "¡SELLO CELESTIAL!", Color("facc15"))
 
 
+## Segundo Aire (Wilson): hidratación rápida en ruta, cura +65 HP, +28% velocidad 6s y activa WilsonAura.
+func _wilson_segundo_aire() -> void:
+	coffee_time = 6.0
+	hp = minf(data.max_hp, hp + 65.0)
+	if wilson_aura != null:
+		wilson_aura.summit_mode = (domain_on or transform_time > 0.0)
+		wilson_aura.active = true
+	Sfx.play("powerup")
+	spark.emit(position + Vector2(0, -205), "¡SEGUNDO AIRE!", Color("10b981"))
+
+
+## ¡Fuera Caretas! (Wilson): coloca baliza esmeralda de senderismo en el piso que detona al pisarla.
+func _trail_trap() -> void:
+	var t: Node2D = TrailTrapClass.new()
+	t.setup(self)
+	var dist := clampf(absf(opp.position.x - position.x), 100.0, 230.0) if opp != null else 190.0
+	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
+	t.position = Vector2(x, ground_y)
+	get_parent().add_child(t)
+	Sfx.play("trap_set")
+	spark.emit(position + Vector2(0, -200), "¡FUERA CARETAS!", Color("10b981"))
+
+
 ## Teletransporte: Abner (0 y 1), Juls (cartas), David (fichas/furia), Miguel (elocuencia), Negro (apagón + reflector).
 func teleport() -> void:
 	tp_cd = 1.6
@@ -1665,6 +1722,9 @@ func start_domain() -> void:
 	if borrego_aura != null:
 		borrego_aura.angel_mode = true
 		borrego_aura.active = true
+	if wilson_aura != null:
+		wilson_aura.summit_mode = true
+		wilson_aura.active = true
 	if rig != null and _domain_frames != null:
 		rig.sprite_frames = _domain_frames
 		if rig.sprite_frames.has_animation("idle"):
@@ -1706,6 +1766,9 @@ func end_domain() -> void:
 			if borrego_aura != null:
 				borrego_aura.angel_mode = true
 				borrego_aura.active = true
+			if wilson_aura != null:
+				wilson_aura.summit_mode = true
+				wilson_aura.active = true
 			if fury_aura != null:
 				fury_aura.domain_mode = true
 				fury_aura.active = true
@@ -1742,6 +1805,9 @@ func end_domain() -> void:
 			if borrego_aura != null:
 				borrego_aura.angel_mode = false
 				borrego_aura.active = false
+			if wilson_aura != null:
+				wilson_aura.summit_mode = false
+				wilson_aura.active = false
 			if rig != null and _base_frames != null:
 				rig.sprite_frames = _base_frames
 				if rig.sprite_frames.has_animation("idle"):
@@ -1983,7 +2049,7 @@ func _draw() -> void:
 	var rot := 0.0
 	if state == S.KO:
 		rot = -PI * 0.5 * facing
-	if domain_on and saiyan_aura == null and card_aura == null and fury_aura == null and eloquence_aura == null and fabian_aura == null and santiago_aura == null and borrego_aura == null:
+	if domain_on and saiyan_aura == null and card_aura == null and fury_aura == null and eloquence_aura == null and fabian_aura == null and santiago_aura == null and borrego_aura == null and wilson_aura == null:
 		var pulse := sin(Time.get_ticks_msec() * 0.012) * 8.0
 		draw_arc(Vector2(0, -95), 105.0 + pulse, 0.0, TAU, 48, data.accent, 4.0)
 	if fusion_16_active and fusion_16_timer > 0.0:
@@ -2068,7 +2134,7 @@ func play_prop_throw(dir: int) -> void:
 		else:
 			scripted_anim = "heavy"
 		rig.play(scripted_anim)
-	var t := get_tree().create_timer(0.22)
+	var t := get_tree().create_timer(0.36)
 	t.timeout.connect(func() -> void:
 		if is_instance_valid(self) and state == S.SCRIPTED and hp > 0.0:
 			scripted_anim = ""

@@ -6,7 +6,7 @@ signal broken_shake(amount: float)
 
 enum State { READY, PICKUP, FLYING, BREAKING, USED }
 
-const PICKUP_DURATION := 0.14
+const PICKUP_DURATION := 0.18
 const THROW_SPEED_X := 840.0
 const THROW_VEL_Y := -210.0
 const THROW_GRAVITY := 720.0
@@ -129,7 +129,7 @@ func _physics_process(delta: float) -> void:
 			_pickup_t += delta
 			var t := clampf(_pickup_t / PICKUP_DURATION, 0.0, 1.0)
 			if is_instance_valid(thrower):
-				var hand_pos := thrower.position + Vector2(dir * 34.0, -42.0)
+				var hand_pos := thrower.position + Vector2(dir * 26.0, -108.0)
 				position = _pickup_start.lerp(hand_pos, t)
 			if t >= 1.0:
 				_launch()

@@ -69,7 +69,7 @@ func _ready() -> void:
 
 	GameState.story_mode = false
 	Sfx.play_bgm("bgm_menu")
-	_chars = Roster.get_all()
+	_chars = Roster.get_story_roster()
 	_btn_volver.focus_mode = Control.FOCUS_NONE
 	_btn_volver.pressed.connect(_go_back_to_menu)
 	_fx_canvas.draw.connect(_on_fx_draw)

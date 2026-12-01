@@ -18,11 +18,14 @@ const JOY_DEADZONE := 16.0
 const JOY_VERT_DEADZONE := 26.0
 
 var _f1: Fighter = null
+var _f2: Fighter = null
 var _tag_mode: bool = false
 var _combat_visible: bool = true
 var _finish_mode: bool = false
 var _domain_guard_mode: bool = false
 var _pulse_t: float = 0.0
+var _left_fade: float = 1.0
+var _right_fade: float = 1.0
 
 var _anchors: Dictionary = {}
 var _buttons: Dictionary = {}
@@ -63,11 +66,17 @@ func _ready() -> void:
 	_refresh_visibility()
 
 
-func setup(f1: Fighter, tag_mode: bool) -> void:
+func setup(f1: Fighter, tag_mode: bool, f2: Fighter = null) -> void:
 	_f1 = f1
+	_f2 = f2
 	_tag_mode = tag_mode
 	apply_layout()
 	_refresh_visibility()
+
+
+func set_fighters(f1: Fighter, f2: Fighter) -> void:
+	_f1 = f1
+	_f2 = f2
 
 
 func set_combat_visible(vis: bool) -> void:
@@ -413,6 +422,41 @@ func _release_joystick() -> void:
 		_set_joy_dir(d, false)
 
 
+func _fighter_overlaps_zone(zone_center: Vector2, radius: float) -> bool:
+	for f: Fighter in [_f1, _f2]:
+		if f == null or not is_instance_valid(f) or not f.visible or not f.active:
+			continue
+		var origin: Vector2 = f.get_global_transform_with_canvas().origin
+		# Check body span (feet at origin.y, torso at -105, head at -195)
+		for dy: float in [0.0, -105.0, -195.0]:
+			if (origin + Vector2(0.0, dy)).distance_to(zone_center) <= radius:
+				return true
+	return false
+
+
+func _update_auto_fade(delta: float, sc: float) -> void:
+	var left_node: Node2D = _joy_root if (_joy_root != null and _joy_root.visible) else _dpad_root
+	var left_hit := false
+	if left_node != null and left_node.visible and not _domain_guard_mode:
+		left_hit = _fighter_overlaps_zone(left_node.global_position, 155.0 * sc)
+	var right_hit := false
+	if not _domain_guard_mode and not _finish_mode:
+		var r_nodes: Array[Node2D] = []
+		for rk: String in ["light", "heavy", "special", "block", "domain", "tag"]:
+			var a := _anchors.get(rk) as Node2D
+			if a != null and a.visible:
+				r_nodes.append(a)
+		if _interact_anchor != null and _interact_anchor.visible:
+			r_nodes.append(_interact_anchor)
+		for a in r_nodes:
+			if _fighter_overlaps_zone(a.global_position, 135.0 * sc):
+				right_hit = true
+				break
+	var step := clampf(delta * 10.0, 0.0, 1.0)
+	_left_fade = lerpf(_left_fade, 0.36 if left_hit else 1.0, step)
+	_right_fade = lerpf(_right_fade, 0.36 if right_hit else 1.0, step)
+
+
 func _process(delta: float) -> void:
 	var gs := _gs()
 	var allow := (gs != null and bool(gs.call("should_show_touch_controls")))
@@ -422,16 +466,20 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_pulse_t += delta
+	var sc := clampf(float(gs.get("touch_scale")) if gs != null else 1.0, 0.70, 1.35)
+	_update_auto_fade(delta, sc)
 	var base_a := clampf(float(gs.get("touch_opacity")) if gs != null else 0.38, 0.15, 1.00)
 	if _finish_mode and not _domain_guard_mode and _fatality_btn != null:
 		var fp := 0.5 + 0.5 * sin(_pulse_t * 8.0)
 		_fatality_btn.modulate = Color(1.28, 0.42 + 0.25 * fp, 0.42, 0.90 + 0.10 * fp)
 	if _interact_anchor != null and _interact_anchor.visible and _interact_btn != null:
 		var ip := 0.5 + 0.5 * sin(_pulse_t * 7.0)
-		_interact_btn.modulate = Color(0.75 + 0.25 * ip, 1.15, 1.32, 0.92)
+		var ia := maxf(0.12, 0.92 * _right_fade)
+		_interact_btn.modulate = Color(0.75 + 0.25 * ip, 1.15, 1.32, ia)
 	if _joy_root != null and _joy_root.visible:
 		var joy_active := (_joy_touch_idx != -1 or _joy_mouse_active)
-		var joy_a := minf(0.94, base_a + 0.36) if joy_active else base_a
+		var raw_joy_a := minf(0.94, base_a + 0.36) if joy_active else base_a
+		var joy_a := maxf(0.24 if joy_active else 0.12, raw_joy_a * _left_fade)
 		var joy_col := Color(1.15, 1.15, 1.15, joy_a) if joy_active else Color(1.0, 1.0, 1.0, joy_a)
 		if _joy_base != null:
 			_joy_base.modulate = joy_col
@@ -443,17 +491,19 @@ func _process(delta: float) -> void:
 		if btn == null:
 			continue
 		var is_down := bool(_pressed_map.get(k, false))
+		var side_fade := _left_fade if (k in ["up", "down", "left", "right"]) else (_right_fade if k != "pause" else 1.0)
 		if k == "block" and _domain_guard_mode:
 			var gp := 0.5 + 0.5 * sin(_pulse_t * 9.0)
 			btn.modulate = Color(0.85 + 0.35 * gp, 1.15, 1.30, 0.92 + 0.08 * gp)
 		elif k == "domain":
 			if domain_ready:
 				var pulse := 0.85 + 0.15 * sin(_pulse_t * 6.0)
-				btn.modulate = Color(1.18, 1.08, 1.28, minf(0.96, base_a + 0.42 * pulse))
+				btn.modulate = Color(1.18, 1.08, 1.28, maxf(0.20, minf(0.96, base_a + 0.42 * pulse) * side_fade))
 			else:
-				btn.modulate = Color(0.75, 0.75, 0.82, maxf(0.18, base_a * 0.55))
+				btn.modulate = Color(0.75, 0.75, 0.82, maxf(0.12, base_a * 0.55 * side_fade))
 		else:
-			var alpha := minf(0.94, base_a + 0.36) if is_down else base_a
+			var raw_a := minf(0.94, base_a + 0.36) if is_down else base_a
+			var alpha := maxf(0.24 if is_down else 0.12, raw_a * side_fade)
 			btn.modulate = Color(1.15, 1.15, 1.15, alpha) if is_down else Color(1.0, 1.0, 1.0, alpha)
 
 

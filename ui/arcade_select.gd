@@ -12,9 +12,9 @@ const EMERALD := Color("80ed99")
 const ERR_RED := Color("ff4d6d")
 const HEX_UNSEL := Color(0.38, 0.42, 0.54, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
-const COLS := 6
-const HEX_W := 104.0
-const HEX_H := 118.0
+const COLS := 7
+const HEX_W := 102.0
+const HEX_H := 114.0
 
 @onready var _fx_canvas: Control = $FxCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
@@ -223,7 +223,8 @@ func _move_cursor(dx: int, dy: int) -> void:
 	var row := _cursor_idx / COLS
 	var rows := ceili(float(total) / float(COLS))
 	if dx != 0:
-		col = posmod(col + dx, COLS)
+		var row_len := mini(COLS, total - row * COLS)
+		col = posmod(col + dx, maxi(1, row_len))
 	if dy != 0:
 		row = posmod(row + dy, rows)
 	var next_idx := clampi(row * COLS + col, 0, total - 1)
@@ -419,7 +420,7 @@ func _update_stat_bars(c: CharacterData, animate: bool) -> void:
 func _hex_center_for(idx: int) -> Vector2:
 	var row := idx / COLS
 	var col := idx % COLS
-	var base_x := 343.0 if row == 0 else 397.0
+	var base_x := 316.0 if row == 0 else 370.0
 	var y := 80.0 if row == 0 else 173.0
 	return Vector2(base_x + float(col) * 108.0, y)
 

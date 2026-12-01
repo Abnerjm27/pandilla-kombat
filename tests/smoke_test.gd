@@ -16,8 +16,8 @@ func _frames(n: int) -> void:
 
 
 func _initialize() -> void:
-	create_timer(180.0).timeout.connect(func() -> void:
-		push_error("smoke_test timeout (180s)")
+	create_timer(260.0).timeout.connect(func() -> void:
+		push_error("smoke_test timeout (260s)")
 		quit(1))
 	_run()
 
@@ -645,6 +645,33 @@ func _run() -> void:
 	await _frames(2)
 	_check(persist_ok and reset_dpad_ok and ed_node is TouchLayoutEditor and is_equal_approx(gs.touch_opacity, 0.38), "TouchLayoutEditor y GameState guardan, cargan y restablecen posición, escala, opacidad y modo")
 	ed_node.queue_free()
+
+	# Móvil UX: cámara inteligente en esquinas + auto-transparencia de controles + banner compacto
+	var prev_p7_pos: Vector2 = p7.position
+	var prev_opp7_pos: Vector2 = opp7.position
+	m_profe.cam_override_active = false
+	p7.position.x = -m_profe.STAGE_HALF
+	opp7.position.x = -m_profe.STAGE_HALF + 80.0
+	for _i_cam in 60:
+		m_profe._update_camera(0.05)
+	var mob_cam_ok: bool = (m_profe.cam.position.x < -560.0 and m_profe.cam.position.y > 350.0 and m_profe.cam.zoom.x < 0.96)
+	# Poner a p7 justo sobre la zona izquierda de pantalla del D-pad/Joystick y correr tick de auto-fade
+	m_profe.cam.position = Vector2(0.0, 325.0)
+	m_profe.cam.zoom = Vector2.ONE
+	await _frames(1)
+	p7.active = true
+	p7.visible = true
+	p7.position = Vector2(-460.0, m_profe.GROUND_Y)
+	for _i_fade in 25:
+		tc._process(0.03)
+	var mob_fade_ok: bool = (tc._left_fade < 0.80)
+	m_profe.hud.banner("TEST COMPACTO", Color.WHITE, "Subtítulo", 0.7, true)
+	var mob_banner_ok: bool = (m_profe.hud._banner.offset_top < 100.0)
+	m_profe.hud.clear_banner()
+	p7.position = prev_p7_pos
+	opp7.position = prev_opp7_pos
+	_check(mob_cam_ok and mob_fade_ok and mob_banner_ok, "Móvil: cámara sigue hasta esquinas, controles hacen auto-fade al acercarse y banners compactos arriba")
+
 	tc.set_combat_visible(false)
 	gs.test_mobile_override = false
 	gs.test_joy_count_override = -1
@@ -655,14 +682,14 @@ func _run() -> void:
 	_check(floor_px != null and floor_px.has_meta("seamless_applied") and floor_px.repeat_size.x > 2500.0 and dom_floor_px != null and dom_floor_px.has_meta("seamless_applied") and dom_floor_px.repeat_size.x > 2500.0, "Escenarios base y de dominio aplican repetición en espejo sin costuras")
 	gs.selected_stage_layers = ""
 
-	# --- Prueba de selección de personajes Panal Hexagonal (12 luchadores + previews transformados) ---
+	# --- Prueba de selección de personajes Panal Hexagonal (13 luchadores + previews transformados) ---
 	gs.tag_mode = false
 	gs.vs_cpu = false
 	var cs: Node = load("res://scenes/character_select.tscn").instantiate()
 	root.add_child(cs)
 	await _frames(5)
 	var hex_roster: Control = cs.get_node_or_null("HexRoster") as Control
-	var grid_ok: bool = hex_roster != null and cs._cards.size() == 12
+	var grid_ok: bool = hex_roster != null and cs._cards.size() == 13
 	var volver_r: Rect2 = (cs.get_node("TopBar/BtnVolver") as Control).get_global_rect()
 	var title_r: Rect2 = (cs.get_node("TopBar/HeaderCenter/TitleLabel") as Control).get_global_rect()
 	var mode_r: Rect2 = (cs.get_node("TopBar/ModeToggleBtn") as Control).get_global_rect()
@@ -702,7 +729,7 @@ func _run() -> void:
 	gs.test_joy_count_override = -1
 	gs.vs_cpu = false
 	gs.refresh_input_bindings()
-	_check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal (12 luchadores), previews transformados y avisos adaptables a mandos/móvil")
+	_check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal (13 luchadores), previews transformados y avisos adaptables a mandos/móvil")
 	# Selector de escenario estilo Injustice con temporizador y respaldo aleatorio
 	cs._confirm_match()
 	await _frames(2)
@@ -1056,11 +1083,79 @@ func _run() -> void:
 	m_bor._on_domain_requested(pbor)
 	_check(not pbor.domain_on and not m_bor._domain_busy, "Guard de Dominio rechaza activar dentro de otro Dominio")
 	oppbor.domain_on = false
+	pbor.hp = 0.0
+	m_bor._on_domain_requested(pbor)
+	_check(not m_bor._domain_busy, "Guard de Dominio rechaza activar si el luchador ya está en 0 HP")
+	pbor.hp = 10.0
+	pbor.state = Fighter.S.IDLE
+	oppbor.start_attack("sa")
+	await _frames(8)
+	m_bor._on_domain_requested(pbor)
+	await _frames(2)
+	var proj_cleared := true
+	for pr in get_nodes_in_group("projectiles"):
+		if is_instance_valid(pr) and not pr.is_queued_for_deletion():
+			proj_cleared = false
+	pbor.take_hit(oppbor, oppbor.data.moves["heavy"])
+	var invuln_ok: bool = (m_bor._domain_busy and pbor.domain_invuln and is_equal_approx(pbor.hp, 10.0) and proj_cleared)
+	while m_bor._domain_busy:
+		await _frames(2)
+	pbor.end_domain()
+	pbor.transform_time = 0.0
+	pbor.domain_invuln = false
+	m_bor.domain_stage.visible = false
+	m_bor.stage.visible = true
+	m_bor.overlay.color = Color(0, 0, 0, 0)
+	oppbor.hp = oppbor.data.max_hp
+	_check(invuln_ok, "Al activar Dominio limpia proyectiles e invulnerabiliza al usuario para evitar muerte buggeada")
 	m_bor.mode = m_bor.M.FINISH
 	oppbor.visible = true
 	await m_bor._do_fatality(pbor, oppbor)
 	_check(not oppbor.visible and m_bor.mode == m_bor.M.OVER, "Fatality de Borrego 'Juicio del Descanso' completa")
 	m_bor.queue_free()
+	await _frames(3)
+
+	# --- Wilson ("Cumbre Sin Caretas", c13: Versus + Arcade únicamente, excluido de Modo Historia) ---
+	var story_ids := []
+	for sc_c: CharacterData in Roster.get_story_roster():
+		story_ids.append(sc_c.id)
+	_check(Roster.get_all().size() == 13 and not ("c13" in story_ids), "Wilson (c13) entra en plantel general (13) pero queda excluido de Modo Historia (12)")
+	gs.p1_id = "c13"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_wil: Node = load("res://scenes/match.tscn").instantiate()
+	m_wil.skip_intro = true
+	root.add_child(m_wil)
+	await _frames(100)
+	var pwil: Fighter = m_wil.f1
+	var oppwil: Fighter = m_wil.f2
+	pwil.position.x = -120.0
+	oppwil.position.x = 120.0
+	_check(pwil.rig != null and pwil._domain_frames != null and pwil.wilson_aura != null and pwil.wilson_aura.z_index == -1 and pwil._base_frames.has_animation("intro") and pwil._base_frames.has_animation("throw") and pwil._domain_frames.has_animation("throw"), "Wilson carga sprites base, Transformación Cumbre, throw y WilsonAura detrás del sprite")
+	pwil.hp = 900.0
+	pwil._wilson_segundo_aire()
+	_check(pwil.hp > 900.0 and pwil.coffee_time > 0.0 and pwil.wilson_aura.active and not pwil.wilson_aura.summit_mode, "Wilson 'Segundo Aire' cura, da velocidad y activa WilsonAura base detrás")
+	var hp_w0 := oppwil.hp
+	pwil.start_attack("sa")
+	await _frames(40)
+	_check(oppwil.hp < hp_w0, "Wilson '¡Sin Excusas!' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_w0, oppwil.hp])
+	var hp_w1 := oppwil.hp
+	pwil.start_attack("sd")
+	await _frames(15)
+	oppwil.position.x = pwil.position.x + 190.0
+	await _frames(20)
+	_check(oppwil.hp < hp_w1, "Wilson '¡Fuera Caretas!' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_w1, oppwil.hp])
+	pwil.meter = 100.0
+	pwil.start_domain()
+	_check(pwil.domain_on and pwil.wilson_aura.active and pwil.wilson_aura.summit_mode and pwil.rig.sprite_frames == pwil._domain_frames and ResourceLoader.exists("res://assets/stages/wilson_domain/sky.png") and ResourceLoader.exists("res://assets/stages/wilson_domain/floor.png"), "Dominio de Wilson 'Cumbre Sin Caretas' activa transformación, aura y escenario andino")
+	pwil.end_domain()
+	_check(not pwil.domain_on and pwil.transform_time > 0.0 and pwil.rig.sprite_frames == pwil._domain_frames and pwil.wilson_aura.summit_mode, "Wilson mantiene Transformación Cumbre tras acabar dominio (%.1fs)" % pwil.transform_time)
+	_check(not MatchIntro.find_intro_video("wilson").is_empty() and not MatchIntro.find_domain_video("wilson").is_empty() and not MatchIntro.find_fatality_video("wilson", false).is_empty() and not MatchIntro.find_fatality_video("wilson", true).is_empty(), "Videos de Wilson instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_wil.mode = m_wil.M.FINISH
+	oppwil.visible = true
+	await m_wil._do_fatality(pwil, oppwil)
+	_check(not oppwil.visible and m_wil.mode == m_wil.M.OVER, "Fatality de Wilson 'Avalancha Sin Filtros' completa")
+	m_wil.queue_free()
 	await _frames(3)
 
 	# --- Modo Historia OOP: Ruta de Abner (c1) + story_hub + story_cutscene ---
@@ -1324,11 +1419,36 @@ func _run() -> void:
 	f2_i._parry_window = 0.0
 	m_int._on_interact_requested(f1_i)
 	_check(prop0.state != StageInteractable.State.READY, "Luchador recoge el objeto interactivo al pulsar interactuar")
-	await create_timer(0.75).timeout
+	_check(f1_i.rig != null and f1_i.rig.sprite_frames.has_animation("throw") and f1_i.scripted_anim == "throw", "Luchador reproduce animación propia 'throw' al recoger/lanzar objeto")
+	await create_timer(0.85).timeout
 	_check(f2_i.guard <= Fighter.MAX_GUARD - 35.0 and prop0.state == StageInteractable.State.USED, "Objeto lanzado impacta guardia (-38) y queda USED hasta la siguiente ronda")
+	var all_throw_ok := true
+	for c_d: CharacterData in Roster.get_all():
+		for dir_cand: String in [c_d.sprite_dir, c_d.sprite_dir + "_domain"]:
+			var sf_t := SpriteRig.get_or_build_frames(dir_cand)
+			if sf_t == null or not sf_t.has_animation("throw") or sf_t.get_frame_count("throw") != 8:
+				all_throw_ok = false
+	_check(all_throw_ok, "Todos los 12 luchadores (base y dominio) cargan animación 'throw' de 8 frames")
 	f2_i._ai_block = false
 	prop0.reset_for_round()
 	_check(prop0.state == StageInteractable.State.READY and prop0.visible, "Nueva ronda restaura los objetos del escenario a READY")
+	gs.test_mobile_override = true
+	gs.test_joy_count_override = 0
+	gs.refresh_input_bindings()
+	m_int.touch_controls.set_combat_visible(true)
+	f1_i.position.x = prop0.position.x
+	m_int.domain_stage.visible = true
+	m_int._set_stage_props_visible(false)
+	await _frames(2)
+	m_int._on_interact_requested(f1_i)
+	var domain_prop_blocked_ok: bool = (not m_int.touch_controls._interact_anchor.visible and prop0.state == StageInteractable.State.READY)
+	m_int.domain_stage.visible = false
+	m_int._set_stage_props_visible(true)
+	m_int.touch_controls.set_combat_visible(false)
+	gs.test_mobile_override = false
+	gs.test_joy_count_override = -1
+	gs.refresh_input_bindings()
+	_check(domain_prop_blocked_ok, "En Dominio se oculta botón táctil ¡LANZAR! y se bloquea recoger objetos bajo el escenario")
 	var ai_chk := CpuAI.new(f2_i, 3)
 	var ai_out := ai_chk.tick(0.016)
 	_check(ai_out.has("block") and ai_chk._block_cd >= 0.0, "CpuAI balanceada con cooldown de bloqueo funciona sin errores")
@@ -1372,7 +1492,7 @@ func _run() -> void:
 	var arc_sel_1v1: Node = load("res://scenes/arcade_select.tscn").instantiate()
 	root.add_child(arc_sel_1v1)
 	await _frames(4)
-	var arc_hex_ok: bool = (arc_sel_1v1._cards.size() == 12 and arc_sel_1v1._hex_materials.size() == 12)
+	var arc_hex_ok: bool = (arc_sel_1v1._cards.size() == 13 and arc_sel_1v1._hex_materials.size() == 13)
 	var arc_trans_ok: bool = str(arc_sel_1v1._get_preview_sprite_dir(arc_sel_1v1._chars[0])).ends_with("_domain")
 	arc_sel_1v1._confirm_current_slot()
 	_check(arc_hex_ok and arc_trans_ok and arc_sel_1v1._diff_overlay.visible, "ArcadeSelect 1v1 usa panal hexagonal, forma transformada y abre dificultad al confirmar")

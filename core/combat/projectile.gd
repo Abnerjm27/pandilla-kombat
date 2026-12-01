@@ -26,6 +26,7 @@ var _ronald_frames: Array[Texture2D] = []
 var _fabian_frames: Array[Texture2D] = []
 var _santiago_frames: Array[Texture2D] = []
 var _borrego_frames: Array[Texture2D] = []
+var _wilson_frames: Array[Texture2D] = []
 var _is_card: bool = false
 var _is_chip: bool = false
 var _is_speech: bool = false
@@ -50,6 +51,8 @@ var _is_santiago: bool = false
 var _is_santiago_titan: bool = false
 var _is_borrego: bool = false
 var _is_borrego_angel: bool = false
+var _is_wilson: bool = false
+var _is_wilson_summit: bool = false
 var _glow_col: Color = Color("e63946")
 
 
@@ -73,8 +76,9 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 	_is_fabian = (f != null and f.data.id == "c10")
 	_is_santiago = (f != null and f.data.id == "c11")
 	_is_borrego = (f != null and f.data.id == "c12")
+	_is_wilson = (f != null and f.data.id == "c13")
 	_is_cmd_monster = (f != null and f.data.id == "c1" and a.key == "sb")
-	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
+	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
 	if _is_getsuga_16:
 		_glow_col = Color("e63946")
 		spin_speed = 0.0
@@ -118,6 +122,15 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 			var bp_v := "res://assets/vfx/borrego/%s_%02d.png" % [bpref, i]
 			if ResourceLoader.exists(bp_v):
 				_borrego_frames.append(load(bp_v) as Texture2D)
+	elif _is_wilson:
+		_is_wilson_summit = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
+		_glow_col = Color("fbbf24") if _is_wilson_summit else Color("10b981")
+		spin_speed = 0.0
+		var wpref := "summit_proj" if _is_wilson_summit else "wind_proj"
+		for i in 8:
+			var wp_v := "res://assets/vfx/wilson/%s_%02d.png" % [wpref, i]
+			if ResourceLoader.exists(wp_v):
+				_wilson_frames.append(load(wp_v) as Texture2D)
 	elif _is_carito:
 		_is_carito_heavy = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("ff8fab") if _is_carito_heavy else Color("f3c68f")
@@ -422,6 +435,23 @@ func _physics_process(delta: float) -> void:
 						bburst.texture = b_end)
 				tw_bg.tween_property(bburst, "modulate:a", 0.0, 0.14)
 				tw_bg.tween_callback(bburst.queue_free)
+		elif _is_wilson:
+			BinaryBurst.spawn(get_parent(), position, 18, _glow_col)
+			if _wilson_frames.size() >= 8:
+				var w_end: Texture2D = _wilson_frames[7]
+				var wburst := Sprite2D.new()
+				wburst.texture = _wilson_frames[6]
+				wburst.position = position
+				wburst.z_index = 14
+				wburst.scale = Vector2(0.55, 0.55) if _is_wilson_summit else Vector2(0.50, 0.50)
+				get_parent().add_child(wburst)
+				var tw_wl := wburst.create_tween()
+				tw_wl.tween_interval(0.06)
+				tw_wl.tween_callback(func() -> void:
+					if is_instance_valid(wburst):
+						wburst.texture = w_end)
+				tw_wl.tween_property(wburst, "modulate:a", 0.0, 0.14)
+				tw_wl.tween_callback(wburst.queue_free)
 		elif _is_ball:
 			BinaryBurst.spawn(get_parent(), position, 18, Color("a855f7"))
 			if _is_demon_ball and _ball_frames.size() >= 8:
@@ -524,6 +554,17 @@ func _draw() -> void:
 			var bsz := 168.0 if _is_borrego_angel else 124.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(btex, Rect2(-bsz * 0.5, -bsz * 0.5, bsz, bsz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif _is_wilson:
+		var pulse_wl := sin(_anim_t * 14.0)
+		var wr := 68.0 if _is_wilson_summit else 46.0
+		draw_circle(Vector2.ZERO, wr + pulse_wl * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
+		if not _wilson_frames.is_empty():
+			var idx_wl := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _wilson_frames.size() - 2)))
+			var wtex: Texture2D = _wilson_frames[idx_wl]
+			var wsz := 168.0 if _is_wilson_summit else 124.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
+			draw_texture_rect(wtex, Rect2(-wsz * 0.5, -wsz * 0.5, wsz, wsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_ronald:
 		var pulse_r := sin(_anim_t * 14.0)

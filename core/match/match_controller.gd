@@ -110,7 +110,7 @@ func _ready() -> void:
 	pause_menu.setup(f1, f2, func() -> bool: return mode == M.FIGHT)
 	touch_controls = TouchControlsScene.instantiate() as TouchControls
 	add_child(touch_controls)
-	touch_controls.setup(f1, tag_mode)
+	touch_controls.setup(f1, tag_mode, f2)
 	touch_controls.set_combat_visible(false)
 	touch_controls.pause_requested.connect(func() -> void:
 		if mode == M.FIGHT and not get_tree().paused:
@@ -276,12 +276,16 @@ func _physics_process(delta: float) -> void:
 		M.FIGHT:
 			if not _domain_busy and (_domain_fade_tween == null or not _domain_fade_tween.is_valid()) and overlay != null and overlay.color.a > 0.01:
 				overlay.color = Color(0, 0, 0, 0.0)
+			var props_active := not _domain_busy and (domain_stage == null or not domain_stage.visible)
 			var p1_prop_near := false
 			for prop in _stage_props:
 				if is_instance_valid(prop):
-					prop.update_prompt(f1, f2)
-					if prop.is_in_range(f1) and not f1.is_cpu:
-						p1_prop_near = true
+					if props_active and prop.visible:
+						prop.update_prompt(f1, f2)
+						if prop.is_in_range(f1) and not f1.is_cpu:
+							p1_prop_near = true
+					else:
+						prop.update_prompt(null, null)
 			if touch_controls != null:
 				touch_controls.set_interact_available(p1_prop_near)
 			if gauntlet != null:
@@ -374,7 +378,7 @@ func execute_tag(side: int, is_ko_forced: bool = false) -> bool:
 		outgoing.meter = 0.0
 	pause_menu.setup(f1, f2, func() -> bool: return mode == M.FIGHT)
 	if touch_controls != null:
-		touch_controls.setup(f1, tag_mode)
+		touch_controls.set_fighters(f1, f2)
 	tag_cd[side] = 3.0
 	hud.update_tag_state(side, partner, outgoing, tag_cd[side])
 	if not is_ko_forced:
@@ -509,7 +513,7 @@ func _on_ko(f: Fighter) -> void:
 			f.active = false
 			var other_f: Fighter = f.opp
 			other_f.active = false
-			hud.banner("¡1ER K.O.!", Color("ffb703"), "Entra el relevo", 0.9)
+			hud.banner("¡1ER K.O.!", Color("ffb703"), "Entra el relevo", 0.9, true)
 			await get_tree().create_timer(0.75).timeout
 			if mode != M.FIGHT and mode != M.DOMAIN:
 				_ko_swap_pending = false
@@ -587,6 +591,12 @@ func _freeze_all_fighters() -> void:
 func _end_round(winner: Fighter, loser: Fighter, timeout: bool = false) -> void:
 	mode = M.ROUND_END
 	_winner_was_transformed = (winner != null and (winner.domain_on or winner.transform_time > 0.0))
+	if loser != null and is_instance_valid(loser):
+		loser.domain_invuln = false
+		loser.scripted_anim = ""
+		if not timeout and loser.hp <= 0.0:
+			loser.state = Fighter.S.KO
+			loser._sync_rig()
 	_freeze_all_fighters()
 	wins[winner.pid - 1] += 1
 	hud.set_wins(wins)
@@ -759,6 +769,8 @@ func _do_fatality(w: Fighter, l: Fighter) -> void:
 		await _titan_smash(w, l)
 	elif w.data.fatality_style == "angel_judgment":
 		await _angel_judgment(w, l)
+	elif w.data.fatality_style == "summit_rush":
+		await _summit_rush(w, l)
 	else:
 		var n := 7
 		for i in n:
@@ -948,6 +960,34 @@ func _angel_judgment(w: Fighter, l: Fighter) -> void:
 	_explode(l)
 	if w.borrego_aura != null:
 		w.borrego_aura.active = false
+	await get_tree().create_timer(0.45).timeout
+
+
+func _summit_rush(w: Fighter, l: Fighter) -> void:
+	w.scripted_anim = "espresso"
+	w.pose_text = "¡SIN CARETAS!"
+	w.pose_timer = 1.4
+	if w.wilson_aura != null:
+		w.wilson_aura.summit_mode = true
+		w.wilson_aura.active = true
+	create_tween().tween_property(overlay, "color", Color(0.01, 0.08, 0.05, 0.80), 0.35)
+	hud.banner("AVALANCHA SIN FILTROS", Color("10b981"), "¡Ritmo de cumbre a toda velocidad y sin excusas!", 1.0)
+	await get_tree().create_timer(0.6).timeout
+	var steps := ["¡SIN EXCUSAS!", "¡PASO FIRME!", "¡FUERA CARETAS!", "¡VIENTO ANDINO!", "¡CIMA!"]
+	for i in 5:
+		w.scripted_anim = ["l1", "l2", "l3", "heavy"][i % 4]
+		l.flash = 1.0
+		l.vel.y = -245.0
+		_on_spark(l.position + Vector2(randf_range(-40, 40), -130), steps[i % steps.size()], Color("fbbf24") if i >= 3 else Color("10b981"))
+		BinaryBurst.spawn(self, l.position + Vector2(0, -100), 16, Color("fbbf24") if i >= 3 else Color("10b981"))
+		Sfx.play("hit_heavy")
+		shake_amt = 14.0 + float(i) * 2.4
+		await get_tree().create_timer(0.22).timeout
+	l.state = Fighter.S.KO
+	Sfx.play("ko")
+	_explode(l)
+	if w.wilson_aura != null:
+		w.wilson_aura.active = false
 	await get_tree().create_timer(0.45).timeout
 
 ## Fatality de Abner: una horda de monstruos-comando verdes devora al rival y lo deshace en 0 y 1.
@@ -1295,11 +1335,17 @@ func _on_domain_requested(f: Fighter) -> void:
 		return
 	if f == null or (f != f1 and f != f2) or f.opp == null:
 		return
+	if f.hp <= 0.0 or f.opp.hp <= 0.0:
+		return
 	if f.meter < 100.0 or f.domain_on or f.opp.domain_on:
 		return
 	if not f.grounded() or f.state in [Fighter.S.HITSTUN, Fighter.S.BLOCKSTUN, Fighter.S.KO, Fighter.S.ATTACK, Fighter.S.JUMP]:
 		return
 	_run_domain(f)
+
+
+func _is_domain_aborted(f: Fighter) -> bool:
+	return mode != M.DOMAIN or f == null or not is_instance_valid(f) or f.hp <= 0.0 or f.state == Fighter.S.KO
 
 
 func _run_domain(f: Fighter) -> void:
@@ -1322,6 +1368,12 @@ func _run_domain(f: Fighter) -> void:
 	if touch_controls != null:
 		touch_controls.set_interact_available(false)
 		touch_controls.set_combat_visible(false)
+	get_tree().call_group("projectiles", "queue_free")
+	f.domain_invuln = true
+	f.state = Fighter.S.SCRIPTED
+	f.vel = Vector2.ZERO
+	if is_instance_valid(f.opp):
+		f.opp.vel = Vector2.ZERO
 	f1.active = false
 	f2.active = false
 	f1._ai_block = false
@@ -1524,6 +1576,27 @@ func _run_domain(f: Fighter) -> void:
 			if f.rig.sprite_frames.has_animation("idle"):
 				f.rig.play("idle")
 		f._sync_rig()
+	elif f.data.id == "c13":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡CUMBRE SIN CARETAS!"
+		f.pose_timer = 0.75
+		hud.banner("CUMBRE SIN CARETAS", Color("10b981"), "¡Cima andina, cero hipocresía y viento dorado!", 0.7)
+		await get_tree().create_timer(0.65).timeout
+		if f.wilson_aura != null:
+			f.wilson_aura.summit_mode = true
+			f.wilson_aura.active = true
+		f.transform_time = maxf(f.transform_time, 12.0)
+		if f.rig != null and f._domain_frames != null:
+			f.rig.sprite_frames = f._domain_frames
+			if f.rig.sprite_frames.has_animation("idle"):
+				f.rig.play("idle")
+		f._sync_rig()
+	if _is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		_domain_busy = false
+		return
 	f.transform_time = maxf(f.transform_time, 12.0)
 	if f.eloquence_aura != null and f.data.id == "c4":
 		f.eloquence_aura.domain_mode = true
@@ -1540,6 +1613,12 @@ func _run_domain(f: Fighter) -> void:
 		var dom_fx: Node = MatchIntroClass.new()
 		add_child(dom_fx)
 		await dom_fx.play_domain_video(self, f, hud)
+	if _is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		_domain_busy = false
+		return
 	# Reconstruir el escenario de dominio con la paleta del personaje
 	for c in domain_stage.get_children():
 		c.queue_free()
@@ -1564,6 +1643,12 @@ func _run_domain(f: Fighter) -> void:
 	await get_tree().create_timer(1.2).timeout
 	hud.banner(d.name.to_upper(), f.data.accent, d.tagline, 1.2)
 	await get_tree().create_timer(1.4).timeout
+	if _is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		_domain_busy = false
+		return
 	f.scripted_anim = ""
 	var orig_opp: Fighter = f.opp
 	if skip_combo_reason.is_empty():
@@ -1582,10 +1667,15 @@ func _run_domain(f: Fighter) -> void:
 		f.opp.knocked_out.emit(f.opp)
 	while _ko_swap_pending or (gauntlet != null and gauntlet._swapping):
 		await get_tree().process_frame
-	if mode != M.DOMAIN or f.opp.state == Fighter.S.KO:
+	if mode != M.DOMAIN or f.opp.state == Fighter.S.KO or _is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
 		_domain_busy = false
 		_on_domain_changed(f, false)
 		return
+	if is_instance_valid(f):
+		f.domain_invuln = false
 	f.start_domain()
 	f1.active = true
 	f2.active = true
@@ -1595,7 +1685,7 @@ func _run_domain(f: Fighter) -> void:
 	_domain_busy = false
 	mode = M.FIGHT
 	if touch_controls != null:
-		touch_controls.setup(f1, tag_mode)
+		touch_controls.setup(f1, tag_mode, f2)
 		touch_controls.set_combat_visible(true)
 
 
@@ -1671,6 +1761,8 @@ func _set_stage_props_visible(vis: bool) -> void:
 func _on_interact_requested(f: Fighter) -> void:
 	if mode != M.FIGHT or f == null or not f.active:
 		return
+	if _domain_busy or (domain_stage != null and domain_stage.visible):
+		return
 	if f != f1 and f != f2:
 		return
 	if not (f.state in [Fighter.S.IDLE, Fighter.S.WALK, Fighter.S.CROUCH]):
@@ -1678,7 +1770,7 @@ func _on_interact_requested(f: Fighter) -> void:
 	var best: StageInteractable = null
 	var best_d := 99999.0
 	for prop in _stage_props:
-		if is_instance_valid(prop) and prop.is_in_range(f):
+		if is_instance_valid(prop) and prop.visible and prop.is_in_range(f):
 			var d := absf(prop.position.x - f.position.x)
 			if d < best_d:
 				best_d = d
@@ -1688,18 +1780,19 @@ func _on_interact_requested(f: Fighter) -> void:
 
 
 func _on_spark(pos: Vector2, text: String, color: Color) -> void:
+	var mob_compact := GameState.should_show_touch_controls()
 	var l := Label.new()
 	l.text = text
-	l.position = pos - Vector2(40, 20)
+	l.position = pos - Vector2(36 if mob_compact else 40, 16 if mob_compact else 20)
 	l.z_index = 50
-	l.add_theme_font_size_override("font_size", 34)
+	l.add_theme_font_size_override("font_size", 24 if mob_compact else 34)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_constant_override("outline_size", 5 if mob_compact else 8)
 	add_child(l)
 	var t := create_tween()
-	t.tween_property(l, "position:y", l.position.y - 60.0, 0.5)
-	t.parallel().tween_property(l, "modulate:a", 0.0, 0.5)
+	t.tween_property(l, "position:y", l.position.y - (48.0 if mob_compact else 60.0), 0.38 if mob_compact else 0.5)
+	t.parallel().tween_property(l, "modulate:a", 0.0, 0.38 if mob_compact else 0.5)
 	t.tween_callback(l.queue_free)
 
 
@@ -1727,10 +1820,14 @@ func _update_camera(delta: float) -> void:
 		shake_amt = maxf(0.0, shake_amt - delta * 40.0)
 		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_amt
 		return
+	var mobile_touch := (touch_controls != null and touch_controls.visible) or GameState.should_show_touch_controls()
+	var edge_pad := 390.0 if mobile_touch else 540.0
+	var cam_y := 368.0 if mobile_touch else 325.0
+	var target_zoom := Vector2(0.92, 0.92) if mobile_touch else Vector2.ONE
 	var mid := (f1.position.x + f2.position.x) * 0.5
-	var target := Vector2(clampf(mid, -STAGE_HALF + 540.0, STAGE_HALF - 540.0), 325.0)
+	var target := Vector2(clampf(mid, -STAGE_HALF + edge_pad, STAGE_HALF - edge_pad), cam_y)
 	var t := clampf(delta * 8.0, 0.0, 1.0)
 	cam.position = cam.position.lerp(target, t)
-	cam.zoom = cam.zoom.lerp(Vector2.ONE, t)
+	cam.zoom = cam.zoom.lerp(target_zoom, t)
 	shake_amt = maxf(0.0, shake_amt - delta * 40.0)
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_amt

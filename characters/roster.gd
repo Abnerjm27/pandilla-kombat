@@ -8,8 +8,16 @@ static var _cache: Array = []
 
 static func get_all() -> Array:
 	if _cache.is_empty():
-		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12()]
+		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12(), _c13()]
 	return _cache
+
+
+static func get_story_roster() -> Array:
+	var out: Array = []
+	for c in get_all():
+		if not c.exclude_from_story:
+			out.append(c)
+	return out
 
 
 static func by_id(id: String) -> CharacterData:
@@ -99,12 +107,12 @@ static func _make(id: String, nm: String, col: Color, acc: Color, hp: float, wal
 ##   Teletransporte (tp):        ↓ ↓ + Especial         -> 0 y 1 verdes, reaparece detrás del rival
 ##   Espresso (sc):              ↓ ↙ ← + Especial       -> cura un poco y +25% de velocidad 6 s
 static func _c1() -> CharacterData:
-	var d := _make("c1", "Abner", Color("1b2a44"), Color("f2b632"), 950.0, 400.0, 0.8, 0.9, 1.0,
+	var d := _make("c1", "Abner", Color("1b2a44"), Color("f2b632"), 1010.0, 405.0, 0.79, 1.02, 1.05,
 		"Fork Bomb", {
 			"name": "Root Access", "tagline": "Permiso concedido. Sin escapatoria.",
-			"duration": 11.0, "dmg_mult": 1.4, "speed_mult": 1.35,
+			"duration": 12.0, "dmg_mult": 1.48, "speed_mult": 1.36,
 			"combo": _dcombo(["sudo", "git push -f", "SELECT *", "chmod 777", "ping -t", "kill -9",
-				"DROP TABLE", "sudo rm -rf /"], 24.0, 80.0),
+				"DROP TABLE", "sudo rm -rf /"], 28.0, 88.0),
 			"palette": {"shape": "matrix", "layers": "res://assets/stages/root_access", "sky_top": Color("000a03"), "sky_bot": Color("03300f"),
 				"far": Color("04210d"), "mid": Color("03170a"), "near": Color("020f06"),
 				"floor": Color("010a04"), "accent": Color("33ff73")}})
@@ -123,9 +131,10 @@ static func _c1() -> CharacterData:
 		"c10": "Profe Fabian, la IA ayuda... pero yo sí entiendo el código.",
 		"c11": "Santiago, mucho gimnasio y Corvette, pero hoy te gano con lógica.",
 		"c12": "Borrego, deja tanta pereza que toca entregar el trabajo ya.",
+		"c13": "Wilson, buen parche y todo... pero deja el afán mientras compilo esto.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 55.0
+	sa.damage = 60.0
 	sa.startup = 10
 	sa.active = 1
 	sa.recovery = 20
@@ -135,7 +144,7 @@ static func _c1() -> CharacterData:
 	sa.offset = Vector2(0, -115)
 	sa.knockback = 300.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 115.0
+	sb.damage = 122.0
 	sb.startup = 16
 	sb.active = 1
 	sb.recovery = 30
@@ -175,10 +184,10 @@ static func _c1_old() -> CharacterData:
 ##   Deck Cut (sd):              ← ↙ ↓ + Especial       -> Trampa de naipes cortantes en el suelo
 ##   Teletransporte (tp):        ↓ ↓ + Especial         -> Se desintegra en cartas y reaparece detrás del rival
 static func _c2() -> CharacterData:
-	var d := _make("c2", "Juls", Color("18181c"), Color("e63946"), 1000.0, 360.0, 0.85, 1.0, 1.1,
+	var d := _make("c2", "Juls", Color("18181c"), Color("e63946"), 1030.0, 380.0, 0.82, 1.05, 1.1,
 		"52 Pick-Up", {
 			"name": "Mesa Final", "tagline": "La casa nunca pierde... y a Juls siempre le suma 16.",
-			"duration": 11.0, "dmg_mult": 1.45, "speed_mult": 1.3,
+			"duration": 12.0, "dmg_mult": 1.49, "speed_mult": 1.35,
 			"combo": _dcombo(["Barajar", "Apuesta Ciega", "El Flop", "El Turn", "El River", "All-In", "10 en mano... cae un 6...", "¡10 + 6 = 16! (BOOM)"], 26.0, 116.0),
 			"palette": {"shape": "diamonds", "layers": "res://assets/stages/mesa_final", "sky_top": Color("1a0520"), "sky_bot": Color("420c54"),
 				"far": Color("2b0838"), "mid": Color("1b0524"), "near": Color("120318"),
@@ -198,9 +207,10 @@ static func _c2() -> CharacterData:
 		"c10": "Fabian, ¿Mugetsu contra mi Bankai? Me gusta ese reto.",
 		"c11": "Santiago, veamos si ese músculo aguanta la maldición del 16.",
 		"c12": "Borrego, mucha mente tranquila, pero hoy te barajo el destino.",
+		"c13": "Wilson, dices ir de frente, pero nadie lee mis cartas antes de que caigan.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 22.0
+	sa.damage = 30.0
 	sa.startup = 9
 	sa.active = 1
 	sa.recovery = 18
@@ -210,7 +220,7 @@ static func _c2() -> CharacterData:
 	sa.offset = Vector2(0, -115)
 	sa.knockback = 180.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 22.0
+	sb.damage = 27.0
 	sb.startup = 15
 	sb.active = 1
 	sb.recovery = 28
@@ -239,11 +249,11 @@ static func _c2() -> CharacterData:
 ##   Split the Pot (sd):         ↓ + H/P                -> Trampa de fichas/cartas en el suelo
 ##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Sleight of Hand" (reaparece detrás del rival)
 static func _c3() -> CharacterData:
-	var d := _make("c3", "David", Color("1d3557"), Color("ffd166"), 980.0, 380.0, 0.85, 0.95, 1.05,
+	var d := _make("c3", "David", Color("1d3557"), Color("ffd166"), 1015.0, 392.0, 0.81, 1.02, 1.05,
 		"¡A Todo Pique!", {
 			"name": "Fury of the Dealer", "tagline": "Se acabó la paciencia. ¡The house is FURIOUS!",
-			"duration": 11.0, "dmg_mult": 1.45, "speed_mult": 1.35,
-			"combo": _dcombo(["¡NO ME PROVOQUES!", "Double Down!", "¡MESA VOLTEADA!", "Checkmate!", "¡FURIA TOTAL!", "¿Tienes moto?", "¡A PURO PIQUE!"], 26.0, 112.0),
+			"duration": 12.0, "dmg_mult": 1.48, "speed_mult": 1.36,
+			"combo": _dcombo(["¡NO ME PROVOQUES!", "Double Down!", "¡MESA VOLTEADA!", "Checkmate!", "¡FURIA TOTAL!", "¿Tienes moto?", "¡A PURO PIQUE!"], 28.0, 116.0),
 			"palette": {"shape": "spikes", "layers": "res://assets/stages/david_fury", "sky_top": Color("1f0204"), "sky_bot": Color("a3161b"),
 				"far": Color("6b0b10"), "mid": Color("420609"), "near": Color("260305"),
 				"floor": Color("160203"), "accent": Color("ffaa00")}})
@@ -262,9 +272,10 @@ static func _c3() -> CharacterData:
 		"c10": "Profe Fabian, ¿calculamos a qué velocidad pasa mi moto?",
 		"c11": "Santiago, ¡tu Corvette naranja contra mi moto infernal!",
 		"c12": "Borrego, ¿ese halo aguanta que le pase por encima en moto?",
+		"c13": "Wilson, ¡el primero en llegar a la cima gana! Lástima que yo traje moto.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 48.0
+	sa.damage = 56.0
 	sa.startup = 9
 	sa.active = 1
 	sa.recovery = 18
@@ -274,7 +285,7 @@ static func _c3() -> CharacterData:
 	sa.offset = Vector2(0, -115)
 	sa.knockback = 240.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 115.0
+	sb.damage = 120.0
 	sb.startup = 15
 	sb.active = 1
 	sb.recovery = 26
@@ -304,10 +315,10 @@ static func _c3() -> CharacterData:
 ##   Emboscada (sd):             ↓ + H/P                -> "Emboscada de Pareja" (Amor sale del suelo)
 ##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Cambio de Escena" (aparece detrás del rival)
 static func _c4() -> CharacterData:
-	var d := _make("c4", "Miguel", Color("1d4ed8"), Color("ffd166"), 980.0, 375.0, 0.85, 0.95, 1.05,
+	var d := _make("c4", "Miguel", Color("1d4ed8"), Color("ffd166"), 1010.0, 380.0, 0.84, 1.00, 1.05,
 		"Discurso Final", {
 			"name": "La Última Palabra", "tagline": "Nadie le gana una discusión... menos los dos juntos.",
-			"duration": 11.0, "dmg_mult": 1.45, "speed_mult": 1.35,
+			"duration": 12.0, "dmg_mult": 1.47, "speed_mult": 1.35,
 			"combo": _dcombo(["¡Escúchame!", "Punto 1...", "¡Amor, míralo!", "Sin excusas", "¡A dos voces!", "¡CASO CERRADO!"], 28.0, 110.0),
 			"palette": {"shape": "pillars", "layers": "res://assets/stages/miguel_debate", "sky_top": Color("07102a"), "sky_bot": Color("1b3b8b"),
 				"far": Color("132966"), "mid": Color("0d1c47"), "near": Color("08112e"),
@@ -327,9 +338,10 @@ static func _c4() -> CharacterData:
 		"c10": "Profe Fabian, muy buenas clases, pero aquí gana el que habla mejor.",
 		"c11": "Santiago, la fuerza bruta no vence a un buen argumento.",
 		"c12": "Borrego, eres brillante, pero hoy te gana quien sí se mueve.",
+		"c13": "Wilson, qué actitud tan directa... tranquilo, que hoy te gano sonriendo.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 50.0
+	sa.damage = 57.0
 	sa.startup = 9
 	sa.active = 1
 	sa.recovery = 18
@@ -338,7 +350,7 @@ static func _c4() -> CharacterData:
 	sa.size = Vector2(165, 48)
 	sa.offset = Vector2(0, -115)
 	sa.knockback = 260.0
-	var sb := _mv("sb", 105, 11, 5, 22, 32, 16, 480, 560, Vector2(150, 85), Vector2(95, -110), 420.0, 12.0)
+	var sb := _mv("sb", 118, 11, 5, 22, 32, 16, 480, 560, Vector2(150, 85), Vector2(95, -110), 420.0, 12.0)
 	sb.effect = "amor_combo"
 	d.moves["sb"] = sb
 	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
@@ -360,11 +372,11 @@ static func _c4() -> CharacterData:
 ##   Trampa de Falta (sd):       ↓ + H/P                -> "¡TARJETA ROJA!" (cono + tarjeta en el suelo)
 ##   Teletransporte (tp):        ↓ ↓ + H/P              -> "¡Se fue la luz!" (apagón + reflector atrás)
 static func _c5() -> CharacterData:
-	var d := _make("c5", "Negro", Color("9333ea"), Color("e879f9"), 1050.0, 345.0, 0.90, 1.05, 1.08,
+	var d := _make("c5", "Negro", Color("9333ea"), Color("e879f9"), 1035.0, 345.0, 0.89, 1.03, 1.06,
 		"¡Tiro Libre al Arco!", {
 			"name": "¡YA ME ESTRESÉ!", "tagline": "Pausa incómoda... ¡y se pone morado a balonazos!",
-			"duration": 11.5, "dmg_mult": 1.48, "speed_mult": 1.32,
-			"combo": _dcombo(["...", "¡YA ME ESTRESÉ!", "¡BALONAZO!", "¡CHILENA!", "¡TARJETA ROJA!", "¡GOLAZO!"], 28.0, 115.0),
+			"duration": 12.0, "dmg_mult": 1.47, "speed_mult": 1.32,
+			"combo": _dcombo(["...", "¡YA ME ESTRESÉ!", "¡BALONAZO!", "¡CHILENA!", "¡TARJETA ROJA!", "¡GOLAZO!"], 30.0, 125.0),
 			"palette": {"shape": "circles", "layers": "res://assets/stages/negro_stress", "sky_top": Color("18052e"), "sky_bot": Color("5b21b6"),
 				"far": Color("3b0764"), "mid": Color("240b42"), "near": Color("140529"),
 				"floor": Color("142e1b"), "accent": Color("e879f9")}})
@@ -383,9 +395,10 @@ static func _c5() -> CharacterData:
 		"c10": "Profe Fabian, ¿cómo está tan relajado con tanta matemática?",
 		"c11": "Santiago, ¡deja de entrenar un segundo que me estresas!",
 		"c12": "Borrego, ¿cómo puedes estar tan tranquilo mientras todo arde?",
+		"c13": "Wilson, al fin alguien que va de frente sin rodeos. ¡Vamos a darle duro!",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 55.0
+	sa.damage = 54.0
 	sa.startup = 9
 	sa.active = 1
 	sa.recovery = 18
@@ -395,7 +408,7 @@ static func _c5() -> CharacterData:
 	sa.offset = Vector2(0, -108)
 	sa.knockback = 280.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 42.0
+	sb.damage = 40.0
 	sb.startup = 11
 	sb.active = 1
 	sb.recovery = 24
@@ -426,11 +439,11 @@ static func _c5() -> CharacterData:
 ##   Teletransporte (tp):        ↓ ↓ + H/P              -> "¡Laguna Mental!" (mareado detrás del rival)
 ##   Dominio:                    +65% DMG y -35% daño recibido, pero más lento (0.78×) y puntería borracha.
 static func _c6() -> CharacterData:
-	var d := _make("c6", "Cetina", Color("7c3aed"), Color("f59e0b"), 1040.0, 335.0, 0.94, 1.04, 1.06,
+	var d := _make("c6", "Cetina", Color("7c3aed"), Color("f59e0b"), 1015.0, 335.0, 0.95, 0.99, 1.04,
 		"¡Me Tiemblan Las Piernas!", {
 			"name": "¡¿Por Qué No Me Quieren?!", "tagline": "Se tomó el trago... ¡más duro y aguantador, pero más lento y chueco!",
-			"duration": 12.0, "dmg_mult": 1.65, "speed_mult": 0.78,
-			"combo": _dcombo(["*Ve el celular*", "*Toma un trago*", "¡¿POR QUÉ NO ME QUIEREN?!", "¡BOTELLAZO!", "¡OTRO TRAGO!", "¡PA' LA CASA!"], 32.0, 130.0),
+			"duration": 12.0, "dmg_mult": 1.60, "speed_mult": 0.78,
+			"combo": _dcombo(["*Ve el celular*", "*Toma un trago*", "¡¿POR QUÉ NO ME QUIEREN?!", "¡BOTELLAZO!", "¡OTRO TRAGO!", "¡PA' LA CASA!"], 31.0, 125.0),
 			"palette": {"shape": "circles", "layers": "res://assets/stages/cetina_cantina", "sky_top": Color("1a0628"), "sky_bot": Color("4c1d95"),
 				"far": Color("3b0764"), "mid": Color("2a0a3d"), "near": Color("180524"),
 				"floor": Color("1b1008"), "accent": Color("f59e0b")}})
@@ -449,9 +462,10 @@ static func _c6() -> CharacterData:
 		"c10": "Profe Fabian, ¡hoy pasamos web y cálculo con un traguito!",
 		"c11": "Santiago, ¿cambiamos ese pre-entreno por una fría?",
 		"c12": "Borrego, un trago y se te quita hasta la pereza celestial.",
+		"c13": "Wilson, tanto senderismo y agua... tómate un traguito mejor antes de pelear.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 54.0
+	sa.damage = 52.0
 	sa.startup = 10
 	sa.active = 1
 	sa.recovery = 19
@@ -461,7 +475,7 @@ static func _c6() -> CharacterData:
 	sa.offset = Vector2(0, -110)
 	sa.knockback = 280.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 40.0
+	sb.damage = 36.0
 	sb.startup = 13
 	sb.active = 1
 	sb.recovery = 25
@@ -515,6 +529,7 @@ static func _c7() -> CharacterData:
 		"c10": "Fabian, ¡veamos esa página web y ese Mugetsu en vivo!",
 		"c11": "Santiago, ¡buen PR en el gym, ahora demuestra lógica aquí!",
 		"c12": "Borrego, tienes el talento de sobra... ¡demuéstralo en vivo!",
+		"c13": "Wilson, me gusta esa energía directa... ¡veamos qué tal tu defensa!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 54.0
@@ -556,12 +571,12 @@ static func _c7() -> CharacterData:
 ##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Paso Felino" (reaparece detrás entre vapor y patitas)
 ##   Dominio:                    "Santuario Neko-Barista" — Transformación Gatuna (carito_domain), +42% DMG y +32% vel.
 static func _c8() -> CharacterData:
-	var d := _make("c8", "Carito", Color("3b2314"), Color("ff8fab"), 960.0, 390.0, 0.82, 0.95, 1.0,
+	var d := _make("c8", "Carito", Color("3b2314"), Color("ff8fab"), 1015.0, 400.0, 0.80, 1.04, 1.05,
 		"Nueve Vidas en Taza", {
 			"name": "Santuario Neko-Barista", "tagline": "Hoy el menú es espresso doble y nueve vidas.",
-			"duration": 11.5, "dmg_mult": 1.42, "speed_mult": 1.32,
+			"duration": 12.0, "dmg_mult": 1.49, "speed_mult": 1.36,
 			"combo": _dcombo(["Molienda Fina", "Prensa Francesa", "Vapor a Presión", "Maullido Supersónico",
-				"Lluvia de Granos", "Manada de Michis", "Arte Latte Supremo", "¡Cuenta Pagada con Propina!"], 24.0, 95.0),
+				"Lluvia de Granos", "Manada de Michis", "Arte Latte Supremo", "¡Cuenta Pagada con Propina!"], 27.0, 95.0),
 			"palette": {"shape": "circles", "layers": "res://assets/stages/carito_domain", "sky_top": Color("1a0a18"), "sky_bot": Color("4c1d45"),
 				"far": Color("2b1228"), "mid": Color("1f0d1c"), "near": Color("120710"),
 				"floor": Color("1c0f0a"), "accent": Color("ff8fab")}})
@@ -580,9 +595,10 @@ static func _c8() -> CharacterData:
 		"c10": "Profe Fabian, ¿un café tranquilo mientras revisamos variables?",
 		"c11": "Santiago, ¡te preparo un espresso doble antes de tu serie!",
 		"c12": "Borrego, ¡tómate este café bien cargado para despertar esas alas!",
+		"c13": "Wilson, qué ánimo tan chévere traes hoy... ¡tómate un café mientras subes!",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 58.0
+	sa.damage = 60.0
 	sa.startup = 9
 	sa.active = 1
 	sa.recovery = 19
@@ -592,7 +608,7 @@ static func _c8() -> CharacterData:
 	sa.offset = Vector2(0, -110)
 	sa.knockback = 280.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 118.0
+	sb.damage = 122.0
 	sb.startup = 13
 	sb.active = 1
 	sb.recovery = 25
@@ -624,10 +640,10 @@ static func _c8() -> CharacterData:
 ##   Teletransporte (tp):        ↓ ↓ + H/P              -> "Moonwalk Warp" (reaparece detrás al ritmo)
 ##   Dominio:                    "Fiebre Disco 80s" — Transformación Bailarín 80s (ronald_domain), +44% DMG y +36% vel.
 static func _c9() -> CharacterData:
-	var d := _make("c9", "Ronald", Color("0891b2"), Color("22d3ee"), 975.0, 395.0, 0.80, 0.96, 1.02,
+	var d := _make("c9", "Ronald", Color("0891b2"), Color("22d3ee"), 985.0, 395.0, 0.80, 0.98, 1.02,
 		"Último Baile Mortal", {
 			"name": "Fiebre Disco 80s", "tagline": "Luces neón, bola disco y el mejor paso de los 80.",
-			"duration": 11.5, "dmg_mult": 1.44, "speed_mult": 1.36,
+			"duration": 12.0, "dmg_mult": 1.46, "speed_mult": 1.36,
 			"combo": _dcombo(["Toprock", "Moonwalk", "Giro 360°", "Windmill",
 				"Flare Kick", "Fiebre Disco", "Rayo Láser", "¡FINAL DEL SHOW!"], 25.0, 100.0),
 			"palette": {"shape": "circles", "layers": "res://assets/stages/ronald_domain", "sky_top": Color("1a0536"), "sky_bot": Color("6b21a8"),
@@ -648,9 +664,10 @@ static func _c9() -> CharacterData:
 		"c10": "Profe Fabian, ¿su Mugetsu aguanta el ritmo de los 80?",
 		"c11": "Santiago, ¡baila al beat mientras levantas esas pesas!",
 		"c12": "Borrego, ni modo de quedarse dormido con este temazo ochentoso.",
+		"c13": "Wilson, deja el afán un segundo y disfruta el ritmo antes del KO.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 55.0
+	sa.damage = 57.0
 	sa.startup = 9
 	sa.active = 1
 	sa.recovery = 18
@@ -660,7 +677,7 @@ static func _c9() -> CharacterData:
 	sa.offset = Vector2(0, -110)
 	sa.knockback = 270.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 115.0
+	sb.damage = 116.0
 	sb.startup = 13
 	sb.active = 1
 	sb.recovery = 24
@@ -686,10 +703,10 @@ static func _c9() -> CharacterData:
 ## Fabian ("El Relajado"): profe de desarrollo web y matemática computacional; enseña a usar IA dominando variables y arquitectura.
 ## Transformación: Forma Getsuga Tensho Final (Mugetsu).
 static func _c10() -> CharacterData:
-	var d := _make("c10", "Fabian", Color("0d9488"), Color("2dd4bf"), 1040.0, 390.0, 0.81, 1.07, 1.10,
+	var d := _make("c10", "Fabian", Color("0d9488"), Color("2dd4bf"), 1035.0, 390.0, 0.82, 1.05, 1.08,
 		"Cero Absoluto: Mugetsu", {
 			"name": "Arquitectura Final: Mugetsu", "tagline": "Variables claras, lógica limpia y el tajo final del vacío.",
-			"duration": 12.0, "dmg_mult": 1.52, "speed_mult": 1.36,
+			"duration": 12.0, "dmg_mult": 1.49, "speed_mult": 1.34,
 			"combo": _dcombo(["Variable Cero", "Grafo Limpio", "Refactor", "Dominio DOM",
 				"Vector Propio", "Reiatsu Negro", "Getsuga Final", "¡MUGETSU!"], 26.0, 105.0),
 			"palette": {"shape": "grid", "layers": "res://assets/stages/fabian_domain", "sky_top": Color("070b14"), "sky_bot": Color("1e1b4b"),
@@ -710,9 +727,10 @@ static func _c10() -> CharacterData:
 		"c9": "Ronald, buen ritmo... pero aquí manda la lógica.",
 		"c11": "Santiago, mucha fuerza de gym... recuerda calcular bien las palancas.",
 		"c12": "Borrego, mente brillante: usa la IA a favor sin quedarte dormido.",
+		"c13": "Wilson, buen espíritu competitivo — ¡veamos qué tan firme pisas en la cumbre!",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 66.0
+	sa.damage = 61.0
 	sa.startup = 8
 	sa.active = 1
 	sa.recovery = 15
@@ -722,7 +740,7 @@ static func _c10() -> CharacterData:
 	sa.offset = Vector2(0, -112)
 	sa.knockback = 310.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 132.0
+	sb.damage = 122.0
 	sb.startup = 12
 	sb.active = 1
 	sb.recovery = 20
@@ -746,12 +764,12 @@ static func _c10() -> CharacterData:
 
 ## Santiago ("El Titán del Hierro"): físico de gym, disco de 45 lb y transformación estilo Toji/Titán Desatado.
 static func _c11() -> CharacterData:
-	var d := _make("c11", "Santiago", Color("ea580c"), Color("fb923c"), 1080.0, 365.0, 0.88, 1.12, 1.06,
+	var d := _make("c11", "Santiago", Color("ea580c"), Color("fb923c"), 1030.0, 365.0, 0.90, 1.03, 1.05,
 		"Impacto Sísmico: PR Máximo", {
 			"name": "Templo del Hierro", "tagline": "Camisa rasgada, puro hierro y récord personal al límite.",
-			"duration": 12.0, "dmg_mult": 1.52, "speed_mult": 1.30,
+			"duration": 12.0, "dmg_mult": 1.46, "speed_mult": 1.28,
 			"combo": _dcombo(["Calentamiento", "Press Titán", "Disco 45", "Drop Set",
-				"Sin Camisa", "Furia Toji", "Récord Personal", "¡PR MÁXIMO!"], 27.0, 110.0),
+				"Sin Camisa", "Furia Toji", "Récord Personal", "¡PR MÁXIMO!"], 25.0, 105.0),
 			"palette": {"shape": "grid", "layers": "res://assets/stages/santiago_domain", "sky_top": Color("110805"), "sky_bot": Color("431407"),
 				"far": Color("1c1917"), "mid": Color("292524"), "near": Color("0c0a09"),
 				"floor": Color("09090b"), "accent": Color("fb923c")}})
@@ -770,9 +788,10 @@ static func _c11() -> CharacterData:
 		"c9": "Ronald, pon ese beat bien duro que voy por PR máximo.",
 		"c10": "Profe Fabian, el código manda, pero el músculo también empuja.",
 		"c12": "Borrego, levántate de esa silla que hoy toca levantar fierro.",
+		"c13": "Wilson, tú sí entrenas de verdad y sin excusas. ¡Que gane el más fuerte!",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 62.0
+	sa.damage = 55.0
 	sa.startup = 10
 	sa.active = 1
 	sa.recovery = 18
@@ -782,7 +801,7 @@ static func _c11() -> CharacterData:
 	sa.offset = Vector2(0, -112)
 	sa.knockback = 300.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 122.0
+	sb.damage = 114.0
 	sb.startup = 14
 	sb.active = 1
 	sb.recovery = 24
@@ -806,12 +825,12 @@ static func _c11() -> CharacterData:
 
 ## Borrego ("El Ángel Perezoso"): muy bueno y brillante aunque perezoso; alas compactas y transformación Serafín Dorado.
 static func _c12() -> CharacterData:
-	var d := _make("c12", "Borrego", Color("38bdf8"), Color("facc15"), 980.0, 385.0, 0.82, 0.98, 1.03,
+	var d := _make("c12", "Borrego", Color("38bdf8"), Color("facc15"), 975.0, 385.0, 0.83, 0.97, 1.03,
 		"Juicio del Descanso", {
 			"name": "Santuario del Séptimo Descanso", "tagline": "Mente brillante, cero esfuerzo y luz serafín dorada.",
-			"duration": 12.0, "dmg_mult": 1.48, "speed_mult": 1.34,
+			"duration": 12.0, "dmg_mult": 1.47, "speed_mult": 1.34,
 			"combo": _dcombo(["Bostezo", "Pluma Blanca", "Halo Justo", "Mente Fría",
-				"Vuelo Sereno", "Lanza de Luz", "Descanso Eterno", "¡AMÉN!"], 26.0, 108.0),
+				"Vuelo Sereno", "Lanza de Luz", "Descanso Eterno", "¡AMÉN!"], 25.0, 108.0),
 			"palette": {"shape": "grid", "layers": "res://assets/stages/borrego_domain", "sky_top": Color("1e3a8a"), "sky_bot": Color("92400e"),
 				"far": Color("475569"), "mid": Color("334155"), "near": Color("1e293b"),
 				"floor": Color("cbd5e1"), "accent": Color("facc15")}})
@@ -830,9 +849,10 @@ static func _c12() -> CharacterData:
 		"c9": "Ronald, lindo baile, pero la paz celestial es mucho más cómoda.",
 		"c10": "Profe Fabian, usted también sabe que pensar claro ahorra trabajo.",
 		"c11": "Santiago, tanto gym... ¿no te cansas? Mira qué fácil es flotar.",
+		"c13": "Wilson, eres buen parche... pero deja de apurar que la montaña no se va a mover.",
 	}
 	var sa: AttackData = d.moves["sa"]
-	sa.damage = 58.0
+	sa.damage = 56.0
 	sa.startup = 10
 	sa.active = 1
 	sa.recovery = 18
@@ -842,7 +862,7 @@ static func _c12() -> CharacterData:
 	sa.offset = Vector2(0, -112)
 	sa.knockback = 275.0
 	var sb: AttackData = d.moves["sb"]
-	sb.damage = 118.0
+	sb.damage = 115.0
 	sb.startup = 14
 	sb.active = 1
 	sb.recovery = 24
@@ -859,6 +879,68 @@ static func _c12() -> CharacterData:
 	d.moves["sc"] = sc
 	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
 	sd.effect = "halo_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+## Wilson ("Cumbre Sin Caretas"): sociable, competitivo, deportivo, amante del senderismo, gracioso y cero hipocresía.
+static func _c13() -> CharacterData:
+	var d := _make("c13", "Wilson", Color("10b981"), Color("fbbf24"), 995.0, 380.0, 0.84, 1.00, 1.03,
+		"Avalancha Sin Filtros", {
+			"name": "Cumbre Sin Caretas", "tagline": "Sin excusas ni hipocresía — cima andina y viento dorado.",
+			"duration": 12.0, "dmg_mult": 1.47, "speed_mult": 1.35,
+			"combo": _dcombo(["Sin Excusas", "Paso Firme", "Fuera Caretas", "Ritmo de Cumbre",
+				"Viento Andino", "Mosquetón", "Cima Directa", "¡A CORRER!"], 26.0, 108.0),
+			"palette": {"shape": "grid", "layers": "res://assets/stages/wilson_domain", "sky_top": Color("064e3b"), "sky_bot": Color("f59e0b"),
+				"far": Color("1e3a3a"), "mid": Color("0f766e"), "near": Color("065f46"),
+				"floor": Color("78716c"), "accent": Color("fbbf24")}})
+	d.exclude_from_story = true
+	d.fatality_style = "summit_rush"
+	d.sprite_dir = "wilson"
+	d.intro_line = "¡Ya estemos listos pues! Sin poses ni caretas — ¡el primero en llegar a la cima gana!"
+	d.intro_vs = {
+		"c1": "Abner, deja tanto código que nos enfriamos... ¡al grano y a sudar!",
+		"c2": "Juls, conmigo no sirven las cartas escondidas; aquí jugamos de frente y rápido.",
+		"c3": "David, ¡buena energía! A ver si tu moto aguanta esta subida sin quejarse.",
+		"c4": "Miguel, eres buen parche cuando no metes cuento... ¡menos charla y más acción!",
+		"c5": "Negro, tú y yo sí nos entendemos: en la cancha y en la montaña todo se dice claro.",
+		"c6": "Cetina, deja la pereza y tómate agua pues — ¡esta ruta no espera a nadie!",
+		"c7": "Profe Cristian, ¡sin excusas ni trabajos largos hoy! En el ring todos somos iguales.",
+		"c8": "Carito, qué buena onda siempre... pero hoy ese café toca ganárselo caminando.",
+		"c9": "Ronald, me caes re bien, pero si vienes con actitud rara te bajo de una.",
+		"c10": "Profe Fabian, respeto total al buen rollo — ¡vamos a ver quién tiene mejor cardio!",
+		"c11": "Santiago, ¡esa es! Puro deporte sin hipocresías — ¿echamos carrera hasta la cumbre?",
+		"c12": "Borrego, deja tanta siesta que ya salió el sol hace rato. ¡Ponte las pilas!",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 58.0
+	sa.startup = 10
+	sa.active = 1
+	sa.recovery = 18
+	sa.proj_speed = 780.0
+	sa.proj_text = "¡SIN EXCUSAS!"
+	sa.size = Vector2(74, 62)
+	sa.offset = Vector2(0, -112)
+	sa.knockback = 280.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 118.0
+	sb.startup = 14
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 860.0
+	sb.proj_text = "¡RITMO DE CUMBRE!"
+	sb.size = Vector2(98, 88)
+	sb.offset = Vector2(0, -112)
+	sb.knockback = 430.0
+	sb.launch = 620.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 13, 1, 20, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "wilson_segundo_aire"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "trail_trap"
 	d.moves["sd"] = sd
 	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
 	return d

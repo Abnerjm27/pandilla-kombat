@@ -21,3 +21,5 @@ var sprite_dir: String = ""
 ## Frase de entrada previa al combate (y réplicas opcionales por rival id).
 var intro_line: String = ""
 var intro_vs: Dictionary = {}
+## Si es true, este personaje no entra en los selectores/libros de Modo Historia (sí en Versus y Torre Arcade).
+var exclude_from_story: bool = false

@@ -25,7 +25,7 @@ const ANIMS := {
 	"cast_sudo": {"fps": 24.0, "loop": false},
 	"espresso": {"fps": 18.0, "loop": false},
 	"coldbrew": {"fps": 18.0, "loop": false},
-	"throw": {"fps": 18.0, "loop": false},
+	"throw": {"fps": 22.0, "loop": false},
 }
 
 const MOVE_TO_ANIM := {

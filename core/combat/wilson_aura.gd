@@ -1,0 +1,38 @@
+class_name WilsonAura
+extends Node2D
+## Aura separada en 8 frames para Wilson ("Cumbre Sin Caretas"):
+## - Segundo Aire / Cumbre Sin Caretas: assets/vfx/wilson/aura_00..07.png
+## Se dibuja detrás del personaje (z_index = -1) con centro hueco.
+
+var active: bool = false:
+	set(v):
+		active = v
+		visible = active
+
+var summit_mode: bool = false
+
+var _frames: Array[Texture2D] = []
+
+
+func _ready() -> void:
+	visible = false
+	for i in 8:
+		var p := "res://assets/vfx/wilson/aura_%02d.png" % i
+		if ResourceLoader.exists(p):
+			_frames.append(load(p) as Texture2D)
+
+
+func _process(_delta: float) -> void:
+	if active:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not active or _frames.is_empty():
+		return
+	var t := float(Time.get_ticks_msec()) * 0.001
+	var idx := int(t * 12.0) % _frames.size()
+	var tex: Texture2D = _frames[idx]
+	var w := 335.0 if summit_mode else 295.0
+	var h := 345.0 if summit_mode else 315.0
+	draw_texture_rect(tex, Rect2(-w * 0.5, -h + 18.0, w, h), false, Color(1, 1, 1, 0.92))

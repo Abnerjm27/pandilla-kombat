@@ -53,13 +53,13 @@ func _physics_process(delta: float) -> void:
 			if not _entered:
 				_entered = true
 				_tick_cd = 0.6
-				target.hp = maxf(1.0, target.hp - 28.0 * owner_f.dmg_mult())
+				target.hp = maxf(1.0, target.hp - 38.0 * owner_f.dmg_mult())
 				target.flash = 0.7
 				owner_f.spark.emit(target.position + Vector2(0, -130), "¡COLD BREW! -VEL", Color("4cc9f0"))
 				Sfx.play("puddle_splash")
 			elif _tick_cd <= 0.0:
 				_tick_cd = 0.65
-				target.hp = maxf(1.0, target.hp - 14.0 * owner_f.dmg_mult())
+				target.hp = maxf(1.0, target.hp - 18.0 * owner_f.dmg_mult())
 				target.flash = 0.45
 				owner_f.spark.emit(target.position + Vector2(0, -120), "¡HELADO!", Color("4cc9f0"))
 		else:
