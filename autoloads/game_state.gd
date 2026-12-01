@@ -92,7 +92,7 @@ const VERSUS_STAGES := [
 	{"id": "story_abner_cap3", "name": "Auditorio de Debate", "layers": "res://assets/stages/story_abner_cap3", "preview": "res://assets/stages/story_abner_cap3/sky.jpg", "accent": "#38bdf8"},
 	{"id": "story_abner_cap4", "name": "Cancha Nocturna", "layers": "res://assets/stages/story_abner_cap4", "preview": "res://assets/stages/story_abner_cap4/sky.jpg", "accent": "#a855f7"},
 	{"id": "story_abner_cap5", "name": "La Cantina", "layers": "res://assets/stages/story_abner_cap5", "preview": "res://assets/stages/story_abner_cap5/sky.jpg", "accent": "#f59e0b"},
-	{"id": "ronald_studio", "name": "Discoteca 80s", "layers": "res://assets/stages/ronald_studio", "preview": "res://assets/stages/ronald_studio/sky.jpg", "accent": "#ec4899"},
+	{"id": "ronald_studio", "name": "Discoteca 80s", "layers": "res://assets/stages/ronald_studio", "preview": "res://assets/stages/ronald_studio/preview.jpg", "accent": "#ec4899"},
 	{"id": "profe_lab", "name": "Lab de Sistemas", "layers": "res://assets/stages/profe_lab", "preview": "res://assets/stages/profe_lab/preview.jpg", "accent": "#fbbf24"},
 	{"id": "story_abner_cap10", "name": "Gimnasio Templo", "layers": "res://assets/stages/story_abner_cap10", "preview": "res://assets/stages/story_abner_cap10/sky.jpg", "accent": "#fb923c"},
 	{"id": "story_abner_cap11", "name": "Santuario Celestial", "layers": "res://assets/stages/story_abner_cap11", "preview": "res://assets/stages/story_abner_cap11/sky.jpg", "accent": "#fde047"},
