@@ -11,6 +11,7 @@ var _btn_touch_cfg: Button
 @onready var _btn_historia: TextureButton = $BtnHistoria
 @onready var _btn_cronicas: TextureButton = $BtnCronicas
 @onready var _btn_torre: TextureButton = $BtnTorre
+@onready var _btn_torneo: TextureButton = $BtnTorneo
 @onready var _btn_salir: TextureButton = $BtnSalir
 @onready var _btn_opciones: TextureButton = $BtnOpciones
 
@@ -40,16 +41,28 @@ var _btn_arc_coop: TextureButton
 var _lbl_arc_coop_sub: Label
 var _btn_arc_back: TextureButton
 
+var _tournament_overlay: ColorRect
+var _lbl_tourney_summary: Label
+var _tourney_main_box: VBoxContainer
+var _tourney_confirm_box: VBoxContainer
+var _btn_tourney_continue: TextureButton
+var _btn_tourney_new: TextureButton
+var _btn_tourney_back: TextureButton
+var _btn_tourney_confirm_yes: TextureButton
+var _btn_tourney_confirm_no: TextureButton
+
 
 func _ready() -> void:
 	GameState.story_mode = false
 	GameState.arcade_mode = false
+	GameState.tournament_mode = false
 	GameState.coop_mode = false
 	GameState.story_gauntlet_ids.clear()
 	Sfx.play_bgm("bgm_menu")
 	GF.attach_glow(self)
 	_build_versus_modal()
 	_build_arcade_modal()
+	_build_tournament_modal()
 
 	_wire_button(_btn_versus, func() -> void:
 		if _btn_vs_coop != null:
@@ -58,6 +71,7 @@ func _ready() -> void:
 			_btn_vs_coop.modulate = Color.WHITE if can_2p else Color(0.55, 0.52, 0.65, 0.85)
 			if _lbl_vs_coop_sub != null:
 				_lbl_vs_coop_sub.text = "2J Co-op vs CPU · Relevo [RB] y Asistencia [X]" if can_2p else "Conecta otro mando (o mando + teclado) para 2J Co-op"
+		_trap_vertical([_btn_1v1, _btn_2v2, _btn_vs_coop, _btn_vs_back])
 		_versus_overlay.visible = true
 		if _btn_1v1 != null:
 			_btn_1v1.grab_focus())
@@ -72,9 +86,15 @@ func _ready() -> void:
 			_btn_arc_coop.modulate = Color.WHITE if can_2p else Color(0.55, 0.52, 0.65, 0.85)
 			if _lbl_arc_coop_sub != null:
 				_lbl_arc_coop_sub.text = "2 Mandos vs CPU · Relevo [RB] y Asistencia [X]" if can_2p else "Conecta otro mando (o mando + teclado) para 2J Co-op"
+		_trap_vertical([_btn_arc_1v1, _btn_arc_2v2, _btn_arc_coop, _btn_arc_back])
 		_arcade_overlay.visible = true
 		if _btn_arc_1v1 != null:
 			_btn_arc_1v1.grab_focus())
+	_wire_button(_btn_torneo, func() -> void:
+		if GameState.has_active_tournament():
+			_open_tournament_modal()
+		else:
+			SceneTransition.change_scene("res://scenes/tournament_setup.tscn"))
 	_wire_button(_btn_salir, func() -> void: get_tree().quit())
 	_wire_button(_btn_opciones, func() -> void:
 		if _btn_touch_cfg != null:
@@ -113,22 +133,22 @@ func _ready() -> void:
 	GF.wire_horizontal([_btn_versus, _btn_historia, _btn_opciones, _btn_salir])
 	_btn_cronicas.focus_mode = Control.FOCUS_ALL
 	_btn_torre.focus_mode = Control.FOCUS_ALL
+	_btn_torneo.focus_mode = Control.FOCUS_ALL
 	_btn_versus.focus_neighbor_bottom = _btn_versus.get_path_to(_btn_cronicas)
 	_btn_historia.focus_neighbor_bottom = _btn_historia.get_path_to(_btn_cronicas)
 	_btn_opciones.focus_neighbor_bottom = _btn_opciones.get_path_to(_btn_torre)
-	_btn_salir.focus_neighbor_bottom = _btn_salir.get_path_to(_btn_torre)
+	_btn_salir.focus_neighbor_bottom = _btn_salir.get_path_to(_btn_torneo)
 	_btn_versus.focus_neighbor_top = _btn_versus.get_path_to(_btn_cronicas)
 	_btn_historia.focus_neighbor_top = _btn_historia.get_path_to(_btn_cronicas)
 	_btn_opciones.focus_neighbor_top = _btn_opciones.get_path_to(_btn_torre)
-	_btn_salir.focus_neighbor_top = _btn_salir.get_path_to(_btn_torre)
+	_btn_salir.focus_neighbor_top = _btn_salir.get_path_to(_btn_torneo)
 	_btn_cronicas.focus_neighbor_top = _btn_cronicas.get_path_to(_btn_historia)
 	_btn_cronicas.focus_neighbor_bottom = _btn_cronicas.get_path_to(_btn_historia)
-	_btn_cronicas.focus_neighbor_left = _btn_cronicas.get_path_to(_btn_versus)
-	_btn_cronicas.focus_neighbor_right = _btn_cronicas.get_path_to(_btn_torre)
 	_btn_torre.focus_neighbor_top = _btn_torre.get_path_to(_btn_opciones)
 	_btn_torre.focus_neighbor_bottom = _btn_torre.get_path_to(_btn_opciones)
-	_btn_torre.focus_neighbor_left = _btn_torre.get_path_to(_btn_cronicas)
-	_btn_torre.focus_neighbor_right = _btn_torre.get_path_to(_btn_salir)
+	_btn_torneo.focus_neighbor_top = _btn_torneo.get_path_to(_btn_salir)
+	_btn_torneo.focus_neighbor_bottom = _btn_torneo.get_path_to(_btn_salir)
+	GF.wire_horizontal([_btn_cronicas, _btn_torre, _btn_torneo])
 	_btn_versus.grab_focus()
 
 	_music_slider.value = GameState.music_vol
@@ -158,6 +178,10 @@ func _ready() -> void:
 	GF.wire_horizontal([_btn_resetear, _btn_volver])
 	_btn_volver.focus_neighbor_top = _btn_volver.get_path_to(_sfx_slider)
 	_btn_volver.focus_neighbor_bottom = _btn_volver.get_path_to(_music_slider)
+	if _btn_touch_cfg != null:
+		_btn_touch_cfg.focus_mode = Control.FOCUS_ALL
+		_btn_touch_cfg.focus_neighbor_left = _btn_touch_cfg.get_path_to(_btn_touch_cfg)
+		_btn_touch_cfg.focus_neighbor_right = _btn_touch_cfg.get_path_to(_btn_touch_cfg)
 
 	_wire_button(_btn_confirmar, func() -> void:
 		GameState.reset_story_progress()
@@ -166,7 +190,7 @@ func _ready() -> void:
 	_wire_button(_btn_cancelar, func() -> void:
 		_reset_confirm_overlay.visible = false
 		_btn_resetear.grab_focus())
-	GF.wire_horizontal([_btn_confirmar, _btn_cancelar])
+	_trap_horizontal([_btn_confirmar, _btn_cancelar])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -190,6 +214,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			Sfx.play("ui_click")
 			_arcade_overlay.visible = false
 			_btn_torre.grab_focus()
+			get_viewport().set_input_as_handled()
+		elif _tournament_overlay != null and _tournament_overlay.visible:
+			Sfx.play("ui_click")
+			if _tourney_confirm_box != null and _tourney_confirm_box.visible:
+				_show_tournament_confirm(false)
+			else:
+				_tournament_overlay.visible = false
+				_btn_torneo.grab_focus()
 			get_viewport().set_input_as_handled()
 
 
@@ -298,7 +330,7 @@ func _build_versus_modal() -> void:
 	_btn_vs_back = back
 	vbox.add_child(back)
 
-	GF.wire_vertical([_btn_1v1, _btn_2v2, _btn_vs_coop, _btn_vs_back])
+	_trap_vertical([_btn_1v1, _btn_2v2, _btn_vs_coop, _btn_vs_back])
 
 
 func _build_arcade_modal() -> void:
@@ -380,7 +412,7 @@ func _build_arcade_modal() -> void:
 	_btn_arc_back = back
 	vbox.add_child(back)
 
-	GF.wire_vertical([_btn_arc_1v1, _btn_arc_2v2, _btn_arc_coop, _btn_arc_back])
+	_trap_vertical([_btn_arc_1v1, _btn_arc_2v2, _btn_arc_coop, _btn_arc_back])
 
 
 func _make_mode_choice_btn(tex_path: String, subtext: String, sub_col: Color, cb: Callable, btn_sz: Vector2 = Vector2(310, 114)) -> VBoxContainer:
@@ -411,3 +443,162 @@ func _make_mode_choice_btn(tex_path: String, subtext: String, sub_col: Color, cb
 	wrap.add_child(lbl)
 	wrap.set_meta("sub", lbl)
 	return wrap
+
+
+func _build_tournament_modal() -> void:
+	_tournament_overlay = ColorRect.new()
+	_tournament_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tournament_overlay.color = Color(0.04, 0.02, 0.10, 0.80)
+	_tournament_overlay.visible = false
+	_tournament_overlay.z_index = 20
+	add_child(_tournament_overlay)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(330.0, 120.0)
+	panel.size = Vector2(620.0, 480.0)
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.11, 0.08, 0.24, 0.97)
+	pst.border_color = Color("ffd166")
+	pst.border_width_left = 4
+	pst.border_width_top = 4
+	pst.border_width_right = 4
+	pst.border_width_bottom = 8
+	pst.set_corner_radius_all(22)
+	pst.content_margin_left = 34
+	pst.content_margin_right = 34
+	pst.content_margin_top = 24
+	pst.content_margin_bottom = 24
+	panel.add_theme_stylebox_override("panel", pst)
+	_tournament_overlay.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "TORNEO EN CURSO"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", Color("ffd166"))
+	title.add_theme_color_override("font_outline_color", Color("0b0614"))
+	title.add_theme_constant_override("outline_size", 6)
+	vbox.add_child(title)
+
+	_lbl_tourney_summary = Label.new()
+	_lbl_tourney_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_tourney_summary.add_theme_font_size_override("font_size", 18)
+	_lbl_tourney_summary.add_theme_color_override("font_color", Color("70f3ff"))
+	vbox.add_child(_lbl_tourney_summary)
+
+	_tourney_main_box = VBoxContainer.new()
+	_tourney_main_box.add_theme_constant_override("separation", 12)
+	_tourney_main_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(_tourney_main_box)
+
+	_btn_tourney_continue = _make_tourney_tex_btn("res://assets/ui/btn_continuar.png", Vector2(280, 100), func() -> void:
+		GameState.tournament_mode = true
+		_tournament_overlay.visible = false
+		SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"))
+	_tourney_main_box.add_child(_btn_tourney_continue)
+
+	_btn_tourney_new = _make_tourney_tex_btn("res://assets/ui/btn_nuevo_torneo.png", Vector2(280, 100), func() -> void:
+		_show_tournament_confirm(true))
+	_tourney_main_box.add_child(_btn_tourney_new)
+
+	_btn_tourney_back = _make_tourney_tex_btn("res://assets/ui/btn_cancelar.png", Vector2(196, 68), func() -> void:
+		_tournament_overlay.visible = false
+		_btn_torneo.grab_focus())
+	_tourney_main_box.add_child(_btn_tourney_back)
+	_trap_vertical([_btn_tourney_continue, _btn_tourney_new, _btn_tourney_back])
+
+	_tourney_confirm_box = VBoxContainer.new()
+	_tourney_confirm_box.add_theme_constant_override("separation", 18)
+	_tourney_confirm_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tourney_confirm_box.visible = false
+	vbox.add_child(_tourney_confirm_box)
+
+	var confirm_lbl := Label.new()
+	confirm_lbl.text = "¿Seguro que quieres descartar el torneo actual\ny crear uno nuevo?"
+	confirm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	confirm_lbl.add_theme_font_size_override("font_size", 18)
+	confirm_lbl.add_theme_color_override("font_color", Color.WHITE)
+	_tourney_confirm_box.add_child(confirm_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 22)
+	_tourney_confirm_box.add_child(btn_row)
+
+	_btn_tourney_confirm_yes = _make_tourney_tex_btn("res://assets/ui/btn_confirmar.png", Vector2(220, 82), func() -> void:
+		GameState.reset_tournament()
+		_tournament_overlay.visible = false
+		SceneTransition.change_scene("res://scenes/tournament_setup.tscn"))
+	btn_row.add_child(_btn_tourney_confirm_yes)
+
+	_btn_tourney_confirm_no = _make_tourney_tex_btn("res://assets/ui/btn_cancelar.png", Vector2(220, 82), func() -> void:
+		_show_tournament_confirm(false))
+	btn_row.add_child(_btn_tourney_confirm_no)
+	_trap_horizontal([_btn_tourney_confirm_yes, _btn_tourney_confirm_no])
+
+
+func _trap_vertical(items: Array) -> void:
+	var valid: Array[Control] = []
+	for item in items:
+		var c := item as Control
+		if c == null:
+			continue
+		if c is BaseButton and (c as BaseButton).disabled:
+			continue
+		c.focus_mode = Control.FOCUS_ALL
+		valid.append(c)
+	GF.wire_vertical(valid)
+	for c: Control in valid:
+		c.focus_neighbor_left = c.get_path_to(c)
+		c.focus_neighbor_right = c.get_path_to(c)
+
+
+func _trap_horizontal(items: Array) -> void:
+	var valid: Array[Control] = []
+	for item in items:
+		var c := item as Control
+		if c == null:
+			continue
+		if c is BaseButton and (c as BaseButton).disabled:
+			continue
+		c.focus_mode = Control.FOCUS_ALL
+		valid.append(c)
+	GF.wire_horizontal(valid)
+	for c: Control in valid:
+		c.focus_neighbor_top = c.get_path_to(c)
+		c.focus_neighbor_bottom = c.get_path_to(c)
+
+
+func _make_tourney_tex_btn(tex_path: String, sz: Vector2, cb: Callable) -> TextureButton:
+	var tb := TextureButton.new()
+	tb.custom_minimum_size = sz
+	tb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tb.pivot_offset = sz * 0.5
+	tb.focus_mode = Control.FOCUS_ALL
+	tb.ignore_texture_size = true
+	tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists(tex_path):
+		tb.texture_normal = load(tex_path) as Texture2D
+	_wire_button(tb, cb)
+	return tb
+
+
+func _open_tournament_modal() -> void:
+	_lbl_tourney_summary.text = GameState.get_active_tournament_summary()
+	_show_tournament_confirm(false)
+	_tournament_overlay.visible = true
+	_btn_tourney_continue.grab_focus()
+
+
+func _show_tournament_confirm(show_confirm: bool) -> void:
+	_tourney_main_box.visible = not show_confirm
+	_tourney_confirm_box.visible = show_confirm
+	if show_confirm:
+		_btn_tourney_confirm_no.grab_focus()
+	elif _tournament_overlay.visible:
+		_btn_tourney_continue.grab_focus()

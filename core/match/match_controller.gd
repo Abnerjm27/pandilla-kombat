@@ -121,6 +121,8 @@ func _ready() -> void:
 		_spawn_stage_props(init_layers)
 	if GameState.arcade_mode:
 		_apply_arcade_setup()
+	if GameState.tournament_mode:
+		hud.set_arcade_badge(GameState.tournament_round_title)
 	if GameState.story_mode and not GameState.story_gauntlet_ids.is_empty():
 		gauntlet = BossGauntletController.new()
 		add_child(gauntlet)
@@ -607,7 +609,8 @@ func _end_round(winner: Fighter, loser: Fighter, timeout: bool = false) -> void:
 				all_full = false
 		if all_full:
 			_arcade_perfect_round = true
-	var match_over: bool = (wins[winner.pid - 1] >= 2) or (timeout and gauntlet != null)
+	var wins_needed: int = GameState.tournament_wins_needed if GameState.tournament_mode else 2
+	var match_over: bool = (wins[winner.pid - 1] >= wins_needed) or (timeout and gauntlet != null)
 	hud.banner("¡TIEMPO!" if timeout else "¡K.O.!", Color("ff4d4d"), "", 1.4)
 	await get_tree().create_timer(1.6).timeout
 	if match_over:
@@ -1321,6 +1324,25 @@ func _match_over(winner: Fighter, fatality: bool = false) -> void:
 						GameState.arcade_mode = false
 						SceneTransition.change_scene("res://scenes/main_menu.tscn"),
 				})
+		return
+	if GameState.tournament_mode:
+		var win_lbl := GameState.tournament_p1_label if winner.pid == 1 else GameState.tournament_p2_label
+		if win_lbl.is_empty():
+			win_lbl = winner.data.display_name
+		if not fatality:
+			hud.banner("¡%s GANA!" % win_lbl.to_upper(), winner.data.accent, winner.data.display_name.to_upper(), 0.0)
+		GameState.record_tournament_match_winner(winner.pid)
+		var is_t_done := bool(GameState.tournament_state.get("completed", false))
+		var next_key := "Ver final" if is_t_done else "Siguiente nivel"
+		hud.show_menu({
+			next_key: func() -> void: SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"),
+			"Menú principal": func() -> void:
+				if is_t_done:
+					GameState.reset_tournament()
+				else:
+					GameState.leave_tournament_keep_progress()
+				SceneTransition.change_scene("res://scenes/main_menu.tscn"),
+		})
 		return
 	hud.show_menu({
 		"Revancha": func() -> void: SceneTransition.reload_current_scene(),

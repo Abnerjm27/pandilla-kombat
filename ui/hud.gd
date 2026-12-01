@@ -98,10 +98,19 @@ func setup(a: Fighter, b: Fighter) -> void:
 	layer = 50
 	f1 = a
 	f2 = b
-	var p1_pre_tag := ("[J1] " if a.pre == "p1_" else "[J2] ") if (_coop_enabled and _tag_enabled) else ""
-	_p1_name.text = p1_pre_tag + a.data.display_name.to_upper()
+	var gs := get_node_or_null("/root/GameState")
+	if gs != null and bool(gs.get("tournament_mode")):
+		var p1_lbl := str(gs.get("tournament_p1_label")).strip_edges()
+		var p2_lbl := str(gs.get("tournament_p2_label")).strip_edges()
+		var a_nm := a.data.display_name.to_upper()
+		var b_nm := b.data.display_name.to_upper()
+		_p1_name.text = p1_lbl.to_upper() if p1_lbl.to_upper().contains(a_nm) else ("%s · %s" % [p1_lbl.to_upper(), a_nm])
+		_p2_name.text = p2_lbl.to_upper() if p2_lbl.to_upper().contains(b_nm) else ("%s · %s" % [p2_lbl.to_upper(), b_nm])
+	else:
+		var p1_pre_tag := ("[J1] " if a.pre == "p1_" else "[J2] ") if (_coop_enabled and _tag_enabled) else ""
+		_p1_name.text = p1_pre_tag + a.data.display_name.to_upper()
+		_p2_name.text = ("%s (CPU)" % b.data.display_name.to_upper()) if b.is_cpu else b.data.display_name.to_upper()
 	_p1_name.add_theme_color_override("font_color", a.data.accent)
-	_p2_name.text = ("%s (CPU)" % b.data.display_name.to_upper()) if b.is_cpu else b.data.display_name.to_upper()
 	_p2_name.add_theme_color_override("font_color", b.data.accent)
 	_load_portrait(_p1_portrait, a.data.sprite_dir)
 	_load_portrait(_p2_portrait, b.data.sprite_dir)
@@ -369,9 +378,12 @@ func set_arcade_badge(txt: String) -> void:
 
 
 func set_wins(w: Array) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var single_round := (gs != null and bool(gs.get("tournament_mode")) and int(gs.get("tournament_wins_needed")) == 1)
 	for i in 4:
 		var side := 0 if i < 2 else 1
 		var idx := i % 2
+		_pips[i].visible = not (single_round and idx == 1)
 		var won: bool = w[side] > idx
 		var tex := _gem_on if won else _gem_off
 		if tex != null:
@@ -513,6 +525,11 @@ func set_combat_hud_visible(show_hud: bool) -> void:
 			box.visible = false
 	elif show_hud and _bars_canvas != null and _bars_canvas.hide_p2_tag and _tag_boxes.size() > 1 and _tag_boxes[1] != null:
 		_tag_boxes[1].visible = false
+	if show_hud:
+		var gs := get_node_or_null("/root/GameState")
+		if gs != null and bool(gs.get("tournament_mode")) and int(gs.get("tournament_wins_needed")) == 1:
+			_pips[1].visible = false
+			_pips[3].visible = false
 
 
 class ArcadeBars extends Control:

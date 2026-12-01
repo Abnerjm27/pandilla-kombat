@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" uid="uid://b0hdrxgn8wddb" path="res://assets/ui/slider_knob.png" id="15"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_cronicas.png" id="16_cronicas"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_torre.png" id="17_torre"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_torneo.png" id="18_torneo"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opt_panel"]
 content_margin_left = 36.0
@@ -187,6 +188,19 @@ offset_bottom = 606.0
 pivot_offset = Vector2(125, 51)
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("17_torre")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BtnTorneo" type="TextureButton" parent="."]
+custom_minimum_size = Vector2(250, 102)
+layout_mode = 0
+offset_left = 922.0
+offset_top = 504.0
+offset_right = 1172.0
+offset_bottom = 606.0
+pivot_offset = Vector2(125, 51)
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("18_torneo")
 ignore_texture_size = true
 stretch_mode = 5
 

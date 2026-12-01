@@ -1,0 +1,601 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tournament_bracket.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/tournament_bg.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_volver.png" id="3_volver"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_pelear.png" id="4_pelear"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_menu.png" id="5_menu"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_nuevo_torneo.png" id="6_torneo"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_reiniciar.png" id="7_reiniciar"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_salon_fama.png" id="8_hall"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_confirmar.png" id="9_confirmar"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_cancelar.png" id="10_cancelar"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
+bg_color = Color(0.08, 0.05, 0.18, 0.92)
+border_width_bottom = 4
+border_color = Color(1, 0.85, 0.4, 0.9)
+shadow_color = Color(0, 0, 0, 0.65)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bracket_bg"]
+bg_color = Color(0.05, 0.04, 0.14, 0.20)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 8
+border_color = Color(0.35, 0.86, 1, 0.85)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_next_card"]
+bg_color = Color(0.09, 0.07, 0.20, 0.88)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 8
+border_color = Color(1, 0.94, 0.78, 0.96)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0, 0, 0, 0.75)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill_btn"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+bg_color = Color(0.18, 0.13, 0.36, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(1, 0.85, 0.4, 0.9)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[node name="TournamentBracket" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BgDim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.10, 0.14)
+
+[node name="GlowCanvas" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 64.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
+
+[node name="BtnAbandonar" type="TextureButton" parent="TopBar"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 152.0
+offset_bottom = 56.0
+pivot_offset = Vector2(68, 24)
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("3_volver")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="SummaryLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 164.0
+offset_top = 8.0
+offset_right = 934.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+text = "TORNEO DEL PARCHE · 8 PARTICIPANTES"
+vertical_alignment = 1
+clip_text = true
+
+[node name="BtnReiniciar" type="TextureButton" parent="TopBar"]
+layout_mode = 0
+offset_left = 944.0
+offset_top = 4.0
+offset_right = 1098.0
+offset_bottom = 60.0
+pivot_offset = Vector2(77, 28)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("7_reiniciar")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BtnHall" type="TextureButton" parent="TopBar"]
+layout_mode = 0
+offset_left = 1108.0
+offset_top = 4.0
+offset_right = 1266.0
+offset_bottom = 60.0
+pivot_offset = Vector2(79, 28)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("8_hall")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BracketPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 74.0
+offset_right = 1260.0
+offset_bottom = 524.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_bracket_bg")
+
+[node name="BracketScroll" type="ScrollContainer" parent="BracketPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BracketCanvas" type="Control" parent="BracketPanel/BracketScroll"]
+custom_minimum_size = Vector2(1216, 424)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LinesLayer" type="Control" parent="BracketPanel/BracketScroll/BracketCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CardsLayer" type="Control" parent="BracketPanel/BracketScroll/BracketCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="NextMatchCard" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 536.0
+offset_right = 1260.0
+offset_bottom = 704.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_next_card")
+
+[node name="RoundTitleLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 10.0
+offset_right = 950.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "SIGUIENTE COMBATE · CUARTOS DE FINAL"
+
+[node name="P1Portrait" type="TextureRect" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 48.0
+offset_right = 126.0
+offset_bottom = 148.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P1NameLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 48.0
+offset_right = 446.0
+offset_bottom = 86.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+text = "CARLOS"
+clip_text = true
+
+[node name="P1CharLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 88.0
+offset_right = 446.0
+offset_bottom = 114.0
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Abner"
+
+[node name="P1CtrlLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 116.0
+offset_right = 446.0
+offset_bottom = 142.0
+theme_override_colors/font_color = Color(0.5, 0.93, 0.6, 1)
+theme_override_font_sizes/font_size = 14
+text = "[J1 · Izquierda]"
+
+[node name="VsLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 58.0
+offset_right = 526.0
+offset_bottom = 134.0
+theme_override_colors/font_color = Color(1, 0.32, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 36
+text = "VS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P2Portrait" type="TextureRect" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 838.0
+offset_top = 48.0
+offset_right = 938.0
+offset_bottom = 148.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="P2NameLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 530.0
+offset_top = 48.0
+offset_right = 824.0
+offset_bottom = 86.0
+theme_override_colors/font_color = Color(0, 0.898, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+text = "SOFÍA"
+horizontal_alignment = 2
+clip_text = true
+
+[node name="P2CharLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 530.0
+offset_top = 88.0
+offset_right = 824.0
+offset_bottom = 114.0
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Juls"
+horizontal_alignment = 2
+
+[node name="P2CtrlLbl" type="Label" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 530.0
+offset_top = 116.0
+offset_right = 824.0
+offset_bottom = 142.0
+theme_override_colors/font_color = Color(0.75, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[J2 · Derecha]"
+horizontal_alignment = 2
+
+[node name="AiSimLbl" type="Label" parent="NextMatchCard"]
+visible = false
+layout_mode = 0
+offset_left = 958.0
+offset_top = 14.0
+offset_right = 1220.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 15
+text = "SIMULANDO DUELO IA..."
+horizontal_alignment = 1
+
+[node name="BtnPelear" type="TextureButton" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 964.0
+offset_top = 40.0
+offset_right = 1222.0
+offset_bottom = 146.0
+pivot_offset = Vector2(129, 53)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4_pelear")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="ChampionOverlay" type="ColorRect" parent="."]
+visible = false
+z_index = 25
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.02, 0.08, 0.9)
+
+[node name="ChampPanel" type="Panel" parent="ChampionOverlay"]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 54.0
+offset_right = 1100.0
+offset_bottom = 666.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_next_card")
+
+[node name="ChampTitle" type="Label" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 20.0
+offset_right = 890.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 38
+text = "¡CAMPEÓN DEL TORNEO!"
+horizontal_alignment = 1
+
+[node name="ChampStage" type="Control" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 92.0
+offset_right = 368.0
+offset_bottom = 486.0
+
+[node name="ChampSpriteSlot" type="Node2D" parent="ChampionOverlay/ChampPanel/ChampStage"]
+position = Vector2(160, 345)
+
+[node name="ChampNameLbl" type="Label" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 116.0
+offset_right = 880.0
+offset_bottom = 186.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 44
+text = "CARLOS"
+autowrap_mode = 2
+
+[node name="ChampCharLbl" type="Label" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 198.0
+offset_right = 880.0
+offset_bottom = 240.0
+theme_override_colors/font_color = Color(0, 0.898, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Luchador: Abner"
+
+[node name="RunnerUpLbl" type="Label" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 264.0
+offset_right = 880.0
+offset_bottom = 330.0
+theme_override_colors/font_color = Color(0.85, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 20
+text = "2.º Puesto: Sofía"
+autowrap_mode = 2
+
+[node name="ChampMetaLbl" type="Label" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 342.0
+offset_right = 880.0
+offset_bottom = 420.0
+theme_override_colors/font_color = Color(0.5, 0.93, 0.6, 1)
+theme_override_font_sizes/font_size = 18
+text = "Guardado en el Salón de la Fama del evento."
+autowrap_mode = 2
+
+[node name="BtnNewTournament" type="TextureButton" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 494.0
+offset_right = 430.0
+offset_bottom = 594.0
+pivot_offset = Vector2(125, 50)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("6_torneo")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BtnMainMenu" type="TextureButton" parent="ChampionOverlay/ChampPanel"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 498.0
+offset_right = 720.0
+offset_bottom = 590.0
+pivot_offset = Vector2(120, 46)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("5_menu")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="HallOverlay" type="ColorRect" parent="."]
+visible = false
+z_index = 35
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.02, 0.08, 0.88)
+
+[node name="HallPanel" type="Panel" parent="HallOverlay"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 64.0
+offset_right = 1060.0
+offset_bottom = 656.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_next_card")
+
+[node name="HallTitle" type="Label" parent="HallOverlay/HallPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 20.0
+offset_right = 810.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "SALÓN DE LA FAMA · CAMPEONES DEL DÍA"
+horizontal_alignment = 1
+
+[node name="HallEmptyLbl" type="Label" parent="HallOverlay/HallPanel"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 220.0
+offset_right = 780.0
+offset_bottom = 300.0
+theme_override_colors/font_color = Color(0.75, 0.82, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "Aún no hay campeones registrados hoy."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HallScroll" type="ScrollContainer" parent="HallOverlay/HallPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 78.0
+offset_right = 804.0
+offset_bottom = 504.0
+horizontal_scroll_mode = 0
+
+[node name="HallVBox" type="VBoxContainer" parent="HallOverlay/HallPanel/HallScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BtnCloseHall" type="TextureButton" parent="HallOverlay/HallPanel"]
+layout_mode = 0
+offset_left = 310.0
+offset_top = 514.0
+offset_right = 530.0
+offset_bottom = 584.0
+pivot_offset = Vector2(110, 35)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("3_volver")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="ConfirmDiscardOverlay" type="ColorRect" parent="."]
+visible = false
+z_index = 40
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.01, 0.07, 0.86)
+
+[node name="ConfirmPanel" type="Panel" parent="ConfirmDiscardOverlay"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 200.0
+offset_right = 920.0
+offset_bottom = 500.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_next_card")
+
+[node name="ConfirmTitle" type="Label" parent="ConfirmDiscardOverlay/ConfirmPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 28.0
+offset_right = 536.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+text = "¿REINICIAR TORNEO?"
+horizontal_alignment = 1
+
+[node name="ConfirmDesc" type="Label" parent="ConfirmDiscardOverlay/ConfirmPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 92.0
+offset_right = 524.0
+offset_bottom = 180.0
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Se descartará el avance del torneo actual para abrir una nueva inscripción."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="BtnConfirmDiscard" type="TextureButton" parent="ConfirmDiscardOverlay/ConfirmPanel"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 196.0
+offset_right = 266.0
+offset_bottom = 276.0
+pivot_offset = Vector2(109, 40)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("9_confirmar")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BtnCancelDiscard" type="TextureButton" parent="ConfirmDiscardOverlay/ConfirmPanel"]
+layout_mode = 0
+offset_left = 294.0
+offset_top = 196.0
+offset_right = 512.0
+offset_bottom = 276.0
+pivot_offset = Vector2(109, 40)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("10_cancelar")
+ignore_texture_size = true
+stretch_mode = 5

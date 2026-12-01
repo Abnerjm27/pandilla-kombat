@@ -39,11 +39,21 @@ var arcade_boss_hp_mult: float = 1.0
 var arcade_records: Dictionary = {}
 var arcade_trophies: Array[String] = []
 
+var tournament_mode: bool = false
+var tournament_state: Dictionary = {}
+var tournament_p1_label: String = ""
+var tournament_p2_label: String = ""
+var tournament_round_title: String = ""
+var tournament_wins_needed: int = 2
+var tournament_hall_of_fame: Array[Dictionary] = []
+
 signal input_schemes_changed()
 signal touch_layout_changed()
 
 const STORY_SAVE_PATH := "user://story_save.cfg"
 const ARCADE_SAVE_PATH := "user://arcade_save.cfg"
+const TOURNAMENT_SAVE_PATH := "user://tournament_save.cfg"
+const TOURNAMENT_ACTIVE_PATH := "user://tournament_active.cfg"
 const TOUCH_LAYOUT_PATH := "user://touch_layout.cfg"
 const TOUCH_PRESET_COUNT := 3
 const TOUCH_PRESET_NAMES := ["1 · Clásico", "2 · Joystick", "3 · 4 Dedos"]
@@ -120,6 +130,8 @@ func resolve_versus_stage_layers() -> String:
 func _ready() -> void:
 	load_story_progress()
 	load_arcade_progress()
+	load_tournament_hall_of_fame()
+	load_active_tournament()
 	load_touch_layout()
 	_ensure_bus("Musica")
 	_ensure_bus("Efectos")
@@ -684,6 +696,175 @@ func record_arcade_floor_win(points: int, had_perfect: bool, had_guard_break: bo
 		if not unlocked.is_empty():
 			save_arcade_progress()
 	return unlocked
+
+
+func load_tournament_hall_of_fame() -> void:
+	tournament_hall_of_fame.clear()
+	var cfg := ConfigFile.new()
+	if cfg.load(TOURNAMENT_SAVE_PATH) != OK:
+		return
+	var entries: Variant = cfg.get_value("hall", "champions", [])
+	if entries is Array:
+		for item: Variant in entries:
+			if item is Dictionary:
+				tournament_hall_of_fame.append(item)
+
+
+func save_tournament_hall_of_fame() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("hall", "champions", tournament_hall_of_fame)
+	cfg.save(TOURNAMENT_SAVE_PATH)
+
+
+func clear_tournament_hall_of_fame() -> void:
+	tournament_hall_of_fame.clear()
+	if FileAccess.file_exists(TOURNAMENT_SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TOURNAMENT_SAVE_PATH))
+
+
+func start_tournament(human_entries: Array, bracket_size: int, difficulty: int,
+		wins_needed: int, stage_layers: String, shuffle_order: bool = true, no_ai: bool = false) -> void:
+	story_mode = false
+	arcade_mode = false
+	story_gauntlet_ids.clear()
+	tag_mode = false
+	coop_mode = false
+	tournament_mode = true
+	tournament_wins_needed = clampi(wins_needed, 1, 2)
+	tournament_state = TournamentData.build_tournament(
+		human_entries,
+		bracket_size,
+		difficulty,
+		tournament_wins_needed,
+		stage_layers,
+		shuffle_order,
+		no_ai
+	)
+	tournament_p1_label = ""
+	tournament_p2_label = ""
+	tournament_round_title = ""
+	save_active_tournament()
+
+
+func prepare_next_tournament_match() -> Dictionary:
+	var nxt := TournamentData.get_next_pending_match(tournament_state)
+	if nxt.is_empty():
+		return {}
+	var md: Dictionary = nxt["match"]
+	if TournamentData.is_ai_vs_ai(md):
+		return nxt
+	var p1: Dictionary = md["p1"]
+	var p2: Dictionary = md["p2"]
+	var r_idx := int(nxt["round_idx"])
+	var m_idx := int(nxt["match_idx"])
+	var bsize := int(tournament_state.get("bracket_size", 4))
+	var r_title := TournamentData.round_name(bsize, r_idx)
+	var total_r := TournamentData.round_count(bsize)
+
+	story_mode = false
+	arcade_mode = false
+	tag_mode = false
+	coop_mode = false
+	tournament_mode = true
+	p1_id = str(p1.get("char_id", "c1"))
+	p2_id = str(p2.get("char_id", "c2"))
+	vs_cpu = bool(p2.get("is_cpu", false))
+	cpu_level = clampi(int(tournament_state.get("difficulty", 2)), 1, 4)
+	selected_stage_layers = str(tournament_state.get("stage_layers", ""))
+	tournament_wins_needed = clampi(int(tournament_state.get("wins_needed", 2)), 1, 2)
+	tournament_p1_label = str(p1.get("name", "Jugador 1"))
+	tournament_p2_label = str(p2.get("name", "Jugador 2"))
+	tournament_round_title = r_title if r_idx == total_r - 1 else ("%s · COMBATE %d" % [r_title, m_idx + 1])
+	return nxt
+
+
+func record_tournament_match_winner(winner_side: int) -> void:
+	if tournament_state.is_empty():
+		return
+	var nxt := TournamentData.get_next_pending_match(tournament_state)
+	if nxt.is_empty():
+		return
+	var r_idx := int(nxt["round_idx"])
+	var m_idx := int(nxt["match_idx"])
+	var md: Dictionary = nxt["match"]
+	var simulated := TournamentData.is_ai_vs_ai(md)
+	TournamentData.record_match_result(tournament_state, r_idx, m_idx, winner_side, simulated)
+	if bool(tournament_state.get("completed", false)):
+		var champ: Variant = tournament_state.get("champion")
+		if champ is Dictionary:
+			var cid := str(champ.get("char_id", "c1"))
+			var cdata := Roster.by_id(cid)
+			var dt := Time.get_datetime_dict_from_system()
+			var stamp := "%02d/%02d %02d:%02d" % [int(dt.get("day", 1)), int(dt.get("month", 1)), int(dt.get("hour", 0)), int(dt.get("minute", 0))]
+			var entry := {
+				"name": str(champ.get("name", "Campeón")),
+				"char_id": cid,
+				"char_name": cdata.display_name if cdata != null else cid,
+				"bracket_size": int(tournament_state.get("bracket_size", 4)),
+				"humans": int(tournament_state.get("human_count", 1)),
+				"is_cpu": bool(champ.get("is_cpu", false)),
+				"date": stamp,
+			}
+			tournament_hall_of_fame.insert(0, entry)
+			if tournament_hall_of_fame.size() > 20:
+				tournament_hall_of_fame.resize(20)
+			save_tournament_hall_of_fame()
+	save_active_tournament()
+
+
+func has_active_tournament() -> bool:
+	return not tournament_state.is_empty() and not bool(tournament_state.get("completed", false))
+
+
+func get_active_tournament_summary() -> String:
+	if not has_active_tournament():
+		return ""
+	var bsize := int(tournament_state.get("bracket_size", 4))
+	var humans := int(tournament_state.get("human_count", 1))
+	var no_ai := bool(tournament_state.get("no_ai", false))
+	var r_idx := int(tournament_state.get("current_round", 0))
+	var r_name := TournamentData.round_name(bsize, r_idx).capitalize()
+	if no_ai:
+		return "%s · %d jugadores (Sin IA)" % [r_name, humans]
+	return "%s · %d cupos (%d humanos)" % [r_name, bsize, humans]
+
+
+func save_active_tournament() -> void:
+	if not has_active_tournament():
+		clear_active_tournament_save()
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("active", "state", tournament_state)
+	cfg.save(TOURNAMENT_ACTIVE_PATH)
+
+
+func load_active_tournament() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(TOURNAMENT_ACTIVE_PATH) != OK:
+		return
+	var st: Variant = cfg.get_value("active", "state", {})
+	if st is Dictionary and not st.is_empty() and not bool(st.get("completed", false)):
+		tournament_state = st
+		tournament_wins_needed = clampi(int(st.get("wins_needed", 2)), 1, 2)
+
+
+func clear_active_tournament_save() -> void:
+	if FileAccess.file_exists(TOURNAMENT_ACTIVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TOURNAMENT_ACTIVE_PATH))
+
+
+func leave_tournament_keep_progress() -> void:
+	tournament_mode = false
+
+
+func reset_tournament() -> void:
+	tournament_mode = false
+	tournament_state.clear()
+	tournament_p1_label = ""
+	tournament_p2_label = ""
+	tournament_round_title = ""
+	tournament_wins_needed = 2
+	clear_active_tournament_save()
 
 
 func _apply_bus_vol(bus_name: String, lin: float) -> void:

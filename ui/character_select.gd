@@ -3,7 +3,7 @@ extends Control
 ## Panal hexagonal central con navegación en 3 zonas (Panal / Slots 2v2 / ¡A Pelear!),
 ## edición individual de cada personaje seleccionado y previews transformados a los costados.
 
-enum NavZone { HEX, TAG_SLOTS, FIGHT_BTN }
+enum NavZone { HEX, TAG_SLOTS, FIGHT_BTN, TOP_BAR }
 
 const CYAN := Color("00e5ff")
 const CRIMSON := Color("ff3366")
@@ -30,6 +30,7 @@ const HEX_ROW_MAP := [
 const HEX_SHADER := preload("res://shaders/hex_portrait.gdshader")
 
 var _nav_zone: int = NavZone.HEX
+var _top_cursor: int = 1
 var _tag_slot_cursor: int = 0
 var _p1_locked_slots: Array[bool] = [false, false]
 var _p2_locked_slots: Array[bool] = [false, false]
@@ -128,6 +129,7 @@ func _ready() -> void:
 
 	for btn in [_btn_volver, _btn_confirmar, _p1_prev, _p1_next, _p2_prev, _p2_next, _mode_btn, _cpu_diff_btn]:
 		btn.focus_mode = Control.FOCUS_NONE
+		btn.set_meta("base_scale", btn.scale)
 
 	_wire_cyber_btn(_btn_volver, func() -> void:
 		SceneTransition.change_scene("res://scenes/main_menu.tscn"))
@@ -848,6 +850,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_handle_zone_move(bool(item[1]), int(item[2]), int(item[3]))
 			get_viewport().set_input_as_handled()
 			return
+	var ui_dirs := [
+		["ui_left", -1, 0],
+		["ui_right", 1, 0],
+		["ui_up", 0, -1],
+		["ui_down", 0, 1],
+	]
+	for uitem in ui_dirs:
+		if event.is_action_pressed(uitem[0]):
+			_handle_zone_move(true, int(uitem[1]), int(uitem[2]))
+			get_viewport().set_input_as_handled()
+			return
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var jc := GameState.get_joypad_count()
@@ -900,7 +913,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			_confirm_match()
 
 
+func _get_top_bar_buttons() -> Array[BaseButton]:
+	var out: Array[BaseButton] = []
+	for btn: BaseButton in [_btn_volver, _mode_btn, _cpu_diff_btn]:
+		if btn != null and btn.visible and not btn.disabled:
+			out.append(btn)
+	return out
+
+
 func _handle_zone_move(from_p1: bool, dx: int, dy: int) -> void:
+	if _nav_zone == NavZone.TOP_BAR:
+		var top_btns := _get_top_bar_buttons()
+		if dx != 0 and not top_btns.is_empty():
+			_top_cursor = posmod(_top_cursor + dx, top_btns.size())
+			Sfx.play("ui_hover", -4.0)
+			_refresh()
+		elif dy > 0:
+			_nav_zone = NavZone.HEX
+			_ensure_editable_for_hex()
+			Sfx.play("ui_hover", -4.0)
+			_refresh()
+		return
 	if _nav_zone == NavZone.TAG_SLOTS:
 		if dx != 0:
 			_tag_slot_cursor = posmod(_tag_slot_cursor + dx, maxi(1, _slot_btns.size()))
@@ -928,6 +961,13 @@ func _handle_zone_move(from_p1: bool, dx: int, dy: int) -> void:
 	var target_p := _resolve_move_target(from_p1)
 	if target_p > 0:
 		_shift_player_2d(target_p, dx, dy)
+	elif dy < 0:
+		_nav_zone = NavZone.TOP_BAR
+		var top_btns := _get_top_bar_buttons()
+		if not top_btns.is_empty():
+			_top_cursor = clampi(_top_cursor, 0, top_btns.size() - 1)
+		Sfx.play("ui_hover", -4.0)
+		_refresh()
 	elif dy > 0:
 		_nav_zone = NavZone.TAG_SLOTS if GameState.tag_mode else NavZone.FIGHT_BTN
 		Sfx.play("ui_hover", -4.0)
@@ -946,6 +986,19 @@ func _ensure_editable_for_hex() -> void:
 
 
 func _handle_zone_accept(dev_id: int, _from_kb: bool) -> void:
+	if _nav_zone == NavZone.TOP_BAR:
+		var top_btns := _get_top_bar_buttons()
+		if _top_cursor >= 0 and _top_cursor < top_btns.size():
+			var tb := top_btns[_top_cursor]
+			Sfx.play("ui_click")
+			if tb == _btn_volver:
+				SceneTransition.change_scene("res://scenes/main_menu.tscn")
+			elif tb == _mode_btn:
+				_cycle_versus_mode()
+			elif tb == _cpu_diff_btn:
+				GameState.cpu_level = (GameState.cpu_level % 4) + 1
+				_refresh()
+		return
 	if _nav_zone == NavZone.FIGHT_BTN:
 		Sfx.play("ui_click")
 		_confirm_match()
@@ -982,6 +1035,10 @@ func _handle_zone_accept(dev_id: int, _from_kb: bool) -> void:
 
 
 func _handle_zone_back(dev_id: int) -> void:
+	if _nav_zone == NavZone.TOP_BAR:
+		_nav_zone = NavZone.HEX
+		_refresh()
+		return
 	if _nav_zone == NavZone.TAG_SLOTS:
 		_nav_zone = NavZone.HEX
 		_refresh()
@@ -1135,6 +1192,15 @@ func _shift_player_2d(player: int, dx: int, dy: int) -> void:
 			_apply_index_to_player(player, mini(target, _roster.size() - 1))
 		return
 	if dy != 0:
+		if dy < 0 and row == 0:
+			_set_on_random(player, false)
+			_nav_zone = NavZone.TOP_BAR
+			var top_btns := _get_top_bar_buttons()
+			if not top_btns.is_empty():
+				_top_cursor = clampi(_top_cursor, 0, top_btns.size() - 1)
+			Sfx.play("ui_hover", -4.0)
+			_refresh()
+			return
 		if dy > 0 and row == HEX_ROW_MAP.size() - 1:
 			_set_on_random(player, false)
 			_nav_zone = NavZone.TAG_SLOTS if GameState.tag_mode else NavZone.FIGHT_BTN
@@ -1165,11 +1231,13 @@ func _randomize_selection() -> void:
 		return
 	_p1_on_random = false
 	_p2_on_random = false
-	_p1_locked_slots = [false, false]
-	_p2_locked_slots = [false, false]
+	_p1_locked_slots[0] = true
+	_p1_locked_slots[1] = GameState.tag_mode
+	_p2_locked_slots[0] = true
+	_p2_locked_slots[1] = GameState.tag_mode
 	_p1_edit_slot = 0
 	_p2_edit_slot = 0
-	_nav_zone = NavZone.HEX
+	_nav_zone = NavZone.FIGHT_BTN
 	_p1_idx = randi() % _roster.size()
 	_p2_idx = randi() % _roster.size()
 	if _p2_idx == _p1_idx:
@@ -1260,8 +1328,9 @@ func _open_stage_select() -> void:
 			break
 	_stage_overlay.visible = true
 	_refresh_stage_overlay()
-	if _stage_idx < _stage_cards.size():
-		_stage_cards[_stage_idx].grab_focus()
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo != null:
+		fo.release_focus()
 
 
 func _close_stage_select() -> void:
@@ -1555,6 +1624,7 @@ func _build_stage_overlay() -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.clip_contents = true
 		card.flat = true
+		card.focus_mode = Control.FOCUS_NONE
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 		if i == 0:
@@ -1645,6 +1715,7 @@ func _build_stage_overlay() -> void:
 	var btn_back := Button.new()
 	btn_back.text = "VOLVER"
 	btn_back.custom_minimum_size = Vector2(210.0, 48.0)
+	btn_back.focus_mode = Control.FOCUS_NONE
 	btn_back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn_back.add_theme_font_size_override("font_size", 20)
 	btn_back.pressed.connect(func() -> void:
@@ -1657,6 +1728,7 @@ func _build_stage_overlay() -> void:
 	var btn_go := Button.new()
 	btn_go.text = "¡PELEAR! ▶"
 	btn_go.custom_minimum_size = Vector2(260.0, 48.0)
+	btn_go.focus_mode = Control.FOCUS_NONE
 	btn_go.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn_go.add_theme_font_size_override("font_size", 22)
 	var go_sb := StyleBoxFlat.new()
@@ -1707,20 +1779,20 @@ func _handle_stage_overlay_input(event: InputEvent) -> void:
 		_stage_idx = (_stage_idx + 1) % total
 		moved = true
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("p1_left") or event.is_action_pressed("p2_left"):
-		_stage_idx = (_stage_idx - 1 + total) % total
+		_stage_idx = posmod(_stage_idx - 1, total)
 		moved = true
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("p1_down") or event.is_action_pressed("p2_down"):
 		_stage_idx = (_stage_idx + cols) % total
 		moved = true
 	elif event.is_action_pressed("ui_up") or event.is_action_pressed("p1_up") or event.is_action_pressed("p2_up"):
-		_stage_idx = (_stage_idx - cols + total) % total
+		_stage_idx = posmod(_stage_idx - cols, total)
 		moved = true
-	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_light") or event.is_action_pressed("p2_light") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
+	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_light") or event.is_action_pressed("p2_light") or (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]) or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
 		Sfx.play("ui_click")
 		_launch_selected_stage()
 		get_viewport().set_input_as_handled()
 		return
-	elif event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
+	elif event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B) or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
 		Sfx.play("ui_click")
 		_close_stage_select()
 		get_viewport().set_input_as_handled()
@@ -1728,7 +1800,6 @@ func _handle_stage_overlay_input(event: InputEvent) -> void:
 	if moved:
 		Sfx.play("ui_hover", -4.0)
 		_refresh_stage_overlay()
-		_stage_cards[_stage_idx].grab_focus()
 		get_viewport().set_input_as_handled()
 
 
@@ -1955,6 +2026,23 @@ func _refresh() -> void:
 		_tween_scale(_btn_confirmar, Vector2(1.07, 1.07), 0.12)
 	elif not _btn_confirmar.is_hovered():
 		_tween_scale(_btn_confirmar, Vector2.ONE, 0.12)
+
+	var top_btns := _get_top_bar_buttons()
+	if not top_btns.is_empty():
+		_top_cursor = clampi(_top_cursor, 0, top_btns.size() - 1)
+	for tb: BaseButton in [_btn_volver, _mode_btn, _cpu_diff_btn]:
+		if tb == null:
+			continue
+		var base_sc: Vector2 = tb.get_meta("base_scale", Vector2.ONE)
+		var is_top_focus := (_nav_zone == NavZone.TOP_BAR and not top_btns.is_empty() and top_btns[_top_cursor] == tb)
+		if is_top_focus:
+			tb.modulate = Color(1.25, 1.20, 1.34, 1.0)
+			if not tb.is_hovered():
+				_tween_scale(tb, base_sc * 1.09, 0.10)
+		else:
+			tb.modulate = Color.WHITE if not tb.disabled else Color(0.55, 0.55, 0.65, 0.75)
+			if not tb.is_hovered():
+				_tween_scale(tb, base_sc, 0.10)
 
 	if GameState.tag_mode and not _roster.is_empty() and _slot_btns.size() == 4:
 		var slot_chars: Array = [
@@ -2185,14 +2273,14 @@ func _refresh_input_hints(s1: String, s2: String) -> void:
 	var bot := ""
 	if jc == 1:
 		if GameState.vs_cpu:
-			sub = "🎮 Mando: D-Pad/Stick + [A] Fijar · [B] Deshacer · [X] Azar · [LB] Dificultad IA"
-			bot = "🎮 J1 Mando: D-Pad (↓ ¡A Pelear!) · [A] Fijar · [B] Volver · [X] Azar · [Start] Pelear"
+			sub = "🎮 Mando: D-Pad/Stick (↑ Modo/Volver · ↓ Pelear) · [A] Fijar · [B] Deshacer · [X] Azar"
+			bot = "🎮 J1 Mando: D-Pad (↑ Modo/IA · ↓ ¡A Pelear!) · [A] Fijar · [B] Volver · [X] Azar · [Start] Pelear"
 		else:
 			sub = "🎮 J1 Mando ([A] Fijar)  |  ⌨ J2 Teclado: WASD+F o Flechas+K (Clic Der)"
 			bot = "🎮 J1 Mando: D-Pad + [A] · [B] Volver  |  ⌨ J2: WASD+F o Flechas+K  |  [Tab] Azar · [Start]/[Enter] Pelear"
 	elif jc >= 2:
-		sub = "🎮 J1 y J2 con Mando: D-Pad/Stick + [A] Fijar · [B] Deshacer · [X] Azar"
-		bot = "🎮 Mandos J1/J2: D-Pad (↓ ¡A Pelear!) · [A] Fijar · [B] Volver · [X] Azar · [Start] Pelear"
+		sub = "🎮 J1 y J2 con Mando: D-Pad/Stick (↑ Modo/Volver · ↓ Pelear) · [A] Fijar · [B] Deshacer"
+		bot = "🎮 Mandos J1/J2: D-Pad (↑ Modo/IA · ↓ ¡A Pelear!) · [A] Fijar · [B] Volver · [X] Azar · [Start] Pelear"
 	elif s1 == "touch":
 		sub = "📱 Toca un luchador para elegir · 2P en móvil requiere 2 mandos"
 		bot = "📱 Toca carta para fijar · Toca panel para cambiar · Toca ¡A Pelear! para iniciar"

@@ -41,7 +41,11 @@ func _ready() -> void:
 	_wire_btn(_btn_opciones, func() -> void: _show_panel(_options_panel))
 	_wire_btn(_btn_menu, func() -> void:
 		get_tree().paused = false
+		if GameState.tournament_mode:
+			SceneTransition.change_scene("res://scenes/tournament_bracket.tscn")
+			return
 		GameState.story_mode = false
+		GameState.arcade_mode = false
 		SceneTransition.change_scene("res://scenes/main_menu.tscn"))
 	_wire_btn(_btn_combos_volver, func() -> void: _show_panel(_main_panel))
 	_wire_btn(_btn_opts_volver, func() -> void: _show_panel(_main_panel))
