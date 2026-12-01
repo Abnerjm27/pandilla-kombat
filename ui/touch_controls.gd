@@ -348,6 +348,7 @@ func apply_layout() -> void:
 		_joy_root.position = gs.call("get_touch_position", "dpad")
 		_joy_root.scale = Vector2(sc, sc)
 	if _interact_anchor != null:
+		_interact_anchor.position = gs.call("get_touch_position", "interact")
 		_interact_anchor.scale = Vector2(sc, sc)
 	_sync_move_mode()
 	_refresh_visibility()

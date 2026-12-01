@@ -45,6 +45,8 @@ signal touch_layout_changed()
 const STORY_SAVE_PATH := "user://story_save.cfg"
 const ARCADE_SAVE_PATH := "user://arcade_save.cfg"
 const TOUCH_LAYOUT_PATH := "user://touch_layout.cfg"
+const TOUCH_PRESET_COUNT := 3
+const TOUCH_PRESET_NAMES := ["1 · Clásico", "2 · Joystick", "3 · 4 Dedos"]
 const ACTIONS := ["left", "right", "up", "down", "light", "heavy", "special", "domain", "block", "tag", "interact"]
 const GF := preload("res://ui/gamepad_focus.gd")
 
@@ -77,6 +79,8 @@ const ARROW_KEYS := {
 
 var test_joy_count_override: int = -1
 var test_mobile_override: bool = false
+var touch_active_preset: int = 0
+var touch_presets: Array[Dictionary] = []
 var touch_opacity: float = 0.38
 var touch_scale: float = 1.0
 var touch_move_mode: String = "dpad"
@@ -197,8 +201,111 @@ static func get_default_touch_positions() -> Dictionary:
 		"block": Vector2(1055.0, 480.0),
 		"domain": Vector2(1204.0, 386.0),
 		"tag": Vector2(944.0, 612.0),
+		"interact": Vector2(944.0, 490.0),
 		"pause": Vector2(640.0, 108.0),
 	}
+
+
+static func get_default_touch_preset(preset_idx: int) -> Dictionary:
+	var idx := clampi(preset_idx, 0, TOUCH_PRESET_COUNT - 1)
+	if idx == 1:
+		return {
+			"opacity": 0.32,
+			"scale": 0.95,
+			"move_mode": "joystick",
+			"positions": {
+				"dpad": Vector2(148.0, 562.0),
+				"light": Vector2(1048.0, 578.0),
+				"heavy": Vector2(1132.0, 646.0),
+				"special": Vector2(1210.0, 568.0),
+				"block": Vector2(1130.0, 492.0),
+				"domain": Vector2(1206.0, 382.0),
+				"tag": Vector2(938.0, 622.0),
+				"interact": Vector2(942.0, 502.0),
+				"pause": Vector2(640.0, 108.0),
+			},
+		}
+	if idx == 2:
+		return {
+			"opacity": 0.36,
+			"scale": 0.95,
+			"move_mode": "joystick",
+			"positions": {
+				"dpad": Vector2(150.0, 564.0),
+				"block": Vector2(150.0, 260.0),
+				"domain": Vector2(1140.0, 250.0),
+				"interact": Vector2(1015.0, 290.0),
+				"light": Vector2(1038.0, 588.0),
+				"heavy": Vector2(1166.0, 626.0),
+				"special": Vector2(1166.0, 504.0),
+				"tag": Vector2(920.0, 616.0),
+				"pause": Vector2(640.0, 108.0),
+			},
+		}
+	return {
+		"opacity": 0.38,
+		"scale": 1.0,
+		"move_mode": "dpad",
+		"positions": get_default_touch_positions(),
+	}
+
+
+static func _sanitize_touch_preset(preset_idx: int, raw: Dictionary) -> Dictionary:
+	var base := get_default_touch_preset(preset_idx)
+	var base_pos: Dictionary = base.get("positions", get_default_touch_positions())
+	var raw_pos: Variant = raw.get("positions", {})
+	var clean_pos: Dictionary = {}
+	for k: String in base_pos.keys():
+		var v: Variant = raw_pos.get(k, base_pos[k]) if raw_pos is Dictionary else base_pos[k]
+		clean_pos[k] = v if v is Vector2 else base_pos[k]
+	return {
+		"opacity": clampf(float(raw.get("opacity", base.get("opacity", 0.38))), 0.15, 1.00),
+		"scale": clampf(float(raw.get("scale", base.get("scale", 1.0))), 0.70, 1.35),
+		"move_mode": "joystick" if str(raw.get("move_mode", base.get("move_mode", "dpad"))) == "joystick" else "dpad",
+		"positions": clean_pos,
+	}
+
+
+func _ensure_touch_presets() -> void:
+	if touch_presets.size() != TOUCH_PRESET_COUNT:
+		touch_presets.clear()
+		for i in range(TOUCH_PRESET_COUNT):
+			touch_presets.append(get_default_touch_preset(i))
+	touch_active_preset = clampi(touch_active_preset, 0, TOUCH_PRESET_COUNT - 1)
+
+
+func _apply_active_preset_to_vars() -> void:
+	_ensure_touch_presets()
+	var p := _sanitize_touch_preset(touch_active_preset, touch_presets[touch_active_preset])
+	touch_presets[touch_active_preset] = p
+	touch_opacity = float(p.get("opacity", 0.38))
+	touch_scale = float(p.get("scale", 1.0))
+	touch_move_mode = str(p.get("move_mode", "dpad"))
+	touch_positions = (p.get("positions", {}) as Dictionary).duplicate()
+
+
+func get_touch_preset(idx: int) -> Dictionary:
+	_ensure_touch_presets()
+	var i := clampi(idx, 0, TOUCH_PRESET_COUNT - 1)
+	return _sanitize_touch_preset(i, touch_presets[i])
+
+
+func set_touch_preset(idx: int, data: Dictionary) -> void:
+	_ensure_touch_presets()
+	var i := clampi(idx, 0, TOUCH_PRESET_COUNT - 1)
+	touch_presets[i] = _sanitize_touch_preset(i, data)
+	if i == touch_active_preset:
+		_apply_active_preset_to_vars()
+
+
+func select_touch_preset(idx: int, persist: bool = true) -> void:
+	_ensure_touch_presets()
+	touch_active_preset = clampi(idx, 0, TOUCH_PRESET_COUNT - 1)
+	_apply_active_preset_to_vars()
+	if persist:
+		save_touch_layout()
+	else:
+		touch_layout_changed.emit()
 
 
 func get_touch_position(key: String) -> Vector2:
@@ -208,40 +315,74 @@ func get_touch_position(key: String) -> Vector2:
 
 
 func load_touch_layout() -> void:
-	touch_opacity = 0.38
-	touch_scale = 1.0
-	touch_move_mode = "dpad"
-	touch_positions = get_default_touch_positions()
+	touch_active_preset = 0
+	touch_presets.clear()
+	for i in range(TOUCH_PRESET_COUNT):
+		touch_presets.append(get_default_touch_preset(i))
 	var cfg := ConfigFile.new()
-	if cfg.load(TOUCH_LAYOUT_PATH) != OK:
-		return
-	touch_opacity = clampf(float(cfg.get_value("style", "opacity", 0.38)), 0.15, 1.00)
-	touch_scale = clampf(float(cfg.get_value("style", "scale", 1.0)), 0.70, 1.35)
-	var mm := str(cfg.get_value("style", "move_mode", "dpad"))
-	touch_move_mode = "joystick" if mm == "joystick" else "dpad"
-	for k: String in touch_positions.keys():
-		var v = cfg.get_value("positions", k, touch_positions[k])
-		if v is Vector2:
-			touch_positions[k] = v
+	if cfg.load(TOUCH_LAYOUT_PATH) == OK:
+		if cfg.has_section("presets"):
+			touch_active_preset = clampi(int(cfg.get_value("presets", "active", 0)), 0, TOUCH_PRESET_COUNT - 1)
+			for i in range(TOUCH_PRESET_COUNT):
+				var sec := "preset_%d" % i
+				var def_p := get_default_touch_preset(i)
+				var def_pos: Dictionary = def_p.get("positions", get_default_touch_positions())
+				if cfg.has_section(sec):
+					var loaded_pos: Dictionary = {}
+					for k: String in def_pos.keys():
+						var v = cfg.get_value(sec, "pos_" + k, def_pos[k])
+						loaded_pos[k] = v if v is Vector2 else def_pos[k]
+					touch_presets[i] = _sanitize_touch_preset(i, {
+						"opacity": cfg.get_value(sec, "opacity", def_p["opacity"]),
+						"scale": cfg.get_value(sec, "scale", def_p["scale"]),
+						"move_mode": cfg.get_value(sec, "move_mode", def_p["move_mode"]),
+						"positions": loaded_pos,
+					})
+		else:
+			# Migración limpia del formato anterior (1 solo layout) al Preset 1
+			var def0 := get_default_touch_preset(0)
+			var def0_pos: Dictionary = def0.get("positions", get_default_touch_positions())
+			var mig_pos: Dictionary = {}
+			for k: String in def0_pos.keys():
+				var v = cfg.get_value("positions", k, def0_pos[k])
+				mig_pos[k] = v if v is Vector2 else def0_pos[k]
+			touch_presets[0] = _sanitize_touch_preset(0, {
+				"opacity": cfg.get_value("style", "opacity", def0["opacity"]),
+				"scale": cfg.get_value("style", "scale", def0["scale"]),
+				"move_mode": cfg.get_value("style", "move_mode", def0["move_mode"]),
+				"positions": mig_pos,
+			})
+	_apply_active_preset_to_vars()
 
 
 func save_touch_layout() -> void:
+	_ensure_touch_presets()
+	touch_presets[touch_active_preset] = _sanitize_touch_preset(touch_active_preset, {
+		"opacity": touch_opacity,
+		"scale": touch_scale,
+		"move_mode": touch_move_mode,
+		"positions": touch_positions,
+	})
+	_apply_active_preset_to_vars()
 	var cfg := ConfigFile.new()
-	cfg.set_value("style", "opacity", clampf(touch_opacity, 0.15, 1.00))
-	cfg.set_value("style", "scale", clampf(touch_scale, 0.70, 1.35))
-	cfg.set_value("style", "move_mode", "joystick" if touch_move_mode == "joystick" else "dpad")
-	var defs := get_default_touch_positions()
-	for k: String in defs.keys():
-		cfg.set_value("positions", k, get_touch_position(k))
+	cfg.set_value("presets", "active", touch_active_preset)
+	for i in range(TOUCH_PRESET_COUNT):
+		var p := _sanitize_touch_preset(i, touch_presets[i])
+		var sec := "preset_%d" % i
+		cfg.set_value(sec, "opacity", p["opacity"])
+		cfg.set_value(sec, "scale", p["scale"])
+		cfg.set_value(sec, "move_mode", p["move_mode"])
+		var ppos: Dictionary = p.get("positions", {})
+		for k: String in ppos.keys():
+			cfg.set_value(sec, "pos_" + k, ppos[k])
 	cfg.save(TOUCH_LAYOUT_PATH)
 	touch_layout_changed.emit()
 
 
 func reset_touch_layout() -> void:
-	touch_opacity = 0.38
-	touch_scale = 1.0
-	touch_move_mode = "dpad"
-	touch_positions = get_default_touch_positions()
+	_ensure_touch_presets()
+	touch_presets[touch_active_preset] = get_default_touch_preset(touch_active_preset)
+	_apply_active_preset_to_vars()
 	save_touch_layout()
 
 

@@ -9,6 +9,8 @@ var _f1: Fighter
 var _f2: Fighter
 var _can_pause_cb: Callable
 var _btn_touch_cfg: Button
+var _touch_preset_row: HBoxContainer
+var _touch_preset_btns: Array[Button] = []
 
 @onready var _backdrop: ColorRect = $Backdrop
 @onready var _main_panel: PanelContainer = $Backdrop/MainPanel
@@ -46,6 +48,32 @@ func _ready() -> void:
 
 	var opts_vbox := _options_panel.get_node_or_null("VBox") as VBoxContainer
 	if opts_vbox != null:
+		_touch_preset_row = HBoxContainer.new()
+		_touch_preset_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_touch_preset_row.add_theme_constant_override("separation", 8)
+		var pr_lbl := Label.new()
+		pr_lbl.text = "Preset táctil:"
+		pr_lbl.add_theme_font_size_override("font_size", 14)
+		pr_lbl.add_theme_color_override("font_color", Color("ffd166"))
+		_touch_preset_row.add_child(pr_lbl)
+		_touch_preset_btns.clear()
+		for i in range(GameState.TOUCH_PRESET_NAMES.size()):
+			var pb := Button.new()
+			pb.text = GameState.TOUCH_PRESET_NAMES[i]
+			pb.custom_minimum_size = Vector2(114, 34)
+			pb.add_theme_font_size_override("font_size", 13)
+			var pidx := i
+			pb.pressed.connect(func() -> void:
+				Sfx.play("ui_click")
+				GameState.select_touch_preset(pidx, true)
+				_refresh_touch_preset_btns())
+			_touch_preset_row.add_child(pb)
+			_touch_preset_btns.append(pb)
+		opts_vbox.add_child(_touch_preset_row)
+		opts_vbox.move_child(_touch_preset_row, _btn_opts_volver.get_index())
+		_touch_preset_row.visible = GameState.is_mobile()
+		_refresh_touch_preset_btns()
+
 		_btn_touch_cfg = Button.new()
 		_btn_touch_cfg.text = "AJUSTAR CONTROLES TÁCTILES (POSICIÓN / OPACIDAD)"
 		_btn_touch_cfg.custom_minimum_size = Vector2(460, 42)
@@ -85,6 +113,8 @@ func _ready() -> void:
 
 	if not GameState.input_schemes_changed.is_connected(_rebuild_movelists):
 		GameState.input_schemes_changed.connect(_rebuild_movelists)
+	if not GameState.touch_layout_changed.is_connected(_refresh_touch_preset_btns):
+		GameState.touch_layout_changed.connect(_refresh_touch_preset_btns)
 
 
 func setup(f1: Fighter, f2: Fighter, can_pause_cb: Callable) -> void:
@@ -156,9 +186,29 @@ func _show_panel(target: Control) -> void:
 	elif target == _combos_panel:
 		_btn_combos_volver.grab_focus()
 	elif target == _options_panel:
+		if _touch_preset_row != null:
+			_touch_preset_row.visible = GameState.is_mobile()
+			_refresh_touch_preset_btns()
 		if _btn_touch_cfg != null:
 			_btn_touch_cfg.visible = GameState.is_mobile()
 		_music_slider.grab_focus()
+
+
+func _refresh_touch_preset_btns() -> void:
+	for i in range(_touch_preset_btns.size()):
+		var b := _touch_preset_btns[i]
+		if not is_instance_valid(b):
+			continue
+		var active := (i == GameState.touch_active_preset)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("0e7490") if active else Color("1e293b")
+		sb.border_color = Color("ffd166") if active else Color("475569")
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(8)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", sb)
+		b.add_theme_color_override("font_color", Color("ffd166") if active else Color("cbd5e1"))
 
 
 func _open_touch_editor() -> void:

@@ -1641,5 +1641,63 @@ func _run() -> void:
 	var bgm_ogg_ok: bool = (sfx_node != null and sfx_node._streams.get("bgm_menu") is AudioStreamOggVorbis and sfx_node._streams.get("bgm_fight") is AudioStreamOggVorbis and sfx_node._streams["bgm_menu"].loop and sfx_node._streams["bgm_fight"].loop)
 	_check(bgm_ogg_ok, "Música de fondo carga pistas Ogg Vorbis en bucle (bgm_menu.ogg y bgm_fight.ogg)")
 
+	# --- Presets táctiles (3 acomodaciones + botón ¡LANZAR! movible y sin solapamientos) ---
+	var had_touch_cfg: bool = FileAccess.file_exists(gs.TOUCH_LAYOUT_PATH)
+	var prev_active_preset: int = gs.touch_active_preset
+	var prev_presets_bak: Array[Dictionary] = []
+	for pi in range(gs.TOUCH_PRESET_COUNT):
+		prev_presets_bak.append(gs.get_touch_preset(pi))
+	var presets_clean_ok: bool = true
+	for pi in range(gs.TOUCH_PRESET_COUNT):
+		var pd: Dictionary = gs.get_default_touch_preset(pi)
+		var ppos: Dictionary = pd.get("positions", {})
+		var psc: float = float(pd.get("scale", 1.0))
+		if not ppos.has("interact"):
+			presets_clean_ok = false
+			break
+		var pkeys: Array = ppos.keys()
+		for a_i in range(pkeys.size()):
+			var ka: String = str(pkeys[a_i])
+			var ra: float = (94.0 if ka == "dpad" else 44.0) * psc
+			for b_i in range(a_i + 1, pkeys.size()):
+				var kb: String = str(pkeys[b_i])
+				var rb: float = (94.0 if kb == "dpad" else 44.0) * psc
+				if (ppos[ka] as Vector2).distance_to(ppos[kb] as Vector2) < (ra + rb) * 0.92:
+					presets_clean_ok = false
+	gs.test_mobile_override = true
+	gs.select_touch_preset(2, false)
+	var p2_mode_ok: bool = (gs.touch_active_preset == 2 and gs.touch_move_mode == "joystick")
+	var custom_lanzar := Vector2(812.0, 444.0)
+	var p2_edit: Dictionary = gs.get_touch_preset(2)
+	(p2_edit["positions"] as Dictionary)["interact"] = custom_lanzar
+	gs.set_touch_preset(2, p2_edit)
+	gs.save_touch_layout()
+	gs.select_touch_preset(0, true)
+	gs.load_touch_layout()
+	var preset_persist_ok: bool = (gs.touch_active_preset == 0 and gs.touch_move_mode == "dpad" and (gs.get_touch_preset(2)["positions"] as Dictionary).get("interact", Vector2.ZERO) == custom_lanzar)
+	gs.select_touch_preset(2, false)
+	var tc_presets_node: TouchControls = load("res://scenes/touch_controls.tscn").instantiate()
+	root.add_child(tc_presets_node)
+	await _frames(2)
+	var tc_lanzar_ok: bool = (tc_presets_node._interact_anchor != null and tc_presets_node._interact_anchor.position == custom_lanzar)
+	tc_presets_node.queue_free()
+	var ed_presets_node: Node = load("res://scenes/touch_layout_editor.tscn").instantiate()
+	root.add_child(ed_presets_node)
+	await _frames(2)
+	var ed_ok: bool = (ed_presets_node._nodes.has("interact") and ed_presets_node._preset_btns.size() == 3)
+	ed_presets_node.queue_free()
+	await _frames(2)
+	_check(presets_clean_ok and p2_mode_ok and preset_persist_ok and tc_lanzar_ok and ed_ok, "Presets táctiles (3 slots) y botón movible ¡LANZAR! guardan y aplican sin solapamientos")
+	gs.test_mobile_override = false
+	if had_touch_cfg:
+		for pi in range(gs.TOUCH_PRESET_COUNT):
+			gs.set_touch_preset(pi, prev_presets_bak[pi])
+		gs.select_touch_preset(prev_active_preset, true)
+	else:
+		var udir := DirAccess.open("user://")
+		if udir != null and udir.file_exists("touch_layout.cfg"):
+			udir.remove("touch_layout.cfg")
+		gs.load_touch_layout()
+
 	print("RESULT: ", "OK" if _fail == 0 else "%d FALLOS" % _fail)
 	quit(_fail)
