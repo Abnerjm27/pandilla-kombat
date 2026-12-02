@@ -1,6 +1,6 @@
 class_name DrunkHeartbreakAura
 extends Node2D
-## Aura personalizada de Cetina ("El Virgen Borracho"):
+## Aura personalizada de El Virgen (c6):
 ## Bruma borracha neón magenta/violeta (con draw_polyline), siluetas brillantes de botellas de cerveza,
 ## iconos flotantes de corazón roto ('💔') y efervescencia de burbujas.
 

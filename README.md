@@ -52,7 +52,7 @@
 | `c3` | **David** | *Fury of the Dealer* |
 | `c4` | **Miguel** | *La Última Palabra* |
 | `c5` | **Negro** | *¡YA ME ESTRESÉ!* |
-| `c6` | **Virgen Borracho** | *¡¿Por Qué No Me Quieren?!* |
+| `c6` | **El Virgen** | *¡¿Por Qué No Me Quieren?!* |
 | `c7` | **Cristian** | *SUSTENTACIÓN FINAL* |
 | `c8` | **Carito** | *Santuario Neko-Barista* |
 | `c9` | **Ronald** | *Fiebre Disco 80s* |

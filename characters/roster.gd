@@ -124,7 +124,7 @@ static func _c1() -> CharacterData:
 		"c3": "David, baja la moto que aquí se gana a punta de lógica.",
 		"c4": "Miguel, mucho verbo... veamos si te corre el código.",
 		"c5": "Negro, respira que apenas vamos en el primer round.",
-		"c6": "Virgen Borracho, deja el celular antes de que te cierre el programa.",
+		"c6": "El Virgen, deja el celular antes de que te cierre el programa.",
 		"c7": "Profe, ¡el código ya corre sin un solo error!",
 		"c8": "Amor... ¿en serio me vas a tirar un michi?",
 		"c9": "Ronald, mucho moonwalk... pero hoy te falta código.",
@@ -200,7 +200,7 @@ static func _c2() -> CharacterData:
 		"c3": "David, deja las fichas quietas que la mesa es mía.",
 		"c4": "Miguel, buena labia... pero yo tengo póker.",
 		"c5": "Negro, no te pongas morado que apenas estoy barajando.",
-		"c6": "Virgen Borracho, aquí no fiamos tragos... solo derrotas.",
+		"c6": "El Virgen, aquí no fiamos tragos... solo derrotas.",
 		"c7": "Profe, hoy apuesto el semestre en una sola mano.",
 		"c8": "Carito, ¿un café cargado mientras reparto?",
 		"c9": "Ronald, ni bailando te escapas del Bankai.",
@@ -265,7 +265,7 @@ static func _c3() -> CharacterData:
 		"c2": "Juls, te apuesto las llaves a que no aguantas un pique.",
 		"c4": "Miguel, a mí no me convences ni con tu novia.",
 		"c5": "Negro, ¡escucha cómo ruge este motor!",
-		"c6": "Virgen Borracho, súbete atrás pero sin botar el trago.",
+		"c6": "El Virgen, súbete atrás pero sin botar el trago.",
 		"c7": "Profe, ¡me vine en moto para no llegar tarde al parcial!",
 		"c8": "Carito, ¡un espresso doble para el pique!",
 		"c9": "Ronald, ¡baila al ritmo del escape!",
@@ -331,7 +331,7 @@ static func _c4() -> CharacterData:
 		"c2": "Juls, tus cartas no valen contra un buen argumento.",
 		"c3": "Amor, mira al de la moto.",
 		"c5": "Respira hondo, que esto va a ser rápido.",
-		"c6": "Virgen Borracho, deja la tusa y concéntrate en el combate.",
+		"c6": "El Virgen, deja la tusa y concéntrate en el combate.",
 		"c7": "Profe, ¡le sustento el proyecto de palabra!",
 		"c8": "Carito, ¡Amor dice que le des suave con el café!",
 		"c9": "Ronald, buen baile, pero aquí gana el argumento.",
@@ -388,7 +388,7 @@ static func _c5() -> CharacterData:
 		"c2": "¡Deja de sacar ese 16 que ya me estresé!",
 		"c3": "¡Deja el ruido de esa moto que me estreso!",
 		"c4": "¡Miguel, deja tanta habladera y juega!",
-		"c6": "¡Virgen Borracho, suelta esa botella que esto es cancha!",
+		"c6": "¡El Virgen, suelta esa botella que esto es cancha!",
 		"c7": "¡Profe, otro parcial sorpresa y me pongo morado!",
 		"c8": "¡Carito, no me sueltes los gatos que me estreso!",
 		"c9": "¡Ronald, apaga esa música disco que me estreso!",
@@ -431,7 +431,7 @@ static func _c5() -> CharacterData:
 
 
 
-## Virgen Borracho (c6): estilo Drunken Master, recarga viendo el celular, botellazos y tanque en dominio.
+## El Virgen (c6): estilo Drunken Master, recarga viendo el celular, botellazos y tanque en dominio.
 ##   Proyectil ligero (sa):      H / P                  -> "¡Botellazo!" (botella giratoria verde)
 ##   Ronda de Tragos (sb):       → + H/P (o ↓ → + H/P)  -> "¡Ronda de Tragos!" (3 botellas en abanico)
 ##   Celular y Tusa (sc):        ← + H/P (o ↓ ← + H/P)  -> "¡Qué lindas... pero por qué no me aman!" (+medidor, +HP, +35% DMG)
@@ -439,7 +439,7 @@ static func _c5() -> CharacterData:
 ##   Teletransporte (tp):        ↓ ↓ + H/P              -> "¡Laguna Mental!" (mareado detrás del rival)
 ##   Dominio:                    +65% DMG y -35% daño recibido, pero más lento (0.78×) y puntería borracha.
 static func _c6() -> CharacterData:
-	var d := _make("c6", "Virgen Borracho", Color("7c3aed"), Color("f59e0b"), 1015.0, 335.0, 0.95, 0.99, 1.04,
+	var d := _make("c6", "El Virgen", Color("7c3aed"), Color("f59e0b"), 1015.0, 335.0, 0.95, 0.99, 1.04,
 		"¡Me Tiemblan Las Piernas!", {
 			"name": "¡¿Por Qué No Me Quieren?!", "tagline": "Se tomó el trago... ¡más duro y aguantador, pero más lento y chueco!",
 			"duration": 12.0, "dmg_mult": 1.60, "speed_mult": 0.78,
@@ -523,7 +523,7 @@ static func _c7() -> CharacterData:
 		"c3": "David, baja la moto y entrega el taller.",
 		"c4": "Miguel, hablas muy bonito... pero ¿dónde está el proyecto?",
 		"c5": "Negro, no te estreses que apenas es el primer quiz.",
-		"c6": "Virgen Borracho, deja el celular que ya voy a cerrar la plataforma.",
+		"c6": "El Virgen, deja el celular que ya voy a cerrar la plataforma.",
 		"c8": "Carito, veamos si ese latte art pasa mis pruebas.",
 		"c9": "Ronald, ¿esto es sustentación o discoteca de los 80?",
 		"c10": "Fabian, ¡veamos esa página web y ese Mugetsu en vivo!",
@@ -589,7 +589,7 @@ static func _c8() -> CharacterData:
 		"c3": "David, ¡baja esa moto que asustas a los gatos!",
 		"c4": "Miguel, ¡ni con discursos te salvas de un arañazo!",
 		"c5": "Negro, tómate un latte y deja de estresarte.",
-		"c6": "Virgen Borracho, deja esa cerveza y tómate un buen latte.",
+		"c6": "El Virgen, deja esa cerveza y tómate un buen latte.",
 		"c7": "Profe, ¡este proyecto sí tiene arte latte 5.0!",
 		"c9": "Ronald, ¡música disco con un buen latte suena brutal!",
 		"c10": "Profe Fabian, ¿un café tranquilo mientras revisamos variables?",
@@ -658,7 +658,7 @@ static func _c9() -> CharacterData:
 		"c3": "David, baja de esa moto y baila.",
 		"c4": "Miguel, menos discurso y más groove.",
 		"c5": "Negro, relájate que con este beat se te quita el estrés.",
-		"c6": "Virgen Borracho, guarda esa botella que vamos a bailar.",
+		"c6": "El Virgen, guarda esa botella que vamos a bailar.",
 		"c7": "Profe, ¡este proyecto merece 5.0 en ritmo!",
 		"c8": "Carito, ¡prepara un espresso que hoy bailamos toda la noche!",
 		"c10": "Profe Fabian, ¿su Mugetsu aguanta el ritmo de los 80?",
@@ -721,7 +721,7 @@ static func _c10() -> CharacterData:
 		"c3": "David, antes de acelerar la moto revisa bien tu código.",
 		"c4": "Miguel, buena idea... pero falta armar bien el programa.",
 		"c5": "Negro, respira tranquilo; con código ordenado no hay estrés.",
-		"c6": "Virgen Borracho, dejar variables sueltas es como esa botella: siempre da error.",
+		"c6": "El Virgen, dejar variables sueltas es como esa botella: siempre da error.",
 		"c7": "Colega Cristian, hoy toca duelo de programación y cálculo.",
 		"c8": "Carito, un buen café y una página bien hecha no fallan nunca.",
 		"c9": "Ronald, buen ritmo... pero aquí manda la lógica.",
@@ -782,7 +782,7 @@ static func _c11() -> CharacterData:
 		"c3": "David, ¡el Corvette naranja le saca ventaja a cualquier moto!",
 		"c4": "Miguel, menos labia y más repeticiones al fallo.",
 		"c5": "Negro, ven al gym conmigo y se te quita todo ese estrés.",
-		"c6": "Virgen Borracho, deja la cerveza que hoy toca pierna pesada.",
+		"c6": "El Virgen, deja la cerveza que hoy toca pierna pesada.",
 		"c7": "Profe Cristian, ¡a prueba física también se gana el semestre!",
 		"c8": "Carito, ese espresso cargado es el mejor pre-entreno.",
 		"c9": "Ronald, pon ese beat bien duro que voy por PR máximo.",
@@ -843,7 +843,7 @@ static func _c12() -> CharacterData:
 		"c3": "David, aceleras demasiado para algo tan fácil de calcular.",
 		"c4": "Miguel, tanta charla cansa; deja que hable una sola pluma.",
 		"c5": "Negro, te tomas todo muy en serio, deberías tomar una siesta.",
-		"c6": "Virgen Borracho, al menos compartimos la calma... aunque yo sin resaca.",
+		"c6": "El Virgen, al menos compartimos la calma... aunque yo sin resaca.",
 		"c7": "Profe Cristian, ya calculé toda su clase antes de bostezar.",
 		"c8": "Carito, pásame un latte bien dulce para aguantar la ronda.",
 		"c9": "Ronald, lindo baile, pero la paz celestial es mucho más cómoda.",
@@ -905,7 +905,7 @@ static func _c13() -> CharacterData:
 		"c3": "David, ¡buena energía! A ver si tu moto aguanta esta subida sin quejarse.",
 		"c4": "Miguel, eres buen parche cuando no metes cuento... ¡menos charla y más acción!",
 		"c5": "Negro, tú y yo sí nos entendemos: en la cancha y en la montaña todo se dice claro.",
-		"c6": "Virgen Borracho, deja la pereza y tómate agua pues — ¡esta ruta no espera a nadie!",
+		"c6": "El Virgen, deja la pereza y tómate agua pues — ¡esta ruta no espera a nadie!",
 		"c7": "Profe Cristian, ¡sin excusas ni trabajos largos hoy! En el ring todos somos iguales.",
 		"c8": "Carito, qué buena onda siempre... pero hoy ese café toca ganárselo caminando.",
 		"c9": "Ronald, me caes re bien, pero si vienes con actitud rara te bajo de una.",
