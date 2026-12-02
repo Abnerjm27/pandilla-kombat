@@ -32,7 +32,7 @@ static func build() -> StoryBookData:
 		{
 			"chapter_tag": "CAPÍTULOS V – VII",
 			"heading": "Cantina, casino y medianoche",
-			"body": "Como Cetina no aparecía y todo el parche andaba preocupado, Abner fue a buscarlo a la cantina. Lo halló borracho mirando fotos de mujeres en el celular, preguntándose por qué nadie lo quería. Le lanzó un reto claro: si Abner ganaba, Cetina se iba directo a la casa y se tomaba un buen vaso de agua.\n\nYa con Cetina rumbo a descansar, pasó al casino a avisarle a Juls, que apostaba confiado en que su 16 le haría ganar y lo retó a 21. Después salió volando a la discoteca por Ronald, que seguía bailando sin mirar el reloj aunque mañana entraba a trabajar; entre pases de baile logró convencerlo.",
+			"body": "Como el Virgen Borracho no aparecía y todo el parche andaba preocupado, Abner fue a buscarlo a la cantina. Lo halló borracho mirando fotos de mujeres en el celular, preguntándose por qué nadie lo quería. Le lanzó un reto claro: si Abner ganaba, el Virgen Borracho se iba directo a la casa y se tomaba un buen vaso de agua.\n\nYa con el Virgen Borracho rumbo a descansar, pasó al casino a avisarle a Juls, que apostaba confiado en que su 16 le haría ganar y lo retó a 21. Después salió volando a la discoteca por Ronald, que seguía bailando sin mirar el reloj aunque mañana entraba a trabajar; entre pases de baile logró convencerlo.",
 			"stage_dir": "res://assets/stages/story_abner_cap6",
 			"rival_id": "c2",
 			"caption": "El casino donde Juls no suelta su 16.",

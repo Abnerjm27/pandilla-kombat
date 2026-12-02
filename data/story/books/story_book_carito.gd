@@ -24,7 +24,7 @@ static func build() -> StoryBookData:
 		{
 			"chapter_tag": "CAPÍTULOS III – IV",
 			"heading": "Latte contra el estrés y la tusa",
-			"body": "En la cancha encontró al Negro botando chispas y en la cantina a Cetina mirando el celular con el corazón roto. Ninguno la conocía en persona, pero ambos sabían exactamente quién era la barista de la que tanto hablaba Abner.\n\nA fuerza de carácter, agilidad felina y promesas de un buen latte, Carito logró sacarles el dato clave: Abner iba rumbo al campus.",
+			"body": "En la cancha encontró al Negro botando chispas y en la cantina al Virgen Borracho mirando el celular con el corazón roto. Ninguno la conocía en persona, pero ambos sabían exactamente quién era la barista de la que tanto hablaba Abner.\n\nA fuerza de carácter, agilidad felina y promesas de un buen latte, Carito logró sacarles el dato clave: Abner iba rumbo al campus.",
 			"stage_dir": "res://assets/stages/cetina_cantina",
 			"rival_id": "c6",
 			"caption": "Cantina · Un tinto o un buen latte para bajar la tusa.",

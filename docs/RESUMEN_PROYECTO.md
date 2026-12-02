@@ -6,7 +6,7 @@
 
 ## Arquitectura principal
 - **Estado global (`autoloads/game_state.gd`):** Personajes seleccionados (`p1_id`, `p2_id`, `p1_partner_id`, `p2_partner_id`), `tag_mode`, `vs_cpu`, `cpu_level`, progreso del Modo Historia (`user://story_save.cfg`), configuración táctil móvil (`user://touch_layout.cfg`), catálogo de mapas Versus (`VERSUS_STAGES`) y soporte del botón Atrás en Android (`NOTIFICATION_WM_GO_BACK_REQUEST`).
-- **Roster (`characters/roster.gd`):** 12 luchadores jugables (`c1` Abner, `c2` Juls, `c3` David, `c4` Miguel, `c5` Negro, `c6` Cetina, `c7` Cristian, `c8` Carito, `c9` Ronald, `c10` Fabian, `c11` Santiago, `c12` Borrego).
+- **Roster (`characters/roster.gd`):** 12 luchadores jugables (`c1` Abner, `c2` Juls, `c3` David, `c4` Miguel, `c5` Negro, `c6` Virgen Borracho, `c7` Cristian, `c8` Carito, `c9` Ronald, `c10` Fabian, `c11` Santiago, `c12` Borrego).
 - **Combate (`core/match/match_controller.gd`, `core/fighter/fighter.gd`):**
   - 1v1 y 2v2 Tag, Expansión de Dominio, Parry, Clash de proyectiles, Combo Breaker y Fatalities.
   - Intros híbridas (`core/match/match_intro.gd`): video `.ogv` + subtítulos en VS (sin subtítulos en Modo Historia).
