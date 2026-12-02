@@ -42,6 +42,12 @@ func _ready() -> void:
 	_wire_btn(_btn_menu, func() -> void:
 		get_tree().paused = false
 		if GameState.tournament_mode:
+			if TournamentLan.is_host() and GameState.tournament_active_round >= 0:
+				TournamentLan.host_release_match(GameState.tournament_active_round, GameState.tournament_active_match)
+			elif TournamentLan.is_client() and GameState.tournament_active_round >= 0:
+				TournamentLan.request_release_match(GameState.tournament_active_round, GameState.tournament_active_match)
+			GameState.tournament_active_round = -1
+			GameState.tournament_active_match = -1
 			SceneTransition.change_scene("res://scenes/tournament_bracket.tscn")
 			return
 		GameState.story_mode = false

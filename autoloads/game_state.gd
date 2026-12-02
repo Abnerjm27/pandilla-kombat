@@ -45,6 +45,8 @@ var tournament_p1_label: String = ""
 var tournament_p2_label: String = ""
 var tournament_round_title: String = ""
 var tournament_wins_needed: int = 2
+var tournament_active_round: int = -1
+var tournament_active_match: int = -1
 var tournament_hall_of_fame: Array[Dictionary] = []
 
 signal input_schemes_changed()
@@ -743,22 +745,34 @@ func start_tournament(human_entries: Array, bracket_size: int, difficulty: int,
 	tournament_p1_label = ""
 	tournament_p2_label = ""
 	tournament_round_title = ""
+	tournament_active_round = -1
+	tournament_active_match = -1
 	save_active_tournament()
 
 
-func prepare_next_tournament_match() -> Dictionary:
-	var nxt := TournamentData.get_next_pending_match(tournament_state)
-	if nxt.is_empty():
+func prepare_tournament_match(round_idx: int, match_idx: int) -> Dictionary:
+	var rounds: Array = tournament_state.get("rounds", [])
+	if round_idx < 0 or round_idx >= rounds.size():
 		return {}
-	var md: Dictionary = nxt["match"]
+	var r_matches: Array = rounds[round_idx]
+	if match_idx < 0 or match_idx >= r_matches.size():
+		return {}
+	var md: Dictionary = r_matches[match_idx]
+	if bool(md.get("played", false)):
+		return {}
+	var p1_v: Variant = md.get("p1")
+	var p2_v: Variant = md.get("p2")
+	if not (p1_v is Dictionary and p2_v is Dictionary):
+		return {}
+	var p1: Dictionary = p1_v
+	var p2: Dictionary = p2_v
+	if bool(p1.get("is_bye", false)) or bool(p2.get("is_bye", false)):
+		return {}
+	var nxt := {"round_idx": round_idx, "match_idx": match_idx, "match": md}
 	if TournamentData.is_ai_vs_ai(md):
 		return nxt
-	var p1: Dictionary = md["p1"]
-	var p2: Dictionary = md["p2"]
-	var r_idx := int(nxt["round_idx"])
-	var m_idx := int(nxt["match_idx"])
 	var bsize := int(tournament_state.get("bracket_size", 4))
-	var r_title := TournamentData.round_name(bsize, r_idx)
+	var r_title := TournamentData.round_name(bsize, round_idx)
 	var total_r := TournamentData.round_count(bsize)
 
 	story_mode = false
@@ -766,6 +780,8 @@ func prepare_next_tournament_match() -> Dictionary:
 	tag_mode = false
 	coop_mode = false
 	tournament_mode = true
+	tournament_active_round = round_idx
+	tournament_active_match = match_idx
 	p1_id = str(p1.get("char_id", "c1"))
 	p2_id = str(p2.get("char_id", "c2"))
 	vs_cpu = bool(p2.get("is_cpu", false))
@@ -774,21 +790,31 @@ func prepare_next_tournament_match() -> Dictionary:
 	tournament_wins_needed = clampi(int(tournament_state.get("wins_needed", 2)), 1, 2)
 	tournament_p1_label = str(p1.get("name", "Jugador 1"))
 	tournament_p2_label = str(p2.get("name", "Jugador 2"))
-	tournament_round_title = r_title if r_idx == total_r - 1 else ("%s · COMBATE %d" % [r_title, m_idx + 1])
+	tournament_round_title = r_title if round_idx == total_r - 1 else ("%s · COMBATE %d" % [r_title, match_idx + 1])
 	return nxt
 
 
-func record_tournament_match_winner(winner_side: int) -> void:
-	if tournament_state.is_empty():
-		return
+func prepare_next_tournament_match() -> Dictionary:
 	var nxt := TournamentData.get_next_pending_match(tournament_state)
 	if nxt.is_empty():
+		return {}
+	return prepare_tournament_match(int(nxt["round_idx"]), int(nxt["match_idx"]))
+
+
+func record_tournament_match_result_at(round_idx: int, match_idx: int, winner_side: int) -> void:
+	if tournament_state.is_empty():
 		return
-	var r_idx := int(nxt["round_idx"])
-	var m_idx := int(nxt["match_idx"])
-	var md: Dictionary = nxt["match"]
+	var rounds: Array = tournament_state.get("rounds", [])
+	if round_idx < 0 or round_idx >= rounds.size():
+		return
+	var r_matches: Array = rounds[round_idx]
+	if match_idx < 0 or match_idx >= r_matches.size():
+		return
+	var md: Dictionary = r_matches[match_idx]
+	if bool(md.get("played", false)):
+		return
 	var simulated := TournamentData.is_ai_vs_ai(md)
-	TournamentData.record_match_result(tournament_state, r_idx, m_idx, winner_side, simulated)
+	TournamentData.record_match_result(tournament_state, round_idx, match_idx, winner_side, simulated)
 	if bool(tournament_state.get("completed", false)):
 		var champ: Variant = tournament_state.get("champion")
 		if champ is Dictionary:
@@ -809,7 +835,40 @@ func record_tournament_match_winner(winner_side: int) -> void:
 			if tournament_hall_of_fame.size() > 20:
 				tournament_hall_of_fame.resize(20)
 			save_tournament_hall_of_fame()
-	save_active_tournament()
+	var lan := _get_tournament_lan()
+	if lan == null or not bool(lan.call("is_client")):
+		save_active_tournament()
+
+
+func _get_tournament_lan() -> Node:
+	return get_node_or_null("/root/TournamentLan") if is_inside_tree() else null
+
+
+func record_tournament_match_winner(winner_side: int) -> void:
+	if tournament_state.is_empty():
+		return
+	var lan := _get_tournament_lan()
+	var r_idx := tournament_active_round
+	var m_idx := tournament_active_match
+	if lan != null and bool(lan.call("is_client")) and r_idx >= 0 and m_idx >= 0:
+		lan.call("report_match_result", r_idx, m_idx, winner_side)
+		tournament_active_round = -1
+		tournament_active_match = -1
+		return
+	if lan != null and bool(lan.call("is_host")) and r_idx >= 0 and m_idx >= 0:
+		lan.call("host_record_result", r_idx, m_idx, winner_side)
+		tournament_active_round = -1
+		tournament_active_match = -1
+		return
+	if r_idx < 0 or m_idx < 0:
+		var nxt := TournamentData.get_next_pending_match(tournament_state)
+		if nxt.is_empty():
+			return
+		r_idx = int(nxt["round_idx"])
+		m_idx = int(nxt["match_idx"])
+	record_tournament_match_result_at(r_idx, m_idx, winner_side)
+	tournament_active_round = -1
+	tournament_active_match = -1
 
 
 func has_active_tournament() -> bool:
@@ -844,6 +903,14 @@ func load_active_tournament() -> void:
 		return
 	var st: Variant = cfg.get_value("active", "state", {})
 	if st is Dictionary and not st.is_empty() and not bool(st.get("completed", false)):
+		var rounds: Array = st.get("rounds", [])
+		for r_arr: Variant in rounds:
+			if r_arr is Array:
+				for md: Variant in r_arr:
+					if md is Dictionary and str(md.get("status", "pending")) == "in_progress" and not bool(md.get("played", false)):
+						md["status"] = "pending"
+						md["station"] = ""
+						md["started_at_ms"] = 0
 		tournament_state = st
 		tournament_wins_needed = clampi(int(st.get("wins_needed", 2)), 1, 2)
 
@@ -864,6 +931,8 @@ func reset_tournament() -> void:
 	tournament_p2_label = ""
 	tournament_round_title = ""
 	tournament_wins_needed = 2
+	tournament_active_round = -1
+	tournament_active_match = -1
 	clear_active_tournament_save()
 
 

@@ -21,6 +21,8 @@ const HEX_STEP_Y := 72.0
 
 @onready var _glow_canvas: Control = $GlowCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
+@onready var _title_lbl: Label = $TopBar/TitleLabel
+@onready var _hint_lbl: Label = $TopBar/HintLabel
 @onready var _btn_hall: TextureButton = $TopBar/BtnHall
 
 @onready var _btn_hum_minus: Button = $LeftPanel/ConfigVBox/HumRow/BtnHumMinus
@@ -139,7 +141,10 @@ func _ready() -> void:
 	_build_stat_bars()
 	_build_roster_cards()
 	_wire_controls()
+	if not TournamentLan.stations_changed.is_connected(_on_lan_stations_changed):
+		TournamentLan.stations_changed.connect(_on_lan_stations_changed)
 	_refresh_all()
+	_refresh_lan_header()
 	_focus_active_hex()
 
 
@@ -185,6 +190,8 @@ func _ensure_entries_size() -> void:
 
 func _wire_controls() -> void:
 	_wire_tex_btn(_btn_volver, func() -> void:
+		if TournamentLan.is_lan_active():
+			TournamentLan.stop_all()
 		SceneTransition.change_scene("res://scenes/main_menu.tscn"))
 
 	_wire_tex_btn(_btn_random_char, _pick_random_for_active)
@@ -918,6 +925,21 @@ func _wire_gamepad_focus() -> void:
 	_btn_hall.focus_neighbor_bottom = _btn_hall.get_path_to(right_col[0])
 
 
+func _on_lan_stations_changed(_stations: Array) -> void:
+	if is_inside_tree():
+		_refresh_lan_header()
+
+
+func _refresh_lan_header() -> void:
+	if TournamentLan.is_host():
+		var sts := TournamentLan.get_all_station_names()
+		_title_lbl.text = "TORNEO LAN · HOST %s" % TournamentLan.host_ip
+		_hint_lbl.text = "%d CABINA(S): %s" % [sts.size(), ", ".join(sts)]
+	else:
+		_title_lbl.text = "MODO TORNEO · INSCRIPCIÓN"
+		_hint_lbl.text = "D-Pad/Stick: Navegar · A: Elegir · LB/RB: Jugador · Y: Aleatorio · Start: Iniciar"
+
+
 func _start_tournament() -> void:
 	Sfx.play("ui_click")
 	_save_current_name()
@@ -942,6 +964,8 @@ func _start_tournament() -> void:
 		_shuffle_check.button_pressed,
 		_no_ai
 	)
+	if TournamentLan.is_host():
+		TournamentLan.broadcast_state()
 	SceneTransition.change_scene("res://scenes/tournament_bracket.tscn")
 
 

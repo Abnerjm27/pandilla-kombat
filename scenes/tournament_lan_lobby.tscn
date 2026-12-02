@@ -1,0 +1,442 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tournament_lan_lobby.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/tournament_bg.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_volver.png" id="3_volver"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_crear_torneo.png" id="4_crear"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_unirse.png" id="5_unirse"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
+bg_color = Color(0.08, 0.05, 0.18, 0.92)
+border_width_bottom = 4
+border_color = Color(1, 0.85, 0.4, 0.9)
+shadow_color = Color(0, 0, 0, 0.65)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gold_panel"]
+bg_color = Color(0.09, 0.07, 0.20, 0.86)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 8
+border_color = Color(1, 0.88, 0.48, 0.95)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0, 0, 0, 0.75)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cyan_panel"]
+bg_color = Color(0.08, 0.06, 0.18, 0.86)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 8
+border_color = Color(0.35, 0.86, 1, 0.88)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0, 0, 0, 0.75)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_info_box"]
+bg_color = Color(0.05, 0.05, 0.15, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(0, 0.898, 1, 0.68)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05, 0.04, 0.13, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(1, 0.85, 0.4, 0.9)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[node name="TournamentLanLobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BgDim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.10, 0.22)
+
+[node name="GlowCanvas" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 64.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
+
+[node name="BtnVolver" type="TextureButton" parent="TopBar"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 152.0
+offset_bottom = 56.0
+pivot_offset = Vector2(68, 24)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("3_volver")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 172.0
+offset_top = 8.0
+offset_right = 760.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.1, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 24
+text = "TORNEO EN RED LOCAL (LAN) · MULTIPANTALLA"
+vertical_alignment = 1
+
+[node name="HintLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 770.0
+offset_top = 12.0
+offset_right = 1260.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(0.7, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "D-Pad/Stick: Navegar · A: Seleccionar · B / Esc: Volver"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="HostPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 44.0
+offset_top = 88.0
+offset_right = 618.0
+offset_bottom = 688.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_gold_panel")
+
+[node name="HostTitle" type="Label" parent="HostPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 550.0
+offset_bottom = 58.0
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "CREAR SALA LAN (HOST)"
+horizontal_alignment = 1
+
+[node name="HostSubtitle" type="Label" parent="HostPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 64.0
+offset_right = 546.0
+offset_bottom = 126.0
+theme_override_colors/font_color = Color(0.88, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Esta PC inscribe a todos los jugadores, controla el árbol oficial y puede jugar duelos en paralelo con 2 o 3 pantallas."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="IpBox" type="PanelContainer" parent="HostPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 142.0
+offset_right = 538.0
+offset_bottom = 206.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_info_box")
+
+[node name="HostIpLbl" type="Label" parent="HostPanel/IpBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "TU IP LOCAL: 192.168.1.10 · PUERTO TCP 47778"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RoomNameLbl" type="Label" parent="HostPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 216.0
+offset_right = 538.0
+offset_bottom = 240.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "NOMBRE DE LA SALA DEL TORNEO"
+
+[node name="RoomNameInput" type="LineEdit" parent="HostPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 242.0
+offset_right = 538.0
+offset_bottom = 284.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+text = "Copa del Parche"
+placeholder_text = "Ej: Copa del Parche"
+max_length = 28
+
+[node name="StationLbl" type="Label" parent="HostPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 294.0
+offset_right = 538.0
+offset_bottom = 318.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "NOMBRE DE ESTA CABINA"
+
+[node name="HostStationInput" type="LineEdit" parent="HostPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 320.0
+offset_right = 538.0
+offset_bottom = 362.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+text = "Cabina 1"
+max_length = 22
+
+[node name="FirewallHintLbl" type="Label" parent="HostPanel"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 374.0
+offset_right = 538.0
+offset_bottom = 458.0
+theme_override_colors/font_color = Color(0.5, 0.93, 0.6, 1)
+theme_override_font_sizes/font_size = 13
+text = "• Cada cabina pelea a 60 FPS sin lag y las pantallas TV ven todo EN VIVO.\n• Si Windows pide permiso de Firewall al iniciar, acepta en Red Privada.\n• Puedes conectar otras PCs o TV en cualquier momento."
+autowrap_mode = 2
+
+[node name="BtnCrearLan" type="TextureButton" parent="HostPanel"]
+layout_mode = 0
+offset_left = 146.0
+offset_top = 468.0
+offset_right = 428.0
+offset_bottom = 574.0
+pivot_offset = Vector2(141, 53)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4_crear")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="JoinPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 662.0
+offset_top = 88.0
+offset_right = 1236.0
+offset_bottom = 688.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_cyan_panel")
+
+[node name="JoinTitle" type="Label" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 550.0
+offset_bottom = 58.0
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "UNIRSE A TORNEO (CABINA / TV)"
+horizontal_alignment = 1
+
+[node name="JoinStationLbl" type="Label" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 68.0
+offset_right = 542.0
+offset_bottom = 92.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "NOMBRE DE ESTA CABINA O PANTALLA"
+
+[node name="JoinStationInput" type="LineEdit" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 96.0
+offset_right = 542.0
+offset_bottom = 140.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+text = "Cabina 2"
+max_length = 22
+
+[node name="ModeRow" type="HBoxContainer" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 152.0
+offset_right = 542.0
+offset_bottom = 196.0
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BtnRolePlayer" type="Button" parent="JoinPanel/ModeRow"]
+custom_minimum_size = Vector2(248, 42)
+layout_mode = 2
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+text = "🎮 CABINA JUGADOR"
+
+[node name="BtnRoleTv" type="Button" parent="JoinPanel/ModeRow"]
+custom_minimum_size = Vector2(248, 42)
+layout_mode = 2
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+text = "📺 SOLO PANTALLA (TV)"
+
+[node name="RoomsHeader" type="Label" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 204.0
+offset_right = 542.0
+offset_bottom = 226.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "BUSCAR / SALAS EN RED LOCAL"
+
+[node name="SearchRoomInput" type="LineEdit" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 228.0
+offset_right = 542.0
+offset_bottom = 264.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+placeholder_text = "Buscar sala por nombre, cabina o IP..."
+max_length = 32
+
+[node name="RoomsEmptyLbl" type="Label" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 290.0
+offset_right = 534.0
+offset_bottom = 368.0
+theme_override_colors/font_color = Color(0.75, 0.84, 0.96, 1)
+theme_override_font_sizes/font_size = 14
+text = "Buscando salas LAN en la red local...\n(o escribe abajo la IP del Host)"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="RoomsScroll" type="ScrollContainer" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 270.0
+offset_right = 542.0
+offset_bottom = 416.0
+horizontal_scroll_mode = 0
+
+[node name="RoomsVBox" type="VBoxContainer" parent="JoinPanel/RoomsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ManualIpLbl" type="Label" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 424.0
+offset_right = 542.0
+offset_bottom = 448.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "CONEXIÓN DIRECTA POR IP DEL HOST"
+
+[node name="ManualRow" type="HBoxContainer" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 452.0
+offset_right = 542.0
+offset_bottom = 530.0
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="IpInput" type="LineEdit" parent="JoinPanel/ManualRow"]
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+placeholder_text = "192.168.1.15"
+max_length = 45
+
+[node name="BtnConectar" type="TextureButton" parent="JoinPanel/ManualRow"]
+custom_minimum_size = Vector2(188, 76)
+layout_mode = 2
+pivot_offset = Vector2(94, 38)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("5_unirse")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="StatusLabel" type="Label" parent="JoinPanel"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 542.0
+offset_right = 542.0
+offset_bottom = 588.0
+theme_override_colors/font_color = Color(0.85, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Listo para crear una sala o conectarse al Host."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2

@@ -212,6 +212,9 @@ static func build_tournament(human_entries: Array, bracket_size: int, difficulty
 			"played": false,
 			"simulated": false,
 			"is_bye": false,
+			"status": "pending",
+			"station": "",
+			"started_at_ms": 0,
 		})
 	rounds.append(r1_matches)
 
@@ -230,6 +233,9 @@ static func build_tournament(human_entries: Array, bracket_size: int, difficulty
 				"played": false,
 				"simulated": false,
 				"is_bye": false,
+				"status": "pending",
+				"station": "",
+				"started_at_ms": 0,
 			})
 		rounds.append(r_matches)
 
@@ -272,9 +278,16 @@ static func build_tournament(human_entries: Array, bracket_size: int, difficulty
 	return state
 
 
-static func get_next_pending_match(state: Dictionary) -> Dictionary:
+static func get_match_status(md: Dictionary) -> String:
+	if bool(md.get("played", false)):
+		return "done"
+	return str(md.get("status", "pending"))
+
+
+static func get_available_matches(state: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	if state.is_empty() or bool(state.get("completed", false)):
-		return {}
+		return out
 	var rounds: Array = state.get("rounds", [])
 	for r in rounds.size():
 		var r_matches: Array = rounds[r]
@@ -282,14 +295,94 @@ static func get_next_pending_match(state: Dictionary) -> Dictionary:
 			var md: Dictionary = r_matches[m]
 			var p1: Variant = md.get("p1")
 			var p2: Variant = md.get("p2")
-			if not bool(md.get("played", false)) and p1 is Dictionary and p2 is Dictionary:
+			if get_match_status(md) == "pending" and p1 is Dictionary and p2 is Dictionary:
 				if not bool(p1.get("is_bye", false)) and not bool(p2.get("is_bye", false)):
-					return {
+					out.append({
 						"round_idx": r,
 						"match_idx": m,
 						"match": md,
-					}
-	return {}
+					})
+	return out
+
+
+static func get_next_pending_match(state: Dictionary) -> Dictionary:
+	var avail := get_available_matches(state)
+	return avail[0] if not avail.is_empty() else {}
+
+
+static func get_in_progress_matches(state: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if state.is_empty() or bool(state.get("completed", false)):
+		return out
+	var rounds: Array = state.get("rounds", [])
+	for r in rounds.size():
+		var r_matches: Array = rounds[r]
+		for m in r_matches.size():
+			var md: Dictionary = r_matches[m]
+			if get_match_status(md) == "in_progress":
+				out.append({
+					"round_idx": r,
+					"match_idx": m,
+					"match": md,
+					"station": str(md.get("station", "")),
+					"started_at_ms": int(md.get("started_at_ms", 0)),
+				})
+	return out
+
+
+static func claim_match(state: Dictionary, round_idx: int, match_idx: int, station: String, now_ms: int = 0) -> bool:
+	var rounds: Array = state.get("rounds", [])
+	if round_idx < 0 or round_idx >= rounds.size():
+		return false
+	var r_matches: Array = rounds[round_idx]
+	if match_idx < 0 or match_idx >= r_matches.size():
+		return false
+	var md: Dictionary = r_matches[match_idx]
+	if get_match_status(md) != "pending":
+		return false
+	var p1: Variant = md.get("p1")
+	var p2: Variant = md.get("p2")
+	if not (p1 is Dictionary and p2 is Dictionary):
+		return false
+	if bool(p1.get("is_bye", false)) or bool(p2.get("is_bye", false)):
+		return false
+	md["status"] = "in_progress"
+	md["station"] = station
+	md["started_at_ms"] = now_ms if now_ms > 0 else Time.get_ticks_msec()
+	return true
+
+
+static func release_match(state: Dictionary, round_idx: int, match_idx: int) -> bool:
+	var rounds: Array = state.get("rounds", [])
+	if round_idx < 0 or round_idx >= rounds.size():
+		return false
+	var r_matches: Array = rounds[round_idx]
+	if match_idx < 0 or match_idx >= r_matches.size():
+		return false
+	var md: Dictionary = r_matches[match_idx]
+	if get_match_status(md) != "in_progress":
+		return false
+	md["status"] = "pending"
+	md["station"] = ""
+	md["started_at_ms"] = 0
+	return true
+
+
+static func release_station_matches(state: Dictionary, station: String) -> int:
+	if station.is_empty():
+		return 0
+	var count := 0
+	var rounds: Array = state.get("rounds", [])
+	for r in rounds.size():
+		var r_matches: Array = rounds[r]
+		for m in r_matches.size():
+			var md: Dictionary = r_matches[m]
+			if get_match_status(md) == "in_progress" and str(md.get("station", "")) == station:
+				md["status"] = "pending"
+				md["station"] = ""
+				md["started_at_ms"] = 0
+				count += 1
+	return count
 
 
 static func is_ai_vs_ai(m: Dictionary) -> bool:
@@ -328,6 +421,9 @@ static func record_match_result(state: Dictionary, round_idx: int, match_idx: in
 	md["loser"] = lose_p
 	md["played"] = true
 	md["simulated"] = simulated
+	md["status"] = "done"
+	md["station"] = ""
+	md["started_at_ms"] = 0
 
 	if round_idx + 1 < rounds.size():
 		var next_matches: Array = rounds[round_idx + 1]

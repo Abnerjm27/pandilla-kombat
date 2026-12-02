@@ -13,7 +13,7 @@ config_version=5
 config/name="Parche Fighter"
 config/version="1.0.0"
 run/main_scene="res://scenes/main_menu.tscn"
-config/auto_accept_quit=false
+config/auto_accept_quit=true
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/bg_color=Color(0.04, 0.02, 0.1, 1)
 boot_splash/image="res://assets/ui/title_logo.png"
@@ -24,12 +24,12 @@ config/icon="res://assets/ui/app_icon_192.png"
 GameState="*res://autoloads/game_state.gd"
 SceneTransition="*res://scenes/scene_transition.tscn"
 SfxBus="*res://autoloads/sfx.gd"
+TournamentLan="*res://autoloads/tournament_lan.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="ignore"
 

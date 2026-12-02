@@ -55,6 +55,12 @@ var _assist_cd: float = 0.0
 var _assist_left: int = COOP_ASSIST_MAX
 var _assist_busy: bool = false
 var _assist_node: Node2D = null
+var _video_capture_accum: float = 0.0
+var _video_task_id: int = -1
+var _video_out_jpg: PackedByteArray = PackedByteArray()
+var _video_out_meta: Dictionary = {}
+var _video_fps_scale: float = 1.0
+var _video_seq: int = 0
 
 
 func _ready() -> void:
@@ -323,6 +329,84 @@ func _physics_process(delta: float) -> void:
 		_:
 			if touch_controls != null:
 				touch_controls.set_interact_available(false)
+
+
+func _exit_tree() -> void:
+	if _video_task_id != -1:
+		WorkerThreadPool.wait_for_task_completion(_video_task_id)
+		_video_task_id = -1
+
+
+func _process(delta: float) -> void:
+	_tick_lan_video_stream(delta)
+
+
+func _tick_lan_video_stream(delta: float) -> void:
+	if _video_task_id != -1 and WorkerThreadPool.is_task_completed(_video_task_id):
+		WorkerThreadPool.wait_for_task_completion(_video_task_id)
+		_video_task_id = -1
+		if not _video_out_jpg.is_empty():
+			var lan_done := get_node_or_null("/root/TournamentLan")
+			if lan_done != null and bool(lan_done.call("is_lan_active")):
+				lan_done.call("send_video_frame", _video_out_meta, _video_out_jpg)
+		_video_out_jpg = PackedByteArray()
+
+	if not GameState.tournament_mode or GameState.tournament_active_round < 0:
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	var lan := get_node_or_null("/root/TournamentLan")
+	if lan == null or not bool(lan.call("is_lan_active")):
+		return
+	var key := "%d_%d" % [GameState.tournament_active_round, GameState.tournament_active_match]
+	var prof: Dictionary = lan.call("get_capture_profile_for_match", key)
+	if not bool(prof.get("enabled", false)):
+		_video_capture_accum = 0.0
+		return
+
+	var base_fps := maxf(1.0, float(prof.get("fps", 18.0)))
+	var eff_fps := maxf(6.0, base_fps * _video_fps_scale)
+	var interval := 1.0 / eff_fps
+	_video_capture_accum = minf(_video_capture_accum + delta, interval)
+	if _video_task_id != -1 or _video_capture_accum < interval:
+		return
+	_video_capture_accum = 0.0
+
+	var tex := get_viewport().get_texture()
+	if tex == null:
+		return
+	var t0 := Time.get_ticks_usec()
+	var img := tex.get_image()
+	var cap_us := Time.get_ticks_usec() - t0
+	var cur_fps := float(Engine.get_frames_per_second())
+	if (cur_fps > 0.0 and cur_fps < 56.0) or cap_us > 5500:
+		_video_fps_scale = maxf(0.45, _video_fps_scale - 0.12)
+	elif cap_us <= 4000 and (cur_fps <= 0.0 or cur_fps >= 58.0):
+		_video_fps_scale = minf(1.0, _video_fps_scale + 0.05)
+
+	if img == null or img.is_empty():
+		return
+	var tw := int(prof.get("width", 480))
+	var th := int(prof.get("height", 270))
+	var qual := float(prof.get("quality", 0.58))
+	_video_seq += 1
+	_video_out_meta = {
+		"key": key,
+		"round_idx": GameState.tournament_active_round,
+		"match_idx": GameState.tournament_active_match,
+		"station": str(lan.get("station_name")),
+		"title": GameState.tournament_round_title,
+		"round": round_no,
+		"seq": _video_seq,
+		"w": tw,
+		"h": th,
+	}
+	_video_out_jpg = PackedByteArray()
+	_video_task_id = WorkerThreadPool.add_task(func() -> void:
+		if img.get_width() != tw or img.get_height() != th:
+			img.resize(tw, th, Image.INTERPOLATE_BILINEAR)
+		_video_out_jpg = img.save_jpg_to_buffer(qual)
+	)
 
 
 func _on_tag_requested(f: Fighter) -> void:
@@ -1337,6 +1421,9 @@ func _match_over(winner: Fighter, fatality: bool = false) -> void:
 		hud.show_menu({
 			next_key: func() -> void: SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"),
 			"Menú principal": func() -> void:
+				var lan := get_node_or_null("/root/TournamentLan")
+				if lan != null and bool(lan.call("is_lan_active")):
+					lan.call("stop_all")
 				if is_t_done:
 					GameState.reset_tournament()
 				else:

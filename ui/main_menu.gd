@@ -42,7 +42,12 @@ var _lbl_arc_coop_sub: Label
 var _btn_arc_back: TextureButton
 
 var _tournament_overlay: ColorRect
+var _lbl_tourney_title: Label
 var _lbl_tourney_summary: Label
+var _tourney_mode_box: VBoxContainer
+var _btn_tourney_local: TextureButton
+var _btn_tourney_lan: TextureButton
+var _btn_tourney_mode_back: TextureButton
 var _tourney_main_box: VBoxContainer
 var _tourney_confirm_box: VBoxContainer
 var _btn_tourney_continue: TextureButton
@@ -91,10 +96,7 @@ func _ready() -> void:
 		if _btn_arc_1v1 != null:
 			_btn_arc_1v1.grab_focus())
 	_wire_button(_btn_torneo, func() -> void:
-		if GameState.has_active_tournament():
-			_open_tournament_modal()
-		else:
-			SceneTransition.change_scene("res://scenes/tournament_setup.tscn"))
+		_open_tournament_modal())
 	_wire_button(_btn_salir, func() -> void: get_tree().quit())
 	_wire_button(_btn_opciones, func() -> void:
 		if _btn_touch_cfg != null:
@@ -219,6 +221,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Sfx.play("ui_click")
 			if _tourney_confirm_box != null and _tourney_confirm_box.visible:
 				_show_tournament_confirm(false)
+			elif _tourney_main_box != null and _tourney_main_box.visible:
+				_open_tournament_modal()
 			else:
 				_tournament_overlay.visible = false
 				_btn_torneo.grab_focus()
@@ -454,8 +458,8 @@ func _build_tournament_modal() -> void:
 	add_child(_tournament_overlay)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(330.0, 120.0)
-	panel.size = Vector2(620.0, 480.0)
+	panel.position = Vector2(330.0, 96.0)
+	panel.size = Vector2(620.0, 528.0)
 	var pst := StyleBoxFlat.new()
 	pst.bg_color = Color(0.11, 0.08, 0.24, 0.97)
 	pst.border_color = Color("ffd166")
@@ -476,24 +480,64 @@ func _build_tournament_modal() -> void:
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(vbox)
 
-	var title := Label.new()
-	title.text = "TORNEO EN CURSO"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
-	title.add_theme_color_override("font_color", Color("ffd166"))
-	title.add_theme_color_override("font_outline_color", Color("0b0614"))
-	title.add_theme_constant_override("outline_size", 6)
-	vbox.add_child(title)
+	_lbl_tourney_title = Label.new()
+	_lbl_tourney_title.text = "MODO TORNEO"
+	_lbl_tourney_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_tourney_title.add_theme_font_size_override("font_size", 32)
+	_lbl_tourney_title.add_theme_color_override("font_color", Color("ffd166"))
+	_lbl_tourney_title.add_theme_color_override("font_outline_color", Color("0b0614"))
+	_lbl_tourney_title.add_theme_constant_override("outline_size", 6)
+	vbox.add_child(_lbl_tourney_title)
 
 	_lbl_tourney_summary = Label.new()
 	_lbl_tourney_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_tourney_summary.add_theme_font_size_override("font_size", 18)
+	_lbl_tourney_summary.add_theme_font_size_override("font_size", 17)
 	_lbl_tourney_summary.add_theme_color_override("font_color", Color("70f3ff"))
+	_lbl_tourney_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_lbl_tourney_summary)
+
+	_tourney_mode_box = VBoxContainer.new()
+	_tourney_mode_box.add_theme_constant_override("separation", 8)
+	_tourney_mode_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(_tourney_mode_box)
+
+	_btn_tourney_local = _make_tourney_tex_btn("res://assets/ui/btn_local.png", Vector2(280, 96), func() -> void:
+		if GameState.has_active_tournament():
+			_show_tournament_main()
+		else:
+			_tournament_overlay.visible = false
+			SceneTransition.change_scene("res://scenes/tournament_setup.tscn"))
+	_tourney_mode_box.add_child(_btn_tourney_local)
+
+	var local_sub := Label.new()
+	local_sub.text = "1 PC · Juega todo el torneo en esta pantalla"
+	local_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	local_sub.add_theme_font_size_override("font_size", 13)
+	local_sub.add_theme_color_override("font_color", Color("cbd5e1"))
+	_tourney_mode_box.add_child(local_sub)
+
+	_btn_tourney_lan = _make_tourney_tex_btn("res://assets/ui/btn_lan.png", Vector2(280, 96), func() -> void:
+		_tournament_overlay.visible = false
+		SceneTransition.change_scene("res://scenes/tournament_lan_lobby.tscn"))
+	_tourney_mode_box.add_child(_btn_tourney_lan)
+
+	var lan_sub := Label.new()
+	lan_sub.text = "2 o 3 PCs en paralelo + Solo Pantalla (TV) en vivo"
+	lan_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lan_sub.add_theme_font_size_override("font_size", 13)
+	lan_sub.add_theme_color_override("font_color", Color("cbd5e1"))
+	_tourney_mode_box.add_child(lan_sub)
+
+	_btn_tourney_mode_back = _make_tourney_tex_btn("res://assets/ui/btn_cancelar.png", Vector2(196, 68), func() -> void:
+		_tournament_overlay.visible = false
+		_btn_torneo.grab_focus())
+	_tourney_mode_box.add_child(_btn_tourney_mode_back)
+	_trap_vertical([_btn_tourney_local, _btn_tourney_lan, _btn_tourney_mode_back])
 
 	_tourney_main_box = VBoxContainer.new()
 	_tourney_main_box.add_theme_constant_override("separation", 12)
 	_tourney_main_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tourney_main_box.visible = false
 	vbox.add_child(_tourney_main_box)
 
 	_btn_tourney_continue = _make_tourney_tex_btn("res://assets/ui/btn_continuar.png", Vector2(280, 100), func() -> void:
@@ -507,8 +551,7 @@ func _build_tournament_modal() -> void:
 	_tourney_main_box.add_child(_btn_tourney_new)
 
 	_btn_tourney_back = _make_tourney_tex_btn("res://assets/ui/btn_cancelar.png", Vector2(196, 68), func() -> void:
-		_tournament_overlay.visible = false
-		_btn_torneo.grab_focus())
+		_open_tournament_modal())
 	_tourney_main_box.add_child(_btn_tourney_back)
 	_trap_vertical([_btn_tourney_continue, _btn_tourney_new, _btn_tourney_back])
 
@@ -589,16 +632,29 @@ func _make_tourney_tex_btn(tex_path: String, sz: Vector2, cb: Callable) -> Textu
 
 
 func _open_tournament_modal() -> void:
-	_lbl_tourney_summary.text = GameState.get_active_tournament_summary()
-	_show_tournament_confirm(false)
+	_lbl_tourney_title.text = "MODO TORNEO"
+	_lbl_tourney_summary.text = "Elige jugar en esta PC o conectar pantallas por LAN"
+	_tourney_mode_box.visible = true
+	_tourney_main_box.visible = false
+	_tourney_confirm_box.visible = false
 	_tournament_overlay.visible = true
+	_btn_tourney_local.grab_focus()
+
+
+func _show_tournament_main() -> void:
+	_lbl_tourney_title.text = "TORNEO EN CURSO"
+	_lbl_tourney_summary.text = GameState.get_active_tournament_summary()
+	_tourney_mode_box.visible = false
+	_tourney_confirm_box.visible = false
+	_tourney_main_box.visible = true
 	_btn_tourney_continue.grab_focus()
 
 
 func _show_tournament_confirm(show_confirm: bool) -> void:
+	_tourney_mode_box.visible = false
 	_tourney_main_box.visible = not show_confirm
 	_tourney_confirm_box.visible = show_confirm
 	if show_confirm:
 		_btn_tourney_confirm_no.grab_focus()
 	elif _tournament_overlay.visible:
-		_btn_tourney_continue.grab_focus()
+		_show_tournament_main()
