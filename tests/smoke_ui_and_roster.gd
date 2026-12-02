@@ -1,0 +1,671 @@
+extends RefCounted
+## Sub-suite de humo: mandos/táctil, selector hexagonal, roster post-lanzamiento, parry y guards de dominio.
+
+
+static func run(t: SceneTree, ctx: Dictionary) -> void:
+	var gs: Node = t.root.get_node("GameState")
+	var m_profe: Node = ctx["m_profe"]
+	var p7: Fighter = ctx["p7"]
+	var opp7: Fighter = ctx["opp7"]
+
+	# --- Mando en InputMap y escenarios sin costuras ---
+	var has_joy_btn := func(act_name: String, dev_id: int, btn_idx: int) -> bool:
+		for ev in InputMap.action_get_events(act_name):
+			if ev is InputEventJoypadButton and (ev.device == dev_id or ev.device == -1) and ev.button_index == btn_idx:
+				return true
+		return false
+	var joy_ok: bool = (
+		has_joy_btn.call("p1_light", 0, JOY_BUTTON_B)
+		and has_joy_btn.call("p1_heavy", 0, JOY_BUTTON_A)
+		and has_joy_btn.call("p1_special", 0, JOY_BUTTON_X)
+		and has_joy_btn.call("p1_block", 0, JOY_BUTTON_Y)
+		and has_joy_btn.call("p1_tag", 0, JOY_BUTTON_RIGHT_SHOULDER)
+		and has_joy_btn.call("p2_light", 1, JOY_BUTTON_B)
+		and has_joy_btn.call("p2_heavy", 1, JOY_BUTTON_A)
+		and has_joy_btn.call("ui_accept", -1, JOY_BUTTON_A)
+		and InputBuffer.is_both_triggers_pressed(0.8, 0.8)
+		and not InputBuffer.is_both_triggers_pressed(0.8, 0.0)
+	)
+	t._check(joy_ok, "Mando remapeado (A=Patada/Aceptar, B=Puño, X=Lanzar, Y=Bloq, RB=Relevo, LT+RT=Dominio)")
+
+	# --- 1 Mando conectado: J1 = Mando, J2 = WASD + PauseMenu adapta íconos y CharacterSelect adapta textos ---
+	var has_key := func(act_name: String, kc: int) -> bool:
+		for ev in InputMap.action_get_events(act_name):
+			if ev is InputEventKey and ev.physical_keycode == kc:
+				return true
+		return false
+	gs.test_joy_count_override = 1
+	gs.refresh_input_bindings()
+	var one_gp_ok: bool = (
+		gs.get_player_input_scheme(1) == "gamepad"
+		and gs.get_player_input_scheme(2) == "wasd"
+		and not has_key.call("p1_left", KEY_A)
+		and has_key.call("p2_left", KEY_A)
+		and has_key.call("p2_left", KEY_LEFT)
+		and has_key.call("p2_light", KEY_F)
+		and has_key.call("p2_light", KEY_K)
+		and has_joy_btn.call("p1_light", 0, JOY_BUTTON_B)
+	)
+	t._check(one_gp_ok, "Con 1 mando: J1 usa Mando (sin teclas) y J2 acepta WASD y Flechas")
+
+	m_profe.pause_menu.setup(p7, opp7, func() -> bool: return false)
+	await t._frames(2)
+	var pm_cols: HBoxContainer = m_profe.pause_menu.get_node("Backdrop/CombosPanel/VBox/Cols")
+	var found_gp_badge := false
+	var found_kb_badge := false
+	var badge_stack: Array[Node] = []
+	if pm_cols.get_child_count() == 2:
+		badge_stack.append(pm_cols.get_child(0))
+		badge_stack.append(pm_cols.get_child(1))
+	while not badge_stack.is_empty():
+		var cur: Node = badge_stack.pop_back()
+		if cur.has_meta("badge_token"):
+			var tok := str(cur.get_meta("badge_token"))
+			var igp := bool(cur.get_meta("is_gamepad"))
+			if igp and tok == "B":
+				found_gp_badge = true
+			elif not igp and tok == "WASD":
+				found_kb_badge = true
+		for ch in cur.get_children():
+			badge_stack.append(ch)
+	t._check(found_gp_badge and found_kb_badge, "PauseMenu muestra íconos de mando para J1 y teclas WASD para J2 con 1 mando")
+
+	gs.test_joy_count_override = 0
+	gs.refresh_input_bindings()
+	var zero_gp_ok: bool = gs.get_player_input_scheme(1) == "wasd" and gs.get_player_input_scheme(2) == "arrows" and has_key.call("p1_left", KEY_A) and has_key.call("p2_left", KEY_LEFT)
+	t._check(zero_gp_ok, "Con 0 mandos: J1 vuelve a WASD y J2 vuelve a Flechas")
+	gs.test_joy_count_override = -1
+	gs.refresh_input_bindings()
+
+	# --- Controles táctiles móviles (TouchScreenButton), reglas 2P y editor de layout ---
+	var tc: TouchControls = m_profe.touch_controls
+	var desktop_hidden_ok: bool = (tc != null and not tc.visible)
+	gs.test_mobile_override = true
+	gs.test_joy_count_override = 0
+	gs.refresh_input_bindings()
+	tc.set_combat_visible(true)
+	await t._frames(2)
+	var btn_l: Node = tc._buttons.get("light")
+	var btn_up: Node = tc._buttons.get("up")
+	var mob_touch_ok: bool = (
+		desktop_hidden_ok
+		and tc.visible
+		and (btn_l is TouchScreenButton)
+		and (btn_l as TouchScreenButton).action == "p1_light"
+		and (btn_up is TouchScreenButton)
+		and (btn_up as TouchScreenButton).passby_press
+		and not gs.can_play_local_2p()
+		and gs.get_player_input_scheme(1) == "touch"
+	)
+	t._check(mob_touch_ok, "En móvil sin mando se muestran TouchScreenButton p1_* y se oculta en PC")
+
+	# Regresión móvil: botón táctil de Fatality en FINISH y botón BLOQ ampliado en Dominio rival
+	tc.set_finish_mode(true)
+	var fat_vis_ok: bool = (tc._fatality_anchor != null and tc._fatality_anchor.visible and tc.visible)
+	tc.set_finish_mode(false)
+	tc.set_domain_guard_mode(true)
+	var dom_guard_ok: bool = (tc._anchors["block"].visible and not tc._dpad_root.visible and not tc._anchors["light"].visible and tc._guard_hint_lbl.visible)
+	tc.set_domain_guard_mode(false)
+	t._check(fat_vis_ok and dom_guard_ok, "Móvil habilita botón táctil ¡FATALITY! en FINISH y resalta Escudo BLOQ durante Dominio rival")
+
+	gs.test_joy_count_override = 2
+	gs.refresh_input_bindings()
+	await t._frames(2)
+	t._check(gs.can_play_local_2p() and not tc.visible, "En móvil con 2 mandos se habilita 2P y se ocultan los controles táctiles")
+
+	gs.test_joy_count_override = 0
+	gs.refresh_input_bindings()
+	gs.touch_opacity = 0.65
+	gs.touch_scale = 1.20
+	gs.touch_move_mode = "joystick"
+	gs.touch_positions["light"] = Vector2(960.0, 540.0)
+	gs.save_touch_layout()
+	gs.touch_opacity = 0.25
+	gs.touch_scale = 0.75
+	gs.touch_move_mode = "dpad"
+	gs.load_touch_layout()
+	await t._frames(2)
+	var persist_ok: bool = (
+		is_equal_approx(gs.touch_opacity, 0.65)
+		and is_equal_approx(gs.touch_scale, 1.20)
+		and gs.touch_move_mode == "joystick"
+		and gs.get_touch_position("light").is_equal_approx(Vector2(960.0, 540.0))
+	)
+	var joy_vis_ok: bool = (
+		tc._joy_root != null
+		and tc._joy_root.visible
+		and tc._dpad_root != null
+		and not tc._dpad_root.visible
+	)
+	tc._update_joystick(tc._joy_root.global_position + Vector2(60.0, 0.0))
+	var joy_press_ok: bool = Input.is_action_pressed("p1_right")
+	tc._release_joystick()
+	var joy_rel_ok: bool = not Input.is_action_pressed("p1_right")
+	t._check(joy_vis_ok and joy_press_ok and joy_rel_ok, "Alternativa Joystick virtual activa p1_right y oculta D-pad en móvil")
+
+	gs.reset_touch_layout()
+	await t._frames(2)
+	var reset_dpad_ok: bool = (
+		gs.touch_move_mode == "dpad"
+		and tc._dpad_root != null
+		and tc._dpad_root.visible
+		and tc._joy_root != null
+		and not tc._joy_root.visible
+	)
+	var ed_node: Node = load("res://scenes/touch_layout_editor.tscn").instantiate()
+	t.root.add_child(ed_node)
+	await t._frames(2)
+	t._check(persist_ok and reset_dpad_ok and ed_node is TouchLayoutEditor and is_equal_approx(gs.touch_opacity, 0.38), "TouchLayoutEditor y GameState guardan, cargan y restablecen posición, escala, opacidad y modo")
+	ed_node.queue_free()
+
+	# Móvil UX: cámara inteligente en esquinas + auto-transparencia de controles + banner compacto
+	var prev_p7_pos: Vector2 = p7.position
+	var prev_opp7_pos: Vector2 = opp7.position
+	m_profe.cam_override_active = false
+	p7.position.x = -float(m_profe.STAGE_HALF)
+	opp7.position.x = -float(m_profe.STAGE_HALF) + 80.0
+	for _i_cam in 60:
+		m_profe._update_camera(0.05)
+	var mob_cam_ok: bool = (m_profe.cam.position.x < -560.0 and m_profe.cam.position.y > 350.0 and m_profe.cam.zoom.x < 0.96)
+	m_profe.cam.position = Vector2(0.0, 325.0)
+	m_profe.cam.zoom = Vector2.ONE
+	await t._frames(1)
+	p7.active = true
+	p7.visible = true
+	p7.position = Vector2(-460.0, float(m_profe.GROUND_Y))
+	for _i_fade in 25:
+		tc._process(0.03)
+	var mob_fade_ok: bool = (tc._left_fade < 0.80)
+	m_profe.hud.banner("TEST COMPACTO", Color.WHITE, "Subtítulo", 0.7, true)
+	var mob_banner_ok: bool = (m_profe.hud._banner.offset_top < 100.0)
+	m_profe.hud.clear_banner()
+	p7.position = prev_p7_pos
+	opp7.position = prev_opp7_pos
+	t._check(mob_cam_ok and mob_fade_ok and mob_banner_ok, "Móvil: cámara sigue hasta esquinas, controles hacen auto-fade al acercarse y banners compactos arriba")
+
+	tc.set_combat_visible(false)
+	gs.test_mobile_override = false
+	gs.test_joy_count_override = -1
+	gs.refresh_input_bindings()
+
+	var floor_px := m_profe.stage.get_node_or_null("FloorParallax") as Parallax2D
+	var dom_floor_px := m_profe.domain_stage.get_node_or_null("FloorParallax") as Parallax2D
+	t._check(floor_px != null and floor_px.has_meta("seamless_applied") and floor_px.repeat_size.x > 2500.0 and dom_floor_px != null and dom_floor_px.has_meta("seamless_applied") and dom_floor_px.repeat_size.x > 2500.0, "Escenarios base y de dominio aplican repetición en espejo sin costuras")
+	gs.selected_stage_layers = ""
+
+	# --- Prueba de selección de personajes Panal Hexagonal (13 luchadores + previews transformados) ---
+	gs.tag_mode = false
+	gs.vs_cpu = false
+	var cs: Node = load("res://scenes/character_select.tscn").instantiate()
+	t.root.add_child(cs)
+	await t._frames(5)
+	var hex_roster: Control = cs.get_node_or_null("HexRoster") as Control
+	var grid_ok: bool = hex_roster != null and cs._cards.size() == 13
+	var volver_r: Rect2 = (cs.get_node("TopBar/BtnVolver") as Control).get_global_rect()
+	var title_r: Rect2 = (cs.get_node("TopBar/HeaderCenter/TitleLabel") as Control).get_global_rect()
+	var mode_r: Rect2 = (cs.get_node("TopBar/ModeToggleBtn") as Control).get_global_rect()
+	var p1_r: Rect2 = (cs.get_node("P1Panel") as Control).get_global_rect()
+	var p2_r: Rect2 = (cs.get_node("P2Panel") as Control).get_global_rect()
+	var dom_r: Rect2 = (cs.get_node("P1Panel/InfoFooter/DomainLabel") as Control).get_global_rect()
+	var meta_r: Rect2 = (cs.get_node("P1Panel/InfoFooter/MetaLabel") as Control).get_global_rect()
+	var hex_r: Rect2 = hex_roster.get_global_rect()
+	var p1_prev_dir: String = cs._get_preview_sprite_dir(cs._roster[int(cs._p1_idx)])
+	var p2_prev_dir: String = cs._get_preview_sprite_dir(cs._roster[int(cs._p2_idx)])
+	var transformed_ok: bool = p1_prev_dir.ends_with("_domain") and p2_prev_dir.ends_with("_domain")
+	var no_overlap_1v1: bool = (not title_r.intersects(volver_r)) and (not title_r.intersects(mode_r)) and p1_r.encloses(dom_r) and p1_r.encloses(meta_r) and Rect2(0, 0, 1280, 720).encloses(hex_r) and (not hex_r.intersects(p1_r)) and (not hex_r.intersects(p2_r))
+	gs.test_joy_count_override = 1
+	gs.refresh_input_bindings()
+	await t._frames(2)
+	var hint_1gp: String = cs._hint_label.text
+	gs.test_joy_count_override = 2
+	gs.refresh_input_bindings()
+	await t._frames(2)
+	var hint_2gp: String = cs._hint_label.text
+	gs.test_joy_count_override = -1
+	gs.refresh_input_bindings()
+	var cs_adapt_ok := hint_1gp.contains("WASD") and hint_1gp.contains("Mando") and hint_2gp.contains("J1/J2")
+	# Bloqueo de 2P en móvil sin 2 mandos
+	gs.test_mobile_override = true
+	gs.test_joy_count_override = 0
+	gs.refresh_input_bindings()
+	cs._mode_btn.pressed.emit()
+	await t._frames(2)
+	var mob_cpu_forced: bool = gs.vs_cpu and str(cs._hint_label.text).contains("Toca")
+	gs.test_joy_count_override = 2
+	gs.refresh_input_bindings()
+	cs._mode_btn.pressed.emit()
+	await t._frames(2)
+	var mob_2p_ok: bool = not gs.vs_cpu
+	gs.test_mobile_override = false
+	gs.test_joy_count_override = -1
+	gs.vs_cpu = false
+	gs.refresh_input_bindings()
+	t._check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal (13 luchadores), previews transformados y avisos adaptables a mandos/móvil")
+	# Selector de escenario estilo Injustice con temporizador y respaldo aleatorio
+	cs._confirm_match()
+	await t._frames(2)
+	var st_ov_ok: bool = (cs._stage_overlay != null and cs._stage_overlay.visible and cs._stage_cards.size() == gs.VERSUS_STAGES.size())
+	cs._stage_idx = 2
+	cs._refresh_stage_overlay()
+	gs.selected_stage_layers = str(gs.VERSUS_STAGES[2].get("layers", ""))
+	var st_pick_ok: bool = (gs.resolve_versus_stage_layers() == "res://assets/stages/carito_cafe")
+	gs.selected_stage_layers = ""
+	var st_rand_ok: bool = (not gs.resolve_versus_stage_layers().is_empty())
+	cs._start_battle_background_preload("res://assets/stages/carito_cafe")
+	cs._close_stage_select()
+	t._check(st_ov_ok and st_pick_ok and st_rand_ok and not bool(cs._stage_animating), "Selector de escenario 1v1/2v2 elige mapa específico o aleatorio y precarga en segundo plano")
+	cs.queue_free()
+	await t._frames(5)
+	gs.tag_mode = true
+	gs.vs_cpu = true
+	var cs_tag: Node = load("res://scenes/character_select.tscn").instantiate()
+	t.root.add_child(cs_tag)
+	await t._frames(5)
+	var tag_p1_r: Rect2 = (cs_tag.get_node("P1Panel") as Control).get_global_rect()
+	var tag_p2_r: Rect2 = (cs_tag.get_node("P2Panel") as Control).get_global_rect()
+	var slots_ok: bool = cs_tag._slot_btns.size() == 4
+	for sb in cs_tag._slot_btns:
+		var sr: Rect2 = (sb as Control).get_global_rect()
+		if sr.intersects(tag_p1_r) or sr.intersects(tag_p2_r):
+			slots_ok = false
+	t._check(slots_ok, "Pantalla de selección 2v2 Tag: 4 slots centrales sin solapar paneles P1/P2")
+	cs_tag.queue_free()
+	await t._frames(5)
+
+	# --- Carito ("La Barista Felina", c8) ---
+	gs.tag_mode = false
+	gs.p1_id = "c8"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_caro: Node = load("res://scenes/match.tscn").instantiate()
+	m_caro.skip_intro = true
+	t.root.add_child(m_caro)
+	await t._frames(100)
+	var p8: Fighter = m_caro.f1
+	var opp8: Fighter = m_caro.f2
+	p8.position.x = -120.0
+	opp8.position.x = 120.0
+	t._check(p8.rig != null and p8._domain_frames != null and p8.carito_aura != null, "Carito carga sprites base, Transformación Gatuna y CaritoAura")
+	p8.hp = 850.0
+	p8._coffee_cat()
+	t._check(p8.hp > 850.0 and p8.coffee_time > 0.0 and p8.carito_aura.active, "Carito 'Arte Latte Perfecto' cura, da velocidad y activa CaritoAura")
+	var hp_c8_0 := opp8.hp
+	p8.start_attack("sa")
+	await t._frames(40)
+	t._check(opp8.hp < hp_c8_0, "Carito 'Zarpazo Latte' impacta al rival (%.0f -> %.0f)" % [hp_c8_0, opp8.hp])
+	var hp_c8_1 := opp8.hp
+	p8.start_attack("sd")
+	await t._frames(20)
+	opp8.position.x = p8.position.x + 190.0
+	await t._frames(15)
+	t._check(opp8.hp < hp_c8_1, "Carito '¡Michi al Ataque!' hace que el gatito salte y arañe al rival (%.0f -> %.0f)" % [hp_c8_1, opp8.hp])
+	p8.meter = 100.0
+	p8.start_domain()
+	t._check(p8.domain_on and p8.carito_aura.neko_mode and p8.rig.sprite_frames == p8._domain_frames, "Dominio de Carito 'Santuario Neko-Barista' activa Transformación Gatuna")
+	p8.end_domain()
+	t._check(not p8.domain_on and p8.transform_time > 0.0 and p8.rig.sprite_frames == p8._domain_frames, "Carito mantiene su Transformación Gatuna tras acabar el dominio (%.1fs)" % p8.transform_time)
+	t._check(not MatchIntro.find_intro_video("carito").is_empty() and not MatchIntro.find_domain_video("carito").is_empty() and not MatchIntro.find_fatality_video("carito").is_empty(), "Videos de Carito instalados (intro, domain, fatality .ogv)")
+	m_caro.mode = m_caro.M.FINISH
+	opp8.visible = true
+	await m_caro._do_fatality(p8, opp8)
+	t._check(not opp8.visible and int(m_caro.mode) == m_caro.M.OVER, "Fatality de Carito 'Nueve Vidas en Taza' completa")
+	m_caro.queue_free()
+	await t._frames(3)
+
+	var intro_ok := true
+	var all_chars := Roster.get_all()
+	for ch in all_chars:
+		if str(ch.intro_line).strip_edges().is_empty():
+			intro_ok = false
+		for opp_ch in all_chars:
+			if opp_ch.id != ch.id and str(ch.intro_vs.get(opp_ch.id, "")).strip_edges().is_empty():
+				intro_ok = false
+	t._check(intro_ok, "Todos los %d luchadores tienen frase base y diálogos personalizados intro_vs contra todo el roster" % all_chars.size())
+
+	# --- Juls nueva habilidad 10 + 6 convergen -> ataque tocho GETSUGA 16 ---
+	gs.tag_mode = false
+	gs.p1_id = "c2"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_j16: Node = load("res://scenes/match.tscn").instantiate()
+	m_j16.skip_intro = true
+	t.root.add_child(m_j16)
+	await t._frames(100)
+	var pj: Fighter = m_j16.f1
+	var oppj: Fighter = m_j16.f2
+	pj.position.x = -120.0
+	oppj.position.x = 120.0
+	var hp_j0 := oppj.hp
+	pj._curse_16()
+	t._check(pj.fusion_16_active and pj.fusion_16_timer > 0.0, "Juls activa convergencia de 10♠ y 6♥")
+	await t._frames(120)
+	t._check(not pj.fusion_16_active and oppj.hp < hp_j0 - 140.0, "Juls fusiona 10 + 6 = 16 y dispara GETSUGA 16 impactando fuerte (%.0f -> %.0f)" % [hp_j0, oppj.hp])
+	m_j16.queue_free()
+	await t._frames(3)
+
+	# --- Ronald ("El Rey del Flow / Disco 80s", c9) ---
+	gs.tag_mode = false
+	gs.p1_id = "c9"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_ron: Node = load("res://scenes/match.tscn").instantiate()
+	m_ron.skip_intro = true
+	t.root.add_child(m_ron)
+	await t._frames(100)
+	var p9: Fighter = m_ron.f1
+	var opp9: Fighter = m_ron.f2
+	p9.position.x = -120.0
+	opp9.position.x = 120.0
+	t._check(p9.rig != null and p9._domain_frames != null and p9.ronald_aura != null, "Ronald carga sprites base, Transformación Disco 80s y RonaldAura")
+	p9.hp = 850.0
+	p9._disco_beat()
+	t._check(p9.hp > 850.0 and p9.coffee_time > 0.0 and p9.ronald_aura.active, "Ronald 'Subir el Beat' cura, da velocidad y activa RonaldAura")
+	var hp_c9_0 := opp9.hp
+	p9.start_attack("sa")
+	await t._frames(40)
+	t._check(opp9.hp < hp_c9_0, "Ronald 'Onda Groove' impacta al rival (%.0f -> %.0f)" % [hp_c9_0, opp9.hp])
+	var hp_c9_1 := opp9.hp
+	p9.start_attack("sd")
+	await t._frames(20)
+	opp9.position.x = p9.position.x + 190.0
+	await t._frames(15)
+	t._check(opp9.hp < hp_c9_1, "Ronald 'Pista Electrizante' detona y lanza al rival (%.0f -> %.0f)" % [hp_c9_1, opp9.hp])
+	p9.meter = 100.0
+	p9.start_domain()
+	t._check(p9.domain_on and p9.ronald_aura.active and p9.rig.sprite_frames == p9._domain_frames, "Dominio de Ronald 'Fiebre Disco 80s' activa Transformación 80s")
+	p9.end_domain()
+	t._check(not p9.domain_on and p9.transform_time > 0.0 and p9.rig.sprite_frames == p9._domain_frames, "Ronald mantiene su Transformación Disco 80s tras acabar el dominio (%.1fs)" % p9.transform_time)
+	t._check(not MatchIntro.find_intro_video("ronald").is_empty() and not MatchIntro.find_domain_video("ronald").is_empty() and not MatchIntro.find_fatality_video("ronald").is_empty(), "Videos de Ronald instalados (intro, domain, fatality .ogv)")
+	m_ron.mode = m_ron.M.FINISH
+	opp9.visible = true
+	await m_ron._do_fatality(p9, opp9)
+	t._check(not opp9.visible and int(m_ron.mode) == m_ron.M.OVER, "Fatality de Ronald 'Último Baile Mortal' completa")
+	# --- Parry y Choque de Proyectiles ---
+	m_ron.mode = m_ron.M.FIGHT
+	p9.reset_round(-120.0, 1)
+	opp9.reset_round(120.0, -1)
+	p9.active = true
+	opp9.active = true
+	opp9.visible = true
+	opp9.is_cpu = true
+	opp9._ai_block = true
+	opp9._parry_window = 0.12
+	opp9.meter = 0.0
+	var hp_parry_before := opp9.hp
+	opp9.take_hit(p9, p9.data.moves["heavy"])
+	t._check(opp9.hp == hp_parry_before and opp9.meter == 15.0 and opp9.state == Fighter.S.BLOCKSTUN, "Bloqueo perfecto (Parry) anula daño y suma +15 de barra")
+	opp9._ai_block = false
+	opp9.is_cpu = false
+	# Bloqueo del combo inicial de Dominio contra CPU (consume energía del jugador)
+	opp9.is_cpu = true
+	p9.is_cpu = false
+	p9._ai_block = true
+	p9.meter = 60.0
+	var hp_dom_blk_before := p9.hp
+	await opp9.run_domain_combo()
+	var dmg_blocked := hp_dom_blk_before - p9.hp
+	t._check(dmg_blocked > 0.0 and dmg_blocked < 130.0 and p9.meter < 60.0 and p9.state == Fighter.S.BLOCKSTUN, "Bloqueo durante combo inicial de Dominio reduce el daño (%.1f), gasta energía (60 -> %.0f) y evita lanzamiento" % [dmg_blocked, p9.meter])
+	p9._ai_block = false
+	opp9.is_cpu = false
+	# Evasión de primer combo si el rival mira al lado contrario al activar Dominio
+	m_ron.mode = m_ron.M.FIGHT
+	p9.reset_round(-120.0, -1)
+	opp9.reset_round(120.0, -1)
+	p9.active = true
+	opp9.active = true
+	p9.meter = 100.0
+	var opp_hp_whiff := opp9.hp
+	m_ron._on_domain_requested(p9)
+	await t.create_timer(4.2).timeout
+	t._check(p9.domain_on and opp9.hp == opp_hp_whiff and opp9.state == Fighter.S.IDLE, "Activar Dominio mirando al lado contrario activa el Dominio sin agarrar el combo inicial")
+	p9.end_domain()
+	await t.create_timer(0.55).timeout
+	# Regresión: CPU con _ai_block y tp_evade_win residuales NO bloquea ni evade el combo de Dominio del jugador
+	m_ron.mode = m_ron.M.FIGHT
+	p9.reset_round(-120.0, 1)
+	opp9.reset_round(120.0, -1)
+	p9.is_cpu = false
+	opp9.is_cpu = true
+	opp9._ai_block = true
+	opp9.tp_evade_win = 0.25
+	opp9.ghost = false
+	opp9.combo_taken = 6
+	p9.active = true
+	opp9.active = true
+	p9.meter = 100.0
+	var opp_hp_before_cpu_dom := opp9.hp
+	m_ron._on_domain_requested(p9)
+	while m_ron._domain_busy:
+		await t._frames(2)
+	t._check(p9.domain_on and opp9.hp < opp_hp_before_cpu_dom and not opp9._ai_block, "CPU con bloqueo/tp residual recibe el combo inicial de Dominio del jugador")
+	opp9.is_cpu = false
+	p9.end_domain()
+	await t.create_timer(0.55).timeout
+	p9.reset_round(-120.0, 1)
+	opp9.reset_round(120.0, -1)
+	p9.active = true
+	opp9.active = true
+	p9.start_attack("sa")
+	opp9.start_attack("sa")
+	await t._frames(30)
+	t._check(t.get_nodes_in_group("projectiles").is_empty(), "Choque de proyectiles (Clash) destruye ambos proyectiles en el aire")
+	m_ron.queue_free()
+	await t._frames(3)
+
+	# --- Miguel Transformación en 2 Capas (Miguel Mago + Diosa Amor) ---
+	gs.p1_id = "c4"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_mig: Node = load("res://scenes/match.tscn").instantiate()
+	m_mig.skip_intro = true
+	t.root.add_child(m_mig)
+	await t._frames(100)
+	var pmig: Fighter = m_mig.f1
+	pmig.meter = 100.0
+	m_mig._on_domain_requested(pmig)
+	await t._frames(20)
+	t._check(int(m_mig.mode) == m_mig.M.DOMAIN and pmig.rig.sprite_frames == pmig._domain_frames and pmig.goddess_rig != null and pmig.goddess_rig.visible, "Miguel inicia el combo de dominio ya transformado con Diosa Amor visible")
+	await t.create_timer(4.6).timeout
+	t._check(pmig.domain_on and pmig.rig.sprite_frames == pmig._domain_frames and pmig.goddess_rig.visible, "Miguel carga miguel_domain y muestra Diosa Amor flotante")
+	pmig.state = Fighter.S.HITSTUN
+	pmig._sync_rig()
+	t._check(not pmig.goddess_rig.visible, "Diosa Amor se oculta cuando Miguel entra en HITSTUN")
+	pmig.state = Fighter.S.IDLE
+	pmig.end_domain()
+	t._check(not pmig.domain_on and pmig.transform_time > 0.0 and pmig.transform_time <= 5.0 and pmig.rig.sprite_frames == pmig._domain_frames and pmig.eloquence_aura.active, "Miguel mantiene Transformación Arcano + Diosa tras acabar el dominio (5.0s)")
+	t._check(not MatchIntro.find_domain_video("miguel").is_empty() and not MatchIntro.find_fatality_video("miguel", true).is_empty(), "Videos de Miguel transformado instalados (domain, fatality_domain .ogv)")
+	m_mig.queue_free()
+	await t._frames(3)
+
+	# --- Fabian ("El Relajado", c10: Aura separada + Mugetsu) ---
+	gs.p1_id = "c10"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_fab: Node = load("res://scenes/match.tscn").instantiate()
+	m_fab.skip_intro = true
+	t.root.add_child(m_fab)
+	await t._frames(100)
+	var pfab: Fighter = m_fab.f1
+	var oppf: Fighter = m_fab.f2
+	pfab.position.x = -120.0
+	oppf.position.x = 120.0
+	t._check(pfab.rig != null and pfab._domain_frames != null and pfab.fabian_aura != null, "Fabian carga sprites base, Transformación Mugetsu y FabianAura separada")
+	pfab.hp = 850.0
+	pfab._fabian_zen()
+	t._check(pfab.hp > 850.0 and pfab.coffee_time > 0.0 and pfab.fabian_aura.active and not pfab.fabian_aura.mugetsu_mode, "Fabian 'Arquitectura Zen' cura, da velocidad y activa FabianAura base encima")
+	var hp_f0 := oppf.hp
+	pfab.start_attack("sa")
+	await t._frames(40)
+	t._check(oppf.hp < hp_f0, "Fabian 'Nodo Matriz' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_f0, oppf.hp])
+	var hp_f1 := oppf.hp
+	pfab.start_attack("sd")
+	await t._frames(15)
+	oppf.position.x = pfab.position.x + 190.0
+	await t._frames(20)
+	t._check(oppf.hp < hp_f1, "Fabian 'Arquitectura de Variables' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_f1, oppf.hp])
+	pfab.meter = 100.0
+	pfab.start_domain()
+	t._check(pfab.domain_on and pfab.fabian_aura.active and pfab.fabian_aura.mugetsu_mode and pfab.rig.sprite_frames == pfab._domain_frames, "Dominio de Fabian 'Arquitectura Final: Mugetsu' activa Transformación y aura Mugetsu")
+	pfab.end_domain()
+	t._check(not pfab.domain_on and pfab.transform_time > 0.0 and pfab.rig.sprite_frames == pfab._domain_frames and pfab.fabian_aura.mugetsu_mode, "Fabian mantiene Transformación Mugetsu tras acabar dominio (%.1fs)" % pfab.transform_time)
+	t._check(not MatchIntro.find_intro_video("fabian").is_empty() and not MatchIntro.find_domain_video("fabian").is_empty() and not MatchIntro.find_fatality_video("fabian", false).is_empty() and not MatchIntro.find_fatality_video("fabian", true).is_empty(), "Videos de Fabian instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_fab.mode = m_fab.M.FINISH
+	oppf.visible = true
+	await m_fab._do_fatality(pfab, oppf)
+	t._check(not oppf.visible and int(m_fab.mode) == m_fab.M.OVER, "Fatality de Fabian 'Cero Absoluto: Mugetsu' completa")
+	m_fab.queue_free()
+	await t._frames(3)
+
+	# --- Santiago ("El Titán del Hierro", c11: Toji/Titán + aura y objetos separados) ---
+	gs.p1_id = "c11"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_san: Node = load("res://scenes/match.tscn").instantiate()
+	m_san.skip_intro = true
+	t.root.add_child(m_san)
+	await t._frames(100)
+	var psan: Fighter = m_san.f1
+	var oppsan: Fighter = m_san.f2
+	psan.position.x = -120.0
+	oppsan.position.x = 120.0
+	t._check(psan.rig != null and psan._domain_frames != null and psan.santiago_aura != null and psan.santiago_aura.z_index == -1, "Santiago carga sprites base, Transformación Titán y SantiagoAura detrás del sprite")
+	psan.hp = 900.0
+	psan._santiago_preworkout()
+	t._check(psan.hp > 900.0 and psan.coffee_time > 0.0 and psan.santiago_aura.active and not psan.santiago_aura.titan_mode, "Santiago 'Pre-Entreno' cura, da velocidad y activa SantiagoAura base detrás")
+	var hp_s0 := oppsan.hp
+	psan.start_attack("sa")
+	await t._frames(40)
+	t._check(oppsan.hp < hp_s0, "Santiago 'Disco de 45 lb' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_s0, oppsan.hp])
+	var hp_s1 := oppsan.hp
+	psan.start_attack("sd")
+	await t._frames(15)
+	oppsan.position.x = psan.position.x + 190.0
+	await t._frames(20)
+	t._check(oppsan.hp < hp_s1, "Santiago 'Récord Personal' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_s1, oppsan.hp])
+	psan.meter = 100.0
+	psan.start_domain()
+	t._check(psan.domain_on and psan.santiago_aura.active and psan.santiago_aura.titan_mode and psan.rig.sprite_frames == psan._domain_frames, "Dominio de Santiago 'Templo del Hierro' activa Transformación Toji/Titán y aura")
+	psan.end_domain()
+	t._check(not psan.domain_on and psan.transform_time > 0.0 and psan.rig.sprite_frames == psan._domain_frames and psan.santiago_aura.titan_mode, "Santiago mantiene Transformación Titán tras acabar dominio (%.1fs)" % psan.transform_time)
+	t._check(not MatchIntro.find_intro_video("santiago").is_empty() and not MatchIntro.find_domain_video("santiago").is_empty() and not MatchIntro.find_fatality_video("santiago", false).is_empty() and not MatchIntro.find_fatality_video("santiago", true).is_empty(), "Videos de Santiago instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_san.mode = m_san.M.FINISH
+	oppsan.visible = true
+	await m_san._do_fatality(psan, oppsan)
+	t._check(not oppsan.visible and int(m_san.mode) == m_san.M.OVER, "Fatality de Santiago 'Impacto Sísmico: PR Máximo' completa")
+	m_san.queue_free()
+	await t._frames(3)
+
+	# --- Borrego ("El Ángel Perezoso", c12: Ángel Sereno + aura/alas separadas) ---
+	gs.p1_id = "c12"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_bor: Node = load("res://scenes/match.tscn").instantiate()
+	m_bor.skip_intro = true
+	t.root.add_child(m_bor)
+	await t._frames(100)
+	var pbor: Fighter = m_bor.f1
+	var oppbor: Fighter = m_bor.f2
+	pbor.position.x = -120.0
+	oppbor.position.x = 120.0
+	t._check(pbor.rig != null and pbor._domain_frames != null and pbor.borrego_aura != null and pbor.borrego_aura.z_index == -1, "Borrego carga sprites base, Transformación Serafín y BorregoAura detrás del sprite")
+	pbor.hp = 900.0
+	pbor._borrego_siesta()
+	t._check(pbor.hp > 900.0 and pbor.coffee_time > 0.0 and pbor.borrego_aura.active and not pbor.borrego_aura.angel_mode, "Borrego 'Siesta Estratégica' cura, da velocidad y activa BorregoAura base detrás")
+	var hp_b0 := oppbor.hp
+	pbor.start_attack("sa")
+	await t._frames(40)
+	t._check(oppbor.hp < hp_b0, "Borrego 'Pluma Celestial' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_b0, oppbor.hp])
+	var hp_b1 := oppbor.hp
+	pbor.start_attack("sd")
+	await t._frames(15)
+	oppbor.position.x = pbor.position.x + 190.0
+	await t._frames(20)
+	t._check(oppbor.hp < hp_b1, "Borrego 'Sello Celestial' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_b1, oppbor.hp])
+	pbor.meter = 100.0
+	pbor.start_domain()
+	t._check(pbor.domain_on and pbor.borrego_aura.active and pbor.borrego_aura.angel_mode and pbor.rig.sprite_frames == pbor._domain_frames, "Dominio de Borrego 'Santuario del Séptimo Descanso' activa Ángel Sereno y alas aura")
+	pbor.end_domain()
+	t._check(not pbor.domain_on and pbor.transform_time > 0.0 and pbor.rig.sprite_frames == pbor._domain_frames and pbor.borrego_aura.angel_mode, "Borrego mantiene Transformación Serafín tras acabar dominio (%.1fs)" % pbor.transform_time)
+	t._check(not MatchIntro.find_intro_video("borrego").is_empty() and not MatchIntro.find_domain_video("borrego").is_empty() and not MatchIntro.find_fatality_video("borrego", false).is_empty() and not MatchIntro.find_fatality_video("borrego", true).is_empty(), "Videos de Borrego instalados (intro, domain, fatality, fatality_domain .ogv)")
+	pbor.meter = 40.0
+	m_bor._on_domain_requested(pbor)
+	t._check(not pbor.domain_on and not bool(m_bor._domain_busy), "Guard de Dominio rechaza activar si barra < 100%%")
+	pbor.meter = 100.0
+	oppbor.domain_on = true
+	m_bor._on_domain_requested(pbor)
+	t._check(not pbor.domain_on and not bool(m_bor._domain_busy), "Guard de Dominio rechaza activar dentro de otro Dominio")
+	oppbor.domain_on = false
+	pbor.hp = 0.0
+	m_bor._on_domain_requested(pbor)
+	t._check(not bool(m_bor._domain_busy), "Guard de Dominio rechaza activar si el luchador ya está en 0 HP")
+	pbor.hp = 10.0
+	pbor.state = Fighter.S.IDLE
+	oppbor.start_attack("sa")
+	await t._frames(8)
+	m_bor._on_domain_requested(pbor)
+	await t._frames(2)
+	var proj_cleared := true
+	for pr in t.get_nodes_in_group("projectiles"):
+		if is_instance_valid(pr) and not pr.is_queued_for_deletion():
+			proj_cleared = false
+	pbor.take_hit(oppbor, oppbor.data.moves["heavy"])
+	var invuln_ok: bool = (bool(m_bor._domain_busy) and pbor.domain_invuln and is_equal_approx(pbor.hp, 10.0) and proj_cleared)
+	while m_bor._domain_busy:
+		await t._frames(2)
+	pbor.end_domain()
+	pbor.transform_time = 0.0
+	pbor.domain_invuln = false
+	m_bor.domain_stage.visible = false
+	m_bor.stage.visible = true
+	m_bor.overlay.color = Color(0, 0, 0, 0)
+	oppbor.hp = oppbor.data.max_hp
+	t._check(invuln_ok, "Al activar Dominio limpia proyectiles e invulnerabiliza al usuario para evitar muerte buggeada")
+	m_bor.mode = m_bor.M.FINISH
+	oppbor.visible = true
+	await m_bor._do_fatality(pbor, oppbor)
+	t._check(not oppbor.visible and int(m_bor.mode) == m_bor.M.OVER, "Fatality de Borrego 'Juicio del Descanso' completa")
+	m_bor.queue_free()
+	await t._frames(3)
+
+	# --- Wilson ("Cumbre Sin Caretas", c13: Versus + Arcade únicamente, excluido de Modo Historia) ---
+	var story_ids := []
+	for sc_c: CharacterData in Roster.get_story_roster():
+		story_ids.append(sc_c.id)
+	t._check(Roster.get_all().size() == 13 and not ("c13" in story_ids), "Wilson (c13) entra en plantel general (13) pero queda excluido de Modo Historia (12)")
+	gs.p1_id = "c13"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_wil: Node = load("res://scenes/match.tscn").instantiate()
+	m_wil.skip_intro = true
+	t.root.add_child(m_wil)
+	await t._frames(100)
+	var pwil: Fighter = m_wil.f1
+	var oppwil: Fighter = m_wil.f2
+	pwil.position.x = -120.0
+	oppwil.position.x = 120.0
+	t._check(pwil.rig != null and pwil._domain_frames != null and pwil.wilson_aura != null and pwil.wilson_aura.z_index == -1 and pwil._base_frames.has_animation("intro") and pwil._base_frames.has_animation("throw") and pwil._domain_frames.has_animation("throw"), "Wilson carga sprites base, Transformación Cumbre, throw y WilsonAura detrás del sprite")
+	pwil.hp = 900.0
+	pwil._wilson_segundo_aire()
+	t._check(pwil.hp > 900.0 and pwil.coffee_time > 0.0 and pwil.wilson_aura.active and not pwil.wilson_aura.summit_mode, "Wilson 'Segundo Aire' cura, da velocidad y activa WilsonAura base detrás")
+	var hp_w0 := oppwil.hp
+	pwil.start_attack("sa")
+	await t._frames(40)
+	t._check(oppwil.hp < hp_w0, "Wilson '¡Sin Excusas!' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_w0, oppwil.hp])
+	var hp_w1 := oppwil.hp
+	pwil.start_attack("sd")
+	await t._frames(15)
+	oppwil.position.x = pwil.position.x + 190.0
+	await t._frames(20)
+	t._check(oppwil.hp < hp_w1, "Wilson '¡Fuera Caretas!' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_w1, oppwil.hp])
+	pwil.meter = 100.0
+	pwil.start_domain()
+	t._check(pwil.domain_on and pwil.wilson_aura.active and pwil.wilson_aura.summit_mode and pwil.rig.sprite_frames == pwil._domain_frames and ResourceLoader.exists("res://assets/stages/wilson_domain/sky.png") and ResourceLoader.exists("res://assets/stages/wilson_domain/floor.png"), "Dominio de Wilson 'Cumbre Sin Caretas' activa transformación, aura y escenario andino")
+	pwil.end_domain()
+	t._check(not pwil.domain_on and pwil.transform_time > 0.0 and pwil.rig.sprite_frames == pwil._domain_frames and pwil.wilson_aura.summit_mode, "Wilson mantiene Transformación Cumbre tras acabar dominio (%.1fs)" % pwil.transform_time)
+	t._check(not MatchIntro.find_intro_video("wilson").is_empty() and not MatchIntro.find_domain_video("wilson").is_empty() and not MatchIntro.find_fatality_video("wilson", false).is_empty() and not MatchIntro.find_fatality_video("wilson", true).is_empty(), "Videos de Wilson instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_wil.mode = m_wil.M.FINISH
+	oppwil.visible = true
+	await m_wil._do_fatality(pwil, oppwil)
+	t._check(not oppwil.visible and int(m_wil.mode) == m_wil.M.OVER, "Fatality de Wilson 'Avalancha Sin Filtros' completa")
+	m_wil.queue_free()
+	await t._frames(3)
