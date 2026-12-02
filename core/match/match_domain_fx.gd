@@ -1,0 +1,258 @@
+extends RefCounted
+## Submódulo de secuencia cinematográfica de Expansión de Dominio para MatchController.
+
+
+static func run(mc: Node2D, f: Fighter) -> void:
+	mc._domain_busy = true
+	mc._clear_domain_overlay()
+	var skip_combo_reason := ""
+	if is_instance_valid(f.opp):
+		var dx := f.opp.position.x - f.position.x
+		var facing_away := absf(dx) > 12.0 and (f.facing != (1 if dx >= 0.0 else -1))
+		var tp_evaded := f.opp.ghost or ((not f.opp.is_cpu) and f.opp.tp_evade_win > 0.0)
+		var pre_blocked := (not f.opp.is_cpu) and f.opp.is_blocking() and f.opp._parry_window > 0.0
+		if facing_away:
+			skip_combo_reason = "¡DOMINIO SIN AGARRE!"
+		elif tp_evaded:
+			skip_combo_reason = "¡ESQUIVE TELETRANSPORTE!"
+		elif pre_blocked:
+			skip_combo_reason = "¡BLOQUEO JUSTO A TIEMPO!"
+	mc.mode = mc.M.DOMAIN
+	mc._set_stage_props_visible(false)
+	if mc.touch_controls != null:
+		mc.touch_controls.set_interact_available(false)
+		mc.touch_controls.set_combat_visible(false)
+	mc.get_tree().call_group("projectiles", "queue_free")
+	f.domain_invuln = true
+	f.state = Fighter.S.SCRIPTED
+	f.vel = Vector2.ZERO
+	if is_instance_valid(f.opp):
+		f.opp.vel = Vector2.ZERO
+	mc.f1.active = false
+	mc.f2.active = false
+	mc.f1._ai_block = false
+	mc.f2._ai_block = false
+	mc.f1._ai_h = 0.0
+	mc.f2._ai_h = 0.0
+	mc.f1.ib.clear()
+	mc.f2.ib.clear()
+	f.meter = 0.0
+	var d: Dictionary = f.data.domain
+	if f.data.id == "c5":
+		f.scripted_anim = "espresso"
+		f.pose_text = "..."
+		f.pose_timer = 0.6
+		mc.hud.banner("...", Color("e879f9"), "Espere un momento...", 0.5)
+		await mc.get_tree().create_timer(0.58).timeout
+		f.rage_time = float(d.get("duration", 11.5))
+		if f.stress_aura != null:
+			f.stress_aura.demon_mode = true
+			f.stress_aura.active = true
+		_apply_domain_transform(f)
+	elif f.data.id == "c2":
+		f.pose_text = "¡BANKAI!"
+		f.pose_timer = 0.75
+		mc.hud.banner("¡BANKAI: TENSA ZANGETSU DEL 16!", Color("e63946"), "10 + 6 = 16... ¡sin escapatoria!", 0.7)
+		if f.card_aura != null:
+			f.card_aura.active = true
+		_apply_domain_transform(f)
+	elif f.data.id == "c3":
+		f.rage_time = float(d.get("duration", 11.5))
+		if f.fury_aura != null:
+			f.fury_aura.domain_mode = true
+			f.fury_aura.active = true
+		_apply_domain_transform(f)
+	elif f.data.id == "c1":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡ERROR 404!"
+		f.pose_timer = 0.75
+		mc.hud.banner("¡ERROR 404: MODO INCÓGNITO!", Color("00f0ff"), "Acceso root concedido...", 0.7)
+		await mc.get_tree().create_timer(0.55).timeout
+		if f.saiyan_aura != null:
+			f.saiyan_aura.domain_mode = true
+			f.saiyan_aura.active = true
+		_apply_domain_transform(f)
+	elif f.data.id == "c6":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¿Por qué no me quieren?!"
+		f.pose_timer = 0.75
+		mc.hud.banner("¿POR QUÉ NO ME QUIEREN?!", Color("f59e0b"), "*Mira el celular y se toma el trago*", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.drunk_aura != null:
+			f.drunk_aura.active = true
+	elif f.data.id == "c7":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡MODO EXIGENTE!"
+		f.pose_timer = 0.75
+		mc.hud.banner("¡MODO EXIGENTE!", Color("fbbf24"), "Abran el editor... hoy sustentan", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.profe_aura != null:
+			f.profe_aura.active = true
+		_apply_domain_transform(f)
+	elif f.data.id == "c8":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡REINA NEKO-BARISTA!"
+		f.pose_timer = 0.75
+		mc.hud.banner("¡SANTUARIO NEKO-BARISTA!", Color("ff8fab"), "Espresso doble y nueve vidas...", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.carito_aura != null:
+			f.carito_aura.neko_mode = true
+			f.carito_aura.active = true
+		_apply_domain_transform(f)
+	elif f.data.id == "c9":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡FIEBRE DISCO 80s!"
+		f.pose_timer = 0.75
+		mc.hud.banner("¡FIEBRE DISCO 80s!", Color("22d3ee"), "¡Sube el volumen y baila hasta el KO!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.ronald_aura != null:
+			f.ronald_aura.active = true
+		_apply_domain_transform(f)
+	elif f.data.id == "c10":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡ARQUITECTURA MUGETSU!"
+		f.pose_timer = 0.75
+		mc.hud.banner("ARQUITECTURA FINAL: MUGETSU", Color("2dd4bf"), "¡Variables en orden y tajo del vacío!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.fabian_aura != null:
+			f.fabian_aura.mugetsu_mode = true
+			f.fabian_aura.active = true
+		_apply_domain_transform_frames(f)
+	elif f.data.id == "c11":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡TEMPLO DEL HIERRO!"
+		f.pose_timer = 0.75
+		mc.hud.banner("TEMPLO DEL HIERRO", Color("fb923c"), "¡Camisa rasgada · Titán Desatado!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.santiago_aura != null:
+			f.santiago_aura.titan_mode = true
+			f.santiago_aura.active = true
+		_apply_domain_transform_frames(f)
+	elif f.data.id == "c12":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡DESPERTAR SERAFÍN!"
+		f.pose_timer = 0.75
+		mc.hud.banner("SANTUARIO DEL SÉPTIMO DESCANSO", Color("facc15"), "¡Alas serafín y luz sin esfuerzo!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.borrego_aura != null:
+			f.borrego_aura.angel_mode = true
+			f.borrego_aura.active = true
+		_apply_domain_transform_frames(f)
+	elif f.data.id == "c13":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡CUMBRE SIN CARETAS!"
+		f.pose_timer = 0.75
+		mc.hud.banner("CUMBRE SIN CARETAS", Color("10b981"), "¡Cima andina, cero hipocresía y viento dorado!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		if f.wilson_aura != null:
+			f.wilson_aura.summit_mode = true
+			f.wilson_aura.active = true
+		_apply_domain_transform_frames(f)
+
+	if mc._is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		mc._domain_busy = false
+		return
+
+	_apply_domain_transform(f)
+
+	if DisplayServer.get_name() != "headless" and not mc.MatchIntroClass.find_domain_video(f.data.sprite_dir).is_empty():
+		var dom_fx: Node = mc.MatchIntroClass.new()
+		mc.add_child(dom_fx)
+		await dom_fx.play_domain_video(mc, f, mc.hud)
+	if mc._is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		mc._domain_busy = false
+		return
+
+	# Reconstruir el escenario de dominio con la paleta del personaje
+	for c in mc.domain_stage.get_children():
+		c.queue_free()
+	mc.domain_stage.setup(d.palette)
+	Sfx.play("domain_activate")
+	mc.hud.banner("EXPANSIÓN DE DOMINIO", f.data.accent, "", 0.0)
+	if mc._domain_fade_tween != null and mc._domain_fade_tween.is_valid():
+		mc._domain_fade_tween.kill()
+	var t: Tween = mc.create_tween()
+	mc._domain_fade_tween = t
+	t.tween_property(mc.overlay, "color", Color(1, 1, 1, 0.92), 0.15)
+	t.tween_callback(func() -> void:
+		mc.stage.visible = false
+		mc.domain_stage.visible = true
+		if mc.gauntlet != null:
+			mc.gauntlet.set_council_visible(false))
+	t.tween_property(mc.overlay, "color", Color(0, 0, 0, 0.0), 0.4)
+	t.tween_callback(func() -> void:
+		if mc._domain_fade_tween == t:
+			mc._domain_fade_tween = null)
+	mc.shake_amt = 18.0
+	await mc.get_tree().create_timer(1.2).timeout
+	mc.hud.banner(d.name.to_upper(), f.data.accent, d.tagline, 1.2)
+	await mc.get_tree().create_timer(1.4).timeout
+	if mc._is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		mc._domain_busy = false
+		return
+	f.scripted_anim = ""
+	var orig_opp: Fighter = f.opp
+	if skip_combo_reason.is_empty():
+		if mc.touch_controls != null and is_instance_valid(f.opp) and not f.opp.is_cpu:
+			mc.touch_controls.set_domain_guard_mode(true)
+		await f.run_domain_combo()
+		if mc.touch_controls != null:
+			mc.touch_controls.set_domain_guard_mode(false)
+	else:
+		if is_instance_valid(f.opp):
+			mc._on_spark(f.opp.position + Vector2(0, -185), skip_combo_reason, Color("70f3ff"))
+		Sfx.play("block")
+		await mc.get_tree().create_timer(0.45).timeout
+	if f.opp.hp <= 0.0 and f.opp.state != Fighter.S.KO:
+		f.opp.state = Fighter.S.KO
+		f.opp.knocked_out.emit(f.opp)
+	while mc._ko_swap_pending or (mc.gauntlet != null and mc.gauntlet._swapping):
+		await mc.get_tree().process_frame
+	if mc.mode != mc.M.DOMAIN or f.opp.state == Fighter.S.KO or mc._is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		mc._domain_busy = false
+		mc._on_domain_changed(f, false)
+		return
+	if is_instance_valid(f):
+		f.domain_invuln = false
+	f.start_domain()
+	mc.f1.active = true
+	mc.f2.active = true
+	mc.f1.ib.clear()
+	mc.f2.ib.clear()
+	f.opp.state = Fighter.S.IDLE if (not skip_combo_reason.is_empty() or f.opp != orig_opp) else Fighter.S.HITSTUN
+	mc._domain_busy = false
+	mc.mode = mc.M.FIGHT
+	if mc.touch_controls != null:
+		mc.touch_controls.setup(mc.f1, mc.tag_mode, mc.f2)
+		mc.touch_controls.set_combat_visible(true)
+
+
+static func _apply_domain_transform(f: Fighter) -> void:
+	if f.eloquence_aura != null and f.data.id == "c4":
+		f.eloquence_aura.domain_mode = true
+		f.eloquence_aura.active = true
+	if f.drunk_aura != null and f.data.id == "c6":
+		f.drunk_aura.domain_mode = true
+		f.drunk_aura.active = true
+	_apply_domain_transform_frames(f)
+
+
+static func _apply_domain_transform_frames(f: Fighter) -> void:
+	f.transform_time = maxf(f.transform_time, 12.0)
+	if f.rig != null and f._domain_frames != null:
+		f.rig.sprite_frames = f._domain_frames
+		if f.rig.sprite_frames.has_animation("idle"):
+			f.rig.play("idle")
+	f._sync_rig()

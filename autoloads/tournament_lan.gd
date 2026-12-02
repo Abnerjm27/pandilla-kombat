@@ -4,6 +4,9 @@ extends Node
 
 enum Role { NONE, HOST, CLIENT }
 
+const LanNet := preload("res://autoloads/tournament_lan_net.gd")
+const LanVideo := preload("res://autoloads/tournament_lan_video.gd")
+
 const DISCOVERY_PORT := 47777
 const DISCOVERY_FALLBACK_PORTS: Array[int] = [47777, 47779, 47780, 47781]
 const TCP_PORT := 47778
@@ -104,32 +107,11 @@ func is_client() -> bool:
 
 
 func _ip_priority(addr: String) -> int:
-	if addr.begins_with("192.168."):
-		if addr.begins_with("192.168.56.") or addr.begins_with("192.168.137."):
-			return 3
-		return 0
-	if addr.begins_with("10."):
-		return 1
-	if _is_rfc1918_172(addr):
-		return 2
-	return 4
+	return LanNet.ip_priority(addr)
 
 
 func get_lan_ipv4_list() -> Array[String]:
-	var buckets: Array[Array] = [[], [], [], [], []]
-	var seen: Dictionary = {}
-	for addr: String in IP.get_local_addresses():
-		if addr.contains(":") or addr.begins_with("127.") or addr.begins_with("169.254.") or addr == "0.0.0.0":
-			continue
-		if seen.has(addr):
-			continue
-		seen[addr] = true
-		buckets[_ip_priority(addr)].append(addr)
-	var out: Array[String] = []
-	for b: Array in buckets:
-		for a: Variant in b:
-			out.append(str(a))
-	return out
+	return LanNet.get_lan_ipv4_list()
 
 
 func get_local_ipv4() -> String:
@@ -148,13 +130,7 @@ func get_host_ip_display() -> String:
 
 
 func _is_rfc1918_172(addr: String) -> bool:
-	if not addr.begins_with("172."):
-		return false
-	var parts := addr.split(".")
-	if parts.size() < 2:
-		return false
-	var second := int(parts[1])
-	return second >= 16 and second <= 31
+	return LanNet.is_rfc1918_172(addr)
 
 
 func get_server_now_ms() -> int:
@@ -179,15 +155,7 @@ func get_all_station_names() -> Array[String]:
 
 
 func _is_local_ip(addr: String) -> bool:
-	var a := addr.strip_edges().to_lower()
-	if a.is_empty():
-		return false
-	if a == "127.0.0.1" or a == "localhost" or a == "::1":
-		return true
-	for local_a: String in IP.get_local_addresses():
-		if local_a.to_lower() == a:
-			return true
-	return false
+	return LanNet.is_local_ip(addr)
 
 
 func start_host(p_station_name: String = "Cabina 1", p_tcp_port: int = TCP_PORT, p_enable_udp: bool = true, p_room_name: String = "Copa del Parche") -> Error:
@@ -568,88 +536,11 @@ func _process(delta: float) -> void:
 
 
 func _poll_udp_discovery(delta: float) -> void:
-	var changed := false
-	while _udp_listener.get_available_packet_count() > 0:
-		var pkt := _udp_listener.get_packet()
-		var sender_ip := _udp_listener.get_packet_ip()
-		var txt := pkt.get_string_from_utf8()
-		var parsed: Variant = JSON.parse_string(txt)
-		if parsed is Dictionary:
-			var d: Dictionary = parsed
-			if str(d.get("type", "")) == "room_announce":
-				var port := int(d.get("tcp_port", TCP_PORT))
-				var ip_str := sender_ip
-				if ip_str.is_empty() or ip_str == "0.0.0.0":
-					ip_str = str(d.get("host_ip", ""))
-				if ip_str.is_empty():
-					continue
-				var is_loc := _is_local_ip(ip_str)
-				if is_loc:
-					ip_str = "127.0.0.1"
-				var hid := str(d.get("host_id", "")).strip_edges()
-				var key := ("host:%s" % hid) if not hid.is_empty() else ("%s:%d" % [ip_str, port])
-				var prev: Variant = discovered_rooms.get(key)
-				if prev is Dictionary and bool((prev as Dictionary).get("is_local", false)) and not is_loc:
-					ip_str = "127.0.0.1"
-					is_loc = true
-				discovered_rooms[key] = {
-					"host_id": hid,
-					"ip": ip_str,
-					"tcp_port": port,
-					"room_name": str(d.get("room_name", "Sala Torneo")),
-					"host_station": str(d.get("host_station", "Cabina 1")),
-					"stations_count": int(d.get("stations_count", 1)),
-					"tournament_active": bool(d.get("tournament_active", false)),
-					"summary": str(d.get("summary", "Esperando configuración")),
-					"is_local": is_loc,
-					"last_seen_ms": Time.get_ticks_msec(),
-				}
-				changed = true
-	_prune_timer += delta
-	if _prune_timer >= 0.8:
-		_prune_timer = 0.0
-		var now_ms := Time.get_ticks_msec()
-		var stale: Array[String] = []
-		for key: String in discovered_rooms:
-			var info: Dictionary = discovered_rooms[key]
-			if now_ms - int(info.get("last_seen_ms", 0)) > ROOM_TIMEOUT_MS:
-				stale.append(key)
-		for k: String in stale:
-			discovered_rooms.erase(k)
-			changed = true
-	if changed:
-		var list: Array = discovered_rooms.values()
-		rooms_updated.emit(list)
+	LanNet.poll_udp_discovery(self, delta)
 
 
 func _send_udp_beacon() -> void:
-	if _udp_beacon == null:
-		return
-	var summary := GameState.get_active_tournament_summary()
-	if summary.is_empty():
-		summary = "En inscripción de torneo"
-	var payload := {
-		"type": "room_announce",
-		"host_id": _host_id,
-		"host_ip": host_ip,
-		"tcp_port": tcp_port,
-		"room_name": room_name,
-		"host_station": station_name,
-		"stations_count": 1 + connected_stations.size(),
-		"tournament_active": not GameState.tournament_state.is_empty(),
-		"summary": summary,
-	}
-	var bytes := JSON.stringify(payload).to_utf8_buffer()
-	_udp_beacon.set_dest_address("255.255.255.255", DISCOVERY_PORT)
-	_udp_beacon.put_packet(bytes)
-	var parts := host_ip.split(".")
-	if parts.size() == 4 and not host_ip.begins_with("127."):
-		var bcast := "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]
-		_udp_beacon.set_dest_address(bcast, DISCOVERY_PORT)
-		_udp_beacon.put_packet(bytes)
-	for p: int in DISCOVERY_FALLBACK_PORTS:
-		_udp_beacon.set_dest_address("127.0.0.1", p)
-		_udp_beacon.put_packet(bytes)
+	LanNet.send_udp_beacon(self)
 
 
 func _poll_host(delta: float) -> void:
@@ -1035,212 +926,35 @@ func _apply_synced_state(msg: Dictionary) -> void:
 
 
 func _build_video_ctrl_dict() -> Dictionary:
-	return {
-		"type": "video_ctrl",
-		"active": video_stream_active,
-		"zoom_key": video_zoom_key,
-		"viewers": video_viewer_count,
-	}
+	return LanVideo.build_video_ctrl_dict(self)
 
 
 func _apply_video_ctrl_dict(d: Dictionary) -> void:
-	var act := bool(d.get("active", false))
-	var zkey := str(d.get("zoom_key", ""))
-	var vcnt := int(d.get("viewers", 0))
-	if act == video_stream_active and zkey == video_zoom_key and vcnt == video_viewer_count:
-		return
-	video_stream_active = act
-	video_zoom_key = zkey
-	video_viewer_count = vcnt
-	video_ctrl_changed.emit()
+	LanVideo.apply_video_ctrl_dict(self, d)
 
 
 func _recompute_video_ctrl(broadcast: bool) -> void:
-	if role != Role.HOST:
-		return
-	var modes: Array[String] = []
-	if not _host_watch_mode.is_empty():
-		modes.append(_host_watch_mode)
-	for pd: Dictionary in _peers:
-		if not str(pd.get("station", "")).is_empty():
-			var wm := str(pd.get("watch_mode", ""))
-			if not wm.is_empty():
-				modes.append(wm)
-	var vcnt := modes.size()
-	var act := vcnt > 0
-	var zkey := ""
-	if vcnt == 1 and modes[0].begins_with("zoom:"):
-		zkey = modes[0].substr(5)
-	var changed := (act != video_stream_active) or (zkey != video_zoom_key) or (vcnt != video_viewer_count)
-	video_stream_active = act
-	video_zoom_key = zkey
-	video_viewer_count = vcnt
-	if changed:
-		video_ctrl_changed.emit()
-		if broadcast:
-			var ctrl_msg := _build_video_ctrl_dict()
-			for pd: Dictionary in _peers:
-				if not str(pd.get("station", "")).is_empty():
-					_send_json(pd.get("peer") as StreamPeerTCP, ctrl_msg)
+	LanVideo.recompute_video_ctrl(self, broadcast)
 
 
 func _flush_peer_out_buf(sp: StreamPeerTCP, out_buf: PackedByteArray) -> PackedByteArray:
-	if sp == null or out_buf.is_empty():
-		return PackedByteArray()
-	var res := sp.put_partial_data(out_buf)
-	var err := int(res[0])
-	var sent := int(res[1])
-	if err != OK:
-		return PackedByteArray()
-	if sent <= 0:
-		return out_buf
-	if sent >= out_buf.size():
-		return PackedByteArray()
-	return out_buf.slice(sent)
+	return LanVideo.flush_peer_out_buf(sp, out_buf)
 
 
 func _poll_video_host() -> void:
-	if _video_server == null:
-		return
-	while _video_server.is_connection_available():
-		var vp := _video_server.take_connection()
-		if vp != null:
-			vp.set_no_delay(true)
-			_video_peers.append({"peer": vp, "buf": PackedByteArray(), "out_buf": PackedByteArray(), "watching": true})
-	for i in range(_video_peers.size() - 1, -1, -1):
-		var vdict: Dictionary = _video_peers[i]
-		var vp: StreamPeerTCP = vdict["peer"]
-		vp.poll()
-		var vst := vp.get_status()
-		if vst == StreamPeerTCP.STATUS_ERROR or vst == StreamPeerTCP.STATUS_NONE:
-			_video_peers.remove_at(i)
-			continue
-		if vst == StreamPeerTCP.STATUS_CONNECTED:
-			vdict["out_buf"] = _flush_peer_out_buf(vp, vdict["out_buf"] as PackedByteArray)
-			var avail := vp.get_available_bytes()
-			if avail > 0:
-				var res := vp.get_partial_data(avail)
-				if int(res[0]) == OK:
-					var buf: PackedByteArray = vdict["buf"]
-					buf.append_array(res[1] as PackedByteArray)
-					var consumed := _drain_video_packets(buf)
-					vdict["buf"] = consumed["buf"]
-					var pkts: Array = consumed["packets"]
-					var latest_by_key: Dictionary = {}
-					for pkt_dict: Dictionary in pkts:
-						var pmeta: Dictionary = pkt_dict["meta"] as Dictionary
-						if str(pmeta.get("ctrl", "")) == "watch":
-							vdict["watching"] = bool(pmeta.get("watching", false))
-							continue
-						var key := str(pmeta.get("key", ""))
-						if not key.is_empty():
-							latest_by_key[key] = pkt_dict
-					for key: String in latest_by_key:
-						var entry: Dictionary = latest_by_key[key]
-						var meta: Dictionary = entry["meta"]
-						var r_idx := int(meta.get("round_idx", -1))
-						var m_idx := int(meta.get("match_idx", -1))
-						if r_idx < 0 and key.contains("_"):
-							var k_parts := key.split("_")
-							if k_parts.size() >= 2:
-								r_idx = int(k_parts[0])
-								m_idx = int(k_parts[1])
-						var v_st := str(meta.get("station", ""))
-						if r_idx >= 0 and m_idx >= 0 and not _is_station_owner_of_match(r_idx, m_idx, v_st):
-							continue
-						var jpg: PackedByteArray = entry["jpg"]
-						live_video_frames[key] = {"meta": meta, "jpg": jpg}
-						live_video_frame_received.emit(key, meta, jpg)
-						_relay_video_packet(entry["raw"] as PackedByteArray, vdict)
+	LanVideo.poll_video_host(self)
 
 
 func _poll_video_client(delta: float = 0.0) -> void:
-	if _video_client_peer == null:
-		if _client_was_connected and not host_ip.is_empty():
-			_video_retry_timer += delta
-			if _video_retry_timer >= 2.0:
-				_video_retry_timer = 0.0
-				_video_client_peer = StreamPeerTCP.new()
-				if _video_client_peer.connect_to_host(host_ip, tcp_port + VIDEO_PORT_OFFSET) != OK:
-					_video_client_peer = null
-				_video_client_buf.clear()
-				_video_client_out_buf.clear()
-				_video_client_sent_watch = false
-		return
-	_video_client_peer.poll()
-	var vst := _video_client_peer.get_status()
-	if vst == StreamPeerTCP.STATUS_NONE or vst == StreamPeerTCP.STATUS_ERROR:
-		_video_client_peer = null
-		_video_client_buf.clear()
-		_video_client_out_buf.clear()
-		_video_client_sent_watch = false
-		_video_retry_timer = 0.0
-		return
-	if vst == StreamPeerTCP.STATUS_CONNECTED:
-		if not _video_client_sent_watch:
-			_video_client_sent_watch = true
-			_video_client_out_buf.append_array(pack_video_packet({"ctrl": "watch", "watching": not _local_watch_mode.is_empty()}, PackedByteArray()))
-		_video_client_out_buf = _flush_peer_out_buf(_video_client_peer, _video_client_out_buf)
-		var avail := _video_client_peer.get_available_bytes()
-		if avail > 0:
-			var res := _video_client_peer.get_partial_data(avail)
-			if int(res[0]) == OK:
-				_video_client_buf.append_array(res[1] as PackedByteArray)
-				var consumed := _drain_video_packets(_video_client_buf)
-				_video_client_buf = consumed["buf"]
-				var pkts: Array = consumed["packets"]
-				var latest_by_key: Dictionary = {}
-				for pkt_dict: Dictionary in pkts:
-					var key := str(pkt_dict["meta"].get("key", ""))
-					if not key.is_empty():
-						latest_by_key[key] = pkt_dict
-				for key: String in latest_by_key:
-					var entry: Dictionary = latest_by_key[key]
-					var meta: Dictionary = entry["meta"]
-					var jpg: PackedByteArray = entry["jpg"]
-					live_video_frames[key] = {"meta": meta, "jpg": jpg}
-					live_video_frame_received.emit(key, meta, jpg)
+	LanVideo.poll_video_client(self, delta)
 
 
 func _drain_video_packets(buf: PackedByteArray) -> Dictionary:
-	var packets: Array[Dictionary] = []
-	var cur := buf
-	while cur.size() >= 4:
-		var total_len := cur.decode_u32(0)
-		if total_len < 2 or total_len > MAX_VIDEO_FRAME_BYTES:
-			cur = PackedByteArray()
-			break
-		if cur.size() < 4 + total_len:
-			break
-		var meta_len := cur.decode_u16(4)
-		if 2 + meta_len > total_len:
-			cur = cur.slice(4 + total_len)
-			continue
-		var meta_bytes := cur.slice(6, 6 + meta_len)
-		var jpg := cur.slice(6 + meta_len, 4 + total_len)
-		var raw := cur.slice(0, 4 + total_len)
-		cur = cur.slice(4 + total_len)
-		var parsed: Variant = JSON.parse_string(meta_bytes.get_string_from_utf8())
-		if parsed is Dictionary:
-			packets.append({"meta": parsed as Dictionary, "jpg": jpg, "raw": raw})
-	return {"buf": cur, "packets": packets}
+	return LanVideo.drain_video_packets(buf, MAX_VIDEO_FRAME_BYTES)
 
 
 func _relay_video_packet(raw_pkt: PackedByteArray, ignore_peer: Dictionary) -> void:
-	if role != Role.HOST or raw_pkt.is_empty():
-		return
-	for vp_dict: Dictionary in _video_peers:
-		if vp_dict == ignore_peer or not bool(vp_dict.get("watching", true)):
-			continue
-		var vp: StreamPeerTCP = vp_dict.get("peer")
-		if vp != null:
-			vp.poll()
-			if vp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-				var rem := _flush_peer_out_buf(vp, vp_dict["out_buf"] as PackedByteArray)
-				if not rem.is_empty():
-					vp_dict["out_buf"] = rem
-					continue
-				vp_dict["out_buf"] = _flush_peer_out_buf(vp, raw_pkt)
+	LanVideo.relay_video_packet(self, raw_pkt, ignore_peer)
 
 
 func _erase_live_match(round_idx: int, match_idx: int) -> void:
@@ -1277,29 +991,4 @@ func _send_json(sp: StreamPeerTCP, payload: Dictionary) -> void:
 
 
 static func _normalize_state_ints(st: Dictionary) -> Dictionary:
-	var out := st.duplicate(true)
-	for key: String in ["bracket_size", "human_count", "difficulty", "wins_needed", "current_round", "current_match"]:
-		if out.has(key):
-			out[key] = int(out[key])
-	if out.has("participants") and out["participants"] is Array:
-		for p in out["participants"]:
-			if p is Dictionary and p.has("id"):
-				p["id"] = int(p["id"])
-	if out.has("champion") and out["champion"] is Dictionary and (out["champion"] as Dictionary).has("id"):
-		out["champion"]["id"] = int(out["champion"]["id"])
-	if out.has("runner_up") and out["runner_up"] is Dictionary and (out["runner_up"] as Dictionary).has("id"):
-		out["runner_up"]["id"] = int(out["runner_up"]["id"])
-	if out.has("rounds") and out["rounds"] is Array:
-		for r_arr in out["rounds"]:
-			if r_arr is Array:
-				for md in r_arr:
-					if not (md is Dictionary):
-						continue
-					for ik: String in ["round_idx", "match_idx", "started_at_ms"]:
-						if md.has(ik):
-							md[ik] = int(md[ik])
-					for slot_k: String in ["p1", "p2", "winner", "loser"]:
-						var sv: Variant = md.get(slot_k)
-						if sv is Dictionary and (sv as Dictionary).has("id"):
-							(sv as Dictionary)["id"] = int((sv as Dictionary)["id"])
-	return out
+	return LanNet.normalize_state_ints(st)

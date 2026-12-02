@@ -19,6 +19,9 @@ const MAX_GUARD := 100.0
 const GUARD_REGEN_DELAY := 0.60
 const GUARD_REGEN_RATE := 28.0
 const MotoGirlStrikerClass = preload("res://core/combat/moto_girl_striker.gd")
+const FighterSpecials := preload("res://core/fighter/fighter_specials.gd")
+const FighterDomain := preload("res://core/fighter/fighter_domain.gd")
+const FighterVisuals := preload("res://core/fighter/fighter_visuals.gd")
 const STEP_IN_SPEEDS := {
 	"l1": 190.0,
 	"l2": 230.0,
@@ -141,252 +144,7 @@ func setup(d: CharacterData, player: int, gy: float, half: float, input_prefix: 
 	rig = SpriteRig.try_create(d.sprite_dir)
 	if rig != null:
 		add_child(rig)
-	if saiyan_aura != null:
-		saiyan_aura.queue_free()
-		saiyan_aura = null
-	if card_aura != null:
-		card_aura.queue_free()
-		card_aura = null
-	if fury_aura != null:
-		fury_aura.queue_free()
-		fury_aura = null
-	if eloquence_aura != null:
-		eloquence_aura.queue_free()
-		eloquence_aura = null
-	if saiyan_aura != null:
-		saiyan_aura.domain_mode = (domain_on or transform_time > 0.0)
-		if saiyan_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			saiyan_aura.active = false
-	if stress_aura != null:
-		stress_aura.queue_free()
-		stress_aura = null
-	if drunk_aura != null:
-		drunk_aura.queue_free()
-		drunk_aura = null
-	if profe_aura != null:
-		profe_aura.queue_free()
-		profe_aura = null
-	if carito_aura != null:
-		carito_aura.queue_free()
-		carito_aura = null
-	if ronald_aura != null:
-		ronald_aura.queue_free()
-		ronald_aura = null
-	if fabian_aura != null:
-		fabian_aura.queue_free()
-		fabian_aura = null
-	if santiago_aura != null:
-		santiago_aura.queue_free()
-		santiago_aura = null
-	if borrego_aura != null:
-		borrego_aura.queue_free()
-		borrego_aura = null
-	if wilson_aura != null:
-		wilson_aura.queue_free()
-		wilson_aura = null
-	_base_frames = rig.sprite_frames if rig != null else null
-	_domain_frames = null
-	if d.id == "c1":
-		saiyan_aura = BinarySaiyanAuraClass.new()
-		saiyan_aura.z_index = -1
-		add_child(saiyan_aura)
-		var adom_rig := SpriteRig.try_create("abner_domain")
-		if adom_rig != null:
-			_domain_frames = adom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			adom_rig.queue_free()
-	elif d.id == "c2":
-		card_aura = CardGamblerAuraClass.new()
-		card_aura.z_index = -1
-		add_child(card_aura)
-		var jdom_rig := SpriteRig.try_create("juls_domain")
-		if jdom_rig != null:
-			_domain_frames = jdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			jdom_rig.queue_free()
-	elif d.id == "c3":
-		fury_aura = FuryDealerAuraClass.new()
-		fury_aura.z_index = -1
-		add_child(fury_aura)
-		var ddom_rig := SpriteRig.try_create("david_domain")
-		if ddom_rig != null:
-			_domain_frames = ddom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			ddom_rig.queue_free()
-	elif d.id == "c4":
-		eloquence_aura = EloquenceAuraClass.new()
-		eloquence_aura.z_index = -1
-		add_child(eloquence_aura)
-		var mdom_rig := SpriteRig.try_create("miguel_domain")
-		if mdom_rig != null:
-			_domain_frames = mdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			mdom_rig.queue_free()
-		_setup_goddess_rig()
-	elif d.id == "c5":
-		stress_aura = StressPurpleAuraClass.new()
-		stress_aura.z_index = -1
-		add_child(stress_aura)
-		var ndom_rig := SpriteRig.try_create("negro_domain")
-		if ndom_rig != null:
-			_domain_frames = ndom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			ndom_rig.queue_free()
-	elif d.id == "c6":
-		drunk_aura = DrunkHeartbreakAuraClass.new()
-		drunk_aura.z_index = -1
-		add_child(drunk_aura)
-		var c6dom_rig := SpriteRig.try_create("cetina_domain")
-		if c6dom_rig != null:
-			_domain_frames = c6dom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			c6dom_rig.queue_free()
-	elif d.id == "c7":
-		profe_aura = ProfeBossAuraClass.new()
-		profe_aura.z_index = -1
-		add_child(profe_aura)
-		var dom_rig := SpriteRig.try_create("profe_domain")
-		if dom_rig != null:
-			_domain_frames = dom_rig.sprite_frames
-			dom_rig.queue_free()
-	elif d.id == "c8":
-		carito_aura = CaritoAuraClass.new()
-		carito_aura.z_index = -1
-		add_child(carito_aura)
-		var cdom_rig := SpriteRig.try_create("carito_domain")
-		if cdom_rig != null:
-			_domain_frames = cdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			cdom_rig.queue_free()
-	elif d.id == "c9":
-		ronald_aura = RonaldAuraClass.new()
-		ronald_aura.z_index = -1
-		add_child(ronald_aura)
-		var rdom_rig := SpriteRig.try_create("ronald_domain")
-		if rdom_rig != null:
-			_domain_frames = rdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			rdom_rig.queue_free()
-	elif d.id == "c10":
-		fabian_aura = FabianAuraClass.new()
-		fabian_aura.z_index = -1
-		add_child(fabian_aura)
-		var fdom_rig := SpriteRig.try_create("fabian_domain")
-		if fdom_rig != null:
-			_domain_frames = fdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			fdom_rig.queue_free()
-	elif d.id == "c11":
-		santiago_aura = SantiagoAuraClass.new()
-		santiago_aura.z_index = -1
-		add_child(santiago_aura)
-		var sdom_rig := SpriteRig.try_create("santiago_domain")
-		if sdom_rig != null:
-			_domain_frames = sdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			sdom_rig.queue_free()
-	elif d.id == "c12":
-		borrego_aura = BorregoAuraClass.new()
-		borrego_aura.z_index = -1
-		add_child(borrego_aura)
-		var bdom_rig := SpriteRig.try_create("borrego_domain")
-		if bdom_rig != null:
-			_domain_frames = bdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			bdom_rig.queue_free()
-	elif d.id == "c13":
-		wilson_aura = WilsonAuraClass.new()
-		wilson_aura.z_index = -1
-		add_child(wilson_aura)
-		var wdom_rig := SpriteRig.try_create("wilson_domain")
-		if wdom_rig != null:
-			_domain_frames = wdom_rig.sprite_frames
-			if _base_frames != null:
-				for anim_name in _base_frames.get_animation_names():
-					if not _domain_frames.has_animation(anim_name):
-						_domain_frames.add_animation(anim_name)
-						_domain_frames.set_animation_speed(anim_name, _base_frames.get_animation_speed(anim_name))
-						_domain_frames.set_animation_loop(anim_name, _base_frames.get_animation_loop(anim_name))
-						for fi in _base_frames.get_frame_count(anim_name):
-							_domain_frames.add_frame(anim_name, _base_frames.get_frame_texture(anim_name, fi))
-			wdom_rig.queue_free()
+	FighterVisuals.setup_auras_and_domain(self, d)
 	reset_round(0.0, 1)
 	meter = 0.0
 
@@ -1131,986 +889,151 @@ func die() -> void:
 # ---------------------------------------------------------------- Expansión de Dominio
 
 func _fire() -> void:
-	Sfx.play("proj_card" if (data != null and data.id in ["c2", "c3"]) else "proj_code")
-	if data != null and data.id == "c2":
-		var is_heavy := (atk.key == "sb")
-		var angles := [-14.0, -8.5, -3.0, 3.0, 8.5, 14.0] if is_heavy else [-8.0, 0.0, 8.0]
-		var textures := [
-			"res://assets/vfx/cards/card_10s.png",
-			"res://assets/vfx/cards/card_6h.png",
-			"res://assets/vfx/cards/card_9d.png",
-			"res://assets/vfx/cards/card_7c.png",
-			"res://assets/vfx/cards/card_as.png",
-			"res://assets/vfx/cards/card_6h.png",
-		]
-		for i in angles.size():
-			var p := Projectile.new()
-			p.setup(self, atk, facing, angles[i], textures[i % textures.size()])
-			var y_off := (float(i) - float(angles.size() - 1) * 0.5) * 9.0
-			p.position = position + Vector2(facing * (58.0 + float(i % 2) * 14.0), atk.offset.y + y_off)
-			get_parent().add_child(p)
-		if is_heavy:
-			spark.emit(position + Vector2(0, -195), "¡10 + 6 = 16!", Color("e63946"))
-		return
-
-	if data != null and data.id == "c3":
-		if atk.key == "sb":
-			MotoGirlStrikerClass.spawn(get_parent(), Vector2(position.x + facing * 42.0, ground_y), facing)
-			var p_moto := Projectile.new()
-			p_moto.setup(self, atk, facing, 0.0, "moto_wheelie")
-			p_moto.position = Vector2(position.x + facing * 74.0, ground_y - 76.0)
-			get_parent().add_child(p_moto)
-			if domain_on:
-				var p_moto2 := Projectile.new()
-				p_moto2.setup(self, atk, facing, -4.0, "moto_wheelie")
-				p_moto2.position = Vector2(position.x + facing * 12.0, ground_y - 94.0)
-				get_parent().add_child(p_moto2)
-				spark.emit(position + Vector2(0, -195), "¡PIQUE TURBO!", Color("ff4500"))
-			elif rage_time > 0.0:
-				var sa_chip: AttackData = data.moves.get("sa", atk)
-				for ang: float in [-6.0, 6.0]:
-					var p_flank := Projectile.new()
-					p_flank.setup(self, sa_chip, facing, ang, "res://assets/vfx/cards/casino_chip.png")
-					p_flank.position = position + Vector2(facing * 56.0, -108.0)
-					get_parent().add_child(p_flank)
-				spark.emit(position + Vector2(0, -195), "¡PIQUE FURIOSO!", Color("ff6b00"))
-			else:
-				spark.emit(position + Vector2(0, -195), "¿TIENES MOTO?", Color("ffaa00"))
-			return
-		var chip_angles: Array[float] = [-3.5, 0.0, 3.5]
-		for i in chip_angles.size():
-			var p_chip := Projectile.new()
-			p_chip.setup(self, atk, facing, chip_angles[i], "res://assets/vfx/cards/casino_chip.png")
-			var y_off: float = (float(i) - 1.0) * 14.0
-			var x_off: float = 76.0 if i == 1 else 54.0
-			p_chip.position = position + Vector2(facing * x_off, atk.offset.y + y_off)
-			get_parent().add_child(p_chip)
-		return
-
-	if data != null and data.id == "c5":
-		if atk.key == "sb":
-			for i in 3:
-				var pb := Projectile.new()
-				pb.setup(self, atk, facing, (float(i) - 1.0) * 9.5)
-				pb.position = position + Vector2(facing * 64.0, atk.offset.y + (float(i) - 1.0) * 14.0)
-				get_parent().add_child(pb)
-			spark.emit(position + Vector2(0, -198), "¡HAT-TRICK DE RABIA!", Color("e879f9"))
-			return
-		var p_ball := Projectile.new()
-		p_ball.setup(self, atk, facing)
-		p_ball.position = position + Vector2(facing * 62.0, atk.offset.y)
-		get_parent().add_child(p_ball)
-		return
-
-	if data != null and data.id == "c6":
-		var jitter_max: float = 16.0 if domain_on else 0.0
-		if atk.key == "sb":
-			var base_angs: Array[float] = [-12.0, 0.0, 12.0]
-			for i in base_angs.size():
-				var p_bot := Projectile.new()
-				var ang: float = base_angs[i] + (randf_range(-jitter_max, jitter_max) if jitter_max > 0.0 else 0.0)
-				p_bot.setup(self, atk, facing, ang)
-				p_bot.position = position + Vector2(facing * 64.0, atk.offset.y + (float(i) - 1.0) * 14.0)
-				get_parent().add_child(p_bot)
-			spark.emit(position + Vector2(0, -198), "¡RONDA DE TRAGOS!", Color("f59e0b"))
-			return
-		var p_b := Projectile.new()
-		var ang_single: float = randf_range(-jitter_max, jitter_max) if jitter_max > 0.0 else 0.0
-		p_b.setup(self, atk, facing, ang_single)
-		p_b.position = position + Vector2(facing * 62.0, atk.offset.y)
-		get_parent().add_child(p_b)
-		return
-
-	if data != null and data.id == "c7":
-		if atk.key == "sb":
-			var p_angs: Array[float] = [-10.0, 0.0, 10.0]
-			for i in p_angs.size():
-				var pp := Projectile.new()
-				pp.setup(self, atk, facing, p_angs[i])
-				pp.position = position + Vector2(facing * 64.0, atk.offset.y + (float(i) - 1.0) * 14.0)
-				get_parent().add_child(pp)
-			spark.emit(position + Vector2(0, -198), "¡NOTA 0.0!", Color("fbbf24"))
-			return
-		var p_err := Projectile.new()
-		p_err.setup(self, atk, facing)
-		p_err.position = position + Vector2(facing * 62.0, atk.offset.y)
-		get_parent().add_child(p_err)
-		return
-
-	if data != null and data.id == "c1" and atk.key == "sb":
-		# Monstruo 1: embiste desde Abner
-		var pm1 := Projectile.new()
-		pm1.setup(self, atk, facing, 0.0)
-		pm1.position = Vector2(position.x + facing * 66.0, ground_y - 74.0)
-		get_parent().add_child(pm1)
-		# Monstruo 2: embosca desde el lado opuesto (detrás del rival)
-		var opp_x: float = opp.position.x if opp != null else (position.x + facing * 220.0)
-		var pm2 := Projectile.new()
-		pm2.setup(self, atk, -facing, 0.0)
-		pm2.position = Vector2(clampf(opp_x + facing * 250.0, -stage_half, stage_half), ground_y - 82.0)
-		get_parent().add_child(pm2)
-		# Monstruo 3 (Dominio): salta en picada desde arriba en diagonal
-		if domain_on:
-			var pm3 := Projectile.new()
-			pm3.setup(self, atk, facing, 32.0)
-			pm3.position = Vector2(clampf(opp_x - facing * 190.0, -stage_half, stage_half), ground_y - 245.0)
-			get_parent().add_child(pm3)
-		spark.emit(position + Vector2(0, -195), "¡SUDO FORK BOMB!", Color("33ff73"))
-		return
-
-	var p := Projectile.new()
-	p.setup(self, atk, facing)
-	p.position = position + Vector2(facing * 60.0, atk.offset.y)
-	get_parent().add_child(p)
+	FighterSpecials.fire(self)
 
 
-## Cold Brew: derrama un charco frente al rival que lo congela y ralentiza.
 func _pour() -> void:
-	var p := CoffeePuddle.new()
-	p.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 110.0, 260.0) if opp != null else 200.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	p.position = Vector2(x, ground_y)
-	get_parent().add_child(p)
-	Sfx.play("puddle_splash")
-	spark.emit(position + Vector2(0, -200), "COLD BREW", Color("4cc9f0"))
+	FighterSpecials.pour(self)
 
 
 func _drink() -> void:
-	coffee_time = 6.0
-	hp = minf(data.max_hp, hp + 40.0)
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -200), "ESPRESSO", Color("c8873a"))
+	FighterSpecials.drink(self)
 
 
-## El 16 Maldito (Juls): saca [10♠] y [6♥], se van juntando sobre él y al unirse lanzan el ataque tocho GETSUGA 16.
 func _curse_16() -> void:
-	curse_16_time = 7.5
-	fusion_16_active = true
-	fusion_16_timer = 1.6
-	meter = minf(100.0, meter + 16.0)
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -200), "¡10♠ y 6♥ CONVERGEN...!", Color("e63946"))
-	shake.emit(6.0)
+	FighterSpecials.curse_16(self)
 
 
 func _fire_getsuga_16() -> void:
-	if get_parent() == null or state == S.KO:
-		return
-	var ga := AttackData.new()
-	ga.key = "getsuga_16"
-	ga.damage = 165.0
-	ga.hitstun = 34
-	ga.blockstun = 18
-	ga.knockback = 540.0
-	ga.launch = 620.0
-	ga.proj_speed = 1050.0
-	ga.size = Vector2(180, 180)
-	ga.offset = Vector2(0, -110)
-	ga.proj_text = "16"
-	var p := Projectile.new()
-	p.setup(self, ga, facing, 0.0)
-	p.position = position + Vector2(facing * 80.0, -110.0)
-	get_parent().add_child(p)
-	CardBurst.spawn(get_parent(), position + Vector2(0, -145), 22, false)
-	BinaryBurst.spawn(get_parent(), position + Vector2(0, -145), 16, Color("e63946"))
-	Sfx.play("hit_heavy")
-	shake.emit(16.0)
-	spark.emit(position + Vector2(0, -210), "¡10 + 6 = 16! ¡GETSUGA 16!", Color("ffd166"))
+	FighterSpecials.fire_getsuga_16(self)
 
 
-## Trampa de Baraja (Juls): coloca naipes cortantes en el suelo frente al rival.
 func _card_trap() -> void:
-	var t: Node2D = CardTrapClass.new()
-	t.setup(self)
-	var x := clampf(position.x + facing * 240.0, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "TRAMPA [10+6=16]", Color("e63946"))
+	FighterSpecials.card_trap(self)
 
 
-## Furia del Crupier (David): cura, da medidor, activa aura y +35% daño / +25% velocidad por 6.5 s.
 func _rage_buff() -> void:
-	rage_time = 6.5
-	hp = minf(data.max_hp, hp + 40.0)
-	meter = minf(100.0, meter + 18.0)
-	if fury_aura != null:
-		fury_aura.domain_mode = true
-		fury_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -200), "¡HOUSE RULES! (+35% DMG)", Color("ff6b00"))
-	shake.emit(6.0)
+	FighterSpecials.rage_buff(self)
 
 
-## Mina de Ficha (David): planta fichas explosivas ardientes frente al rival.
 func _chip_mine() -> void:
-	var t: Node2D = CardTrapClass.new()
-	t.setup(self, true)
-	var dist := clampf(absf(opp.position.x - position.x), 110.0, 250.0) if opp != null else 200.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡SPLIT THE POT!", Color("ffaa00"))
+	FighterSpecials.chip_mine(self)
 
 
-## ¡Amor, Míralo! (Miguel): llama a su novia para atacar en conjunto.
 func _amor_combo() -> void:
-	if domain_on or transform_time > 0.0:
-		EloquenceBurst.spawn(get_parent(), position + Vector2(facing * 75.0, -90.0), 22, true)
-		spark.emit(position + Vector2(0, -205), "¡JUICIO DIVINO!", Color("ffd166"))
-	else:
-		var target_x := clampf(position.x + facing * 95.0, -stage_half, stage_half)
-		AmorStriker.spawn(get_parent(), Vector2(target_x, ground_y), facing, "combo", false)
-		spark.emit(position + Vector2(0, -205), "¡AMOR, MÍRALO!", Color("ffd166"))
-	Sfx.play("powerup")
+	FighterSpecials.amor_combo(self)
 
 
-## Poder de Convencimiento (Miguel): cura un poco, da velocidad/daño y carga Dominio.
 func _eloquence_buff() -> void:
-	rage_time = 6.0
-	hp = minf(data.max_hp, hp + 35.0)
-	meter = minf(100.0, meter + 18.0)
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -200), "¡CONVENCIDO! (+30% DMG)", Color("ffd166"))
+	FighterSpecials.eloquence_buff(self)
 
 
-## Emboscada de Pareja (Miguel): deja un punto de charla donde Amor sale por sorpresa.
 func _amor_trap() -> void:
-	var t: Node2D = AmorTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 110.0, 240.0) if opp != null else 200.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡EMBOSCADA DE PAREJA!", Color("ffd166"))
+	FighterSpecials.amor_trap(self)
 
 
-## ¡YA ME ESTRESÉ! (Negro): se pone morado, cura un poco, sube daño/velocidad y carga Dominio.
 func _stress_buff() -> void:
-	rage_time = 6.5
-	hp = minf(data.max_hp, hp + 45.0)
-	meter = minf(100.0, meter + 20.0)
-	if saiyan_aura != null:
-		saiyan_aura.domain_mode = (domain_on or transform_time > 0.0)
-		if saiyan_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			saiyan_aura.active = false
-	if stress_aura != null:
-		stress_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡YA ME ESTRESÉ! (+35% DMG)", Color("e879f9"))
-	shake.emit(6.0)
+	FighterSpecials.stress_buff(self)
 
 
-## ¡TARJETA ROJA! (Negro): planta cono + tarjeta roja en el suelo; expulsa y frena al rival.
 func _redcard_trap() -> void:
-	var t: Node2D = RedCardTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 110.0, 240.0) if opp != null else 200.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡TARJETA ROJA!", Color("ef4444"))
+	FighterSpecials.redcard_trap(self)
 
 
-## Celular y Tusa (Cetina): mira mujeres en el teléfono, recarga bastante energía, cura un poco y sube daño.
 func _phone_recharge() -> void:
-	rage_time = 6.5
-	hp = minf(data.max_hp, hp + 30.0)
-	meter = minf(100.0, meter + 16.0)
-	if drunk_aura != null:
-		drunk_aura.domain_mode = true
-		drunk_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡QUÉ LINDAS... POR QUÉ NO ME AMAN! 💔", Color("fb7185"))
-	shake.emit(5.0)
+	FighterSpecials.phone_recharge(self)
 
 
-## ¡Visto ✓✓ y Charco! (Cetina): trampa de licor + vidrios y notificación de Visto en el suelo.
 func _visto_trap() -> void:
-	var t: Node2D = VistoTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 110.0, 240.0) if opp != null else 200.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡VISTO ✓✓!", Color("38bdf8"))
+	FighterSpecials.visto_trap(self)
 
 
-## Un Sorbo y Sigan (Cristian): toma de su termo negro 🤙, cura HP, da medidor y activa Modo Exigente.
 func _profe_coffee() -> void:
-	rage_time = 6.0
-	hp = minf(data.max_hp, hp + 85.0)
-	meter = minf(100.0, meter + 12.0)
-	if profe_aura != null:
-		profe_aura.active = true
-	if carito_aura != null:
-		carito_aura.neko_mode = true
-		carito_aura.active = true
-	if ronald_aura != null:
-		ronald_aura.active = true
-	if fabian_aura != null:
-		fabian_aura.mugetsu_mode = true
-		fabian_aura.active = true
-	if santiago_aura != null:
-		santiago_aura.titan_mode = true
-		santiago_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡UN SORBO Y SIGAN! 🤙", Color("fbbf24"))
-	shake.emit(5.0)
+	FighterSpecials.profe_coffee(self)
 
 
-## ¡Parcial Sorpresa! (Cristian): coloca sello QUIZ en el suelo que detona y ralentiza al rival.
 func _quiz_trap() -> void:
-	var t: Node2D = QuizTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 110.0, 240.0) if opp != null else 200.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡PARCIAL SORPRESA!", Color("fbbf24"))
+	FighterSpecials.quiz_trap(self)
 
 
-## Arte Latte Perfecto (Carito): toma su café con arte latte, cura +70 HP y +25% velocidad 6s.
 func _coffee_cat() -> void:
-	coffee_time = 6.0
-	hp = minf(data.max_hp, hp + 70.0)
-	if carito_aura != null:
-		carito_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡ARTE LATTE PERFECTO!", Color("f3c68f"))
+	FighterSpecials.coffee_cat(self)
 
 
-## ¡Michi al Ataque! (Carito): invoca un gatito negro en el suelo que salta y araña al rival.
 func _michi_trap() -> void:
-	var t: Node2D = MichiTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 100.0, 230.0) if opp != null else 190.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡MICHI AL ATAQUE!", Color("ff8fab"))
+	FighterSpecials.michi_trap(self)
 
 
-## Subir el Beat (Ronald): cura +65 HP, +28% velocidad 6s y activa RonaldAura.
 func _disco_beat() -> void:
-	coffee_time = 6.0
-	hp = minf(data.max_hp, hp + 65.0)
-	if ronald_aura != null:
-		ronald_aura.active = true
-	if fabian_aura != null:
-		fabian_aura.mugetsu_mode = true
-		fabian_aura.active = true
-	if santiago_aura != null:
-		santiago_aura.titan_mode = true
-		santiago_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡SUBIR EL BEAT!", Color("22d3ee"))
+	FighterSpecials.disco_beat(self)
 
 
-## Pista Electrizante (Ronald): coloca baldosa iluminada 80s en el suelo que lanza al rival.
 func _dance_trap() -> void:
-	var t: Node2D = DanceTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 100.0, 230.0) if opp != null else 190.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡PISTA ELECTRIZANTE!", Color("f472b6"))
+	FighterSpecials.dance_trap(self)
 
 
-## Arquitectura Zen (Fabian): cura +65 HP, +28% velocidad 6s y activa FabianAura encima del sprite.
 func _fabian_zen() -> void:
-	coffee_time = 7.0
-	hp = minf(data.max_hp, hp + 80.0)
-	if fabian_aura != null:
-		fabian_aura.mugetsu_mode = (domain_on or transform_time > 0.0)
-		fabian_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡ARQUITECTURA ZEN!", Color("2dd4bf"))
+	FighterSpecials.fabian_zen(self)
 
 
-## Arquitectura de Variables (Fabian): coloca sigilo holográfico en el suelo que detona al pisarlo.
 func _var_trap() -> void:
-	var t: Node2D = VarTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 100.0, 230.0) if opp != null else 190.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡ARQUITECTURA DE VARIABLES!", Color("2dd4bf"))
+	FighterSpecials.var_trap(self)
 
 
-## Pre-Entreno (Santiago): cura +65 HP, +28% velocidad 6s y activa SantiagoAura detrás del sprite.
 func _santiago_preworkout() -> void:
-	coffee_time = 6.0
-	hp = minf(data.max_hp, hp + 65.0)
-	if santiago_aura != null:
-		santiago_aura.titan_mode = (domain_on or transform_time > 0.0)
-		santiago_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡PRE-ENTRENO ACTIVO!", Color("fb923c"))
+	FighterSpecials.santiago_preworkout(self)
 
 
-## Récord Personal (Santiago): coloca grieta sísmica volcánica en el suelo que detona al pisarla.
 func _gym_trap() -> void:
-	var t: Node2D = GymTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 100.0, 230.0) if opp != null else 190.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡RÉCORD PERSONAL!", Color("fb923c"))
+	FighterSpecials.gym_trap(self)
 
 
-## Siesta Estratégica (Borrego): cura +65 HP, +28% velocidad 6s y activa BorregoAura detrás del sprite.
 func _borrego_siesta() -> void:
-	coffee_time = 6.0
-	hp = minf(data.max_hp, hp + 65.0)
-	if borrego_aura != null:
-		borrego_aura.angel_mode = (domain_on or transform_time > 0.0)
-		borrego_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡SIESTA ESTRATÉGICA!", Color("38bdf8"))
+	FighterSpecials.borrego_siesta(self)
 
 
-## Sello Celestial (Borrego): coloca sigilo dorado en el suelo que detona al pisarlo.
 func _halo_trap() -> void:
-	var t: Node2D = HaloTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 100.0, 230.0) if opp != null else 190.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡SELLO CELESTIAL!", Color("facc15"))
+	FighterSpecials.halo_trap(self)
 
 
-## Segundo Aire (Wilson): hidratación rápida en ruta, cura +65 HP, +28% velocidad 6s y activa WilsonAura.
 func _wilson_segundo_aire() -> void:
-	coffee_time = 6.0
-	hp = minf(data.max_hp, hp + 65.0)
-	if wilson_aura != null:
-		wilson_aura.summit_mode = (domain_on or transform_time > 0.0)
-		wilson_aura.active = true
-	Sfx.play("powerup")
-	spark.emit(position + Vector2(0, -205), "¡SEGUNDO AIRE!", Color("10b981"))
+	FighterSpecials.wilson_segundo_aire(self)
 
 
-## ¡Fuera Caretas! (Wilson): coloca baliza esmeralda de senderismo en el piso que detona al pisarla.
 func _trail_trap() -> void:
-	var t: Node2D = TrailTrapClass.new()
-	t.setup(self)
-	var dist := clampf(absf(opp.position.x - position.x), 100.0, 230.0) if opp != null else 190.0
-	var x := clampf(position.x + facing * dist, -stage_half, stage_half)
-	t.position = Vector2(x, ground_y)
-	get_parent().add_child(t)
-	Sfx.play("trap_set")
-	spark.emit(position + Vector2(0, -200), "¡FUERA CARETAS!", Color("10b981"))
+	FighterSpecials.trail_trap(self)
 
 
-## Teletransporte: Abner (0 y 1), Juls (cartas), David (fichas/furia), Miguel (elocuencia), Negro (apagón + reflector).
 func teleport() -> void:
-	tp_cd = 1.6
-	tp_evade_win = 0.42
-	ib.clear()
-	state = S.SCRIPTED
-	ghost = true
-	vel = Vector2.ZERO
-	Sfx.play("teleport")
-	var is_cards := (data != null and data.id == "c2")
-	var is_chips := (data != null and data.id == "c3")
-	var is_eloquence := (data != null and data.id == "c4")
-	var is_blackout := (data != null and data.id == "c5")
-	var is_drunk := (data != null and data.id == "c6")
-	var green := Color(0.2, 1.0, 0.45)
-	var bo: BlackoutTeleport = null
-	if is_chips:
-		CardBurst.spawn(get_parent(), position + Vector2(0, -90), 22, false, true)
-		shake.emit(5.0)
-	elif is_cards:
-		CardBurst.spawn(get_parent(), position + Vector2(0, -90), 26, false)
-	elif is_eloquence:
-		EloquenceBurstClass.spawn(get_parent(), position + Vector2(0, -90), 20, false)
-		shake.emit(4.0)
-	elif is_blackout:
-		bo = BlackoutTeleportClass.start(get_parent(), position)
-		shake.emit(4.0)
-	elif is_drunk:
-		BinaryBurst.spawn(get_parent(), position + Vector2(0, -90), 22, Color("f59e0b"))
-		spark.emit(position + Vector2(0, -190), "¿DÓNDE ESTOY?", Color("f59e0b"))
-	else:
-		BinaryBurst.spawn(get_parent(), position + Vector2(0, -90), 30, green)
-	await get_tree().create_timer(0.18).timeout
-	var dest := opp.position.x - opp.facing * 110.0
-	if absf(dest) > stage_half:
-		dest = opp.position.x + opp.facing * 110.0
-	position.x = clampf(dest, -stage_half, stage_half)
-	if is_chips:
-		CardBurst.spawn(get_parent(), position + Vector2(0, -90), 26, true, true)
-		shake.emit(7.0)
-	elif is_cards:
-		CardBurst.spawn(get_parent(), position + Vector2(0, -90), 26, true)
-	elif is_eloquence:
-		EloquenceBurstClass.spawn(get_parent(), position + Vector2(0, -90), 22, true)
-		shake.emit(5.0)
-	elif is_blackout:
-		if bo != null and is_instance_valid(bo):
-			bo.switch_to_spotlight(position)
-		BinaryBurst.spawn(get_parent(), position + Vector2(0, -90), 18, Color("c084fc"))
-		shake.emit(6.0)
-	elif is_drunk:
-		BinaryBurst.spawn(get_parent(), position + Vector2(0, -90), 24, Color("7c3aed"))
-		spark.emit(position + Vector2(0, -190), "¡AQUÍ ERA! *HIP*", Color("fb7185"))
-	elif data != null and data.id == "c7":
-		BinaryBurst.spawn(get_parent(), position + Vector2(0, -90), 28, Color("fbbf24"))
-		spark.emit(position + Vector2(0, -195), "¡REVISIÓN DE CÓDIGO!", Color("fbbf24"))
-		shake.emit(6.0)
-	else:
-		BinaryBurst.spawn(get_parent(), position + Vector2(0, -90), 30, green)
-	await get_tree().create_timer(0.14).timeout
-	ghost = false
-	if state == S.SCRIPTED:
-		state = S.IDLE
-		_face_opp()
-		sf = 0.0
+	await FighterSpecials.teleport(self)
 
 
 func start_domain() -> void:
-	domain_on = true
-	domain_time = float(data.domain.get("duration", 10.0))
-	meter = 100.0
-	if saiyan_aura != null:
-		saiyan_aura.domain_mode = true
-		saiyan_aura.active = true
-	if card_aura != null:
-		card_aura.active = true
-	if fury_aura != null:
-		fury_aura.domain_mode = true
-		fury_aura.active = true
-	if eloquence_aura != null:
-		eloquence_aura.domain_mode = true
-		eloquence_aura.active = true
-	if stress_aura != null:
-		stress_aura.demon_mode = true
-		stress_aura.active = true
-	if drunk_aura != null:
-		drunk_aura.domain_mode = true
-		drunk_aura.active = true
-	if profe_aura != null:
-		profe_aura.active = true
-	if carito_aura != null:
-		carito_aura.neko_mode = true
-		carito_aura.active = true
-	if ronald_aura != null:
-		ronald_aura.active = true
-	if fabian_aura != null:
-		fabian_aura.mugetsu_mode = true
-		fabian_aura.active = true
-	if santiago_aura != null:
-		santiago_aura.titan_mode = true
-		santiago_aura.active = true
-	if borrego_aura != null:
-		borrego_aura.angel_mode = true
-		borrego_aura.active = true
-	if wilson_aura != null:
-		wilson_aura.summit_mode = true
-		wilson_aura.active = true
-	if rig != null and _domain_frames != null:
-		rig.sprite_frames = _domain_frames
-		if rig.sprite_frames.has_animation("idle"):
-			rig.play("idle")
-	domain_changed.emit(self, true)
+	FighterDomain.start_domain(self)
 
 
 func end_domain() -> void:
-	if domain_on:
-		domain_on = false
-		meter = 0.0
-		if saiyan_aura != null:
-			saiyan_aura.active = false
-		if card_aura != null:
-			card_aura.active = false
-		if fury_aura != null:
-			fury_aura.active = false
-		if eloquence_aura != null:
-			eloquence_aura.active = false
-		if stress_aura != null:
-			stress_aura.active = false
-		if drunk_aura != null:
-			drunk_aura.active = false
-		if _domain_frames != null:
-			transform_time = 5.0
-			if profe_aura != null:
-				profe_aura.active = true
-			if carito_aura != null:
-				carito_aura.neko_mode = true
-				carito_aura.active = true
-			if ronald_aura != null:
-				ronald_aura.active = true
-			if fabian_aura != null:
-				fabian_aura.mugetsu_mode = true
-				fabian_aura.active = true
-			if santiago_aura != null:
-				santiago_aura.titan_mode = true
-				santiago_aura.active = true
-			if borrego_aura != null:
-				borrego_aura.angel_mode = true
-				borrego_aura.active = true
-			if wilson_aura != null:
-				wilson_aura.summit_mode = true
-				wilson_aura.active = true
-			if fury_aura != null:
-				fury_aura.domain_mode = true
-				fury_aura.active = true
-			if saiyan_aura != null:
-				saiyan_aura.domain_mode = true
-				saiyan_aura.active = true
-			if stress_aura != null:
-				stress_aura.demon_mode = true
-				stress_aura.active = true
-			if drunk_aura != null:
-				drunk_aura.domain_mode = true
-				drunk_aura.active = true
-			if eloquence_aura != null:
-				eloquence_aura.domain_mode = true
-				eloquence_aura.active = true
-		else:
-			if eloquence_aura != null:
-				eloquence_aura.domain_mode = false
-			if drunk_aura != null:
-				drunk_aura.domain_mode = false
-			if profe_aura != null:
-				profe_aura.active = false
-			if carito_aura != null:
-				carito_aura.neko_mode = false
-				carito_aura.active = false
-			if ronald_aura != null:
-				ronald_aura.active = false
-			if fabian_aura != null:
-				fabian_aura.mugetsu_mode = false
-				fabian_aura.active = false
-			if santiago_aura != null:
-				santiago_aura.titan_mode = false
-				santiago_aura.active = false
-			if borrego_aura != null:
-				borrego_aura.angel_mode = false
-				borrego_aura.active = false
-			if wilson_aura != null:
-				wilson_aura.summit_mode = false
-				wilson_aura.active = false
-			if rig != null and _base_frames != null:
-				rig.sprite_frames = _base_frames
-				if rig.sprite_frames.has_animation("idle"):
-					rig.play("idle")
-		domain_changed.emit(self, false)
+	FighterDomain.end_domain(self)
 
 
-## Combo inicial de la expansión (el jugador puede bloquear gastando 6 de energía por golpe para reducir daño).
 func run_domain_combo() -> void:
-	state = S.SCRIPTED
-	opp.state = S.HITSTUN
-	opp.vel = Vector2.ZERO
-	if not opp.is_cpu:
-		opp.spark.emit(opp.position + Vector2(0, -185), "¡BLOQ (-EN)!", Color("70f3ff"))
-	var hits: Array = data.domain.get("combo", [])
-	var anim_seq := ["l1", "l2", "l3", "heavy"]
-	var last_blocked := false
-	for i in hits.size():
-		var h: Dictionary = hits[i]
-		_face_opp()
-		position.x = clampf(opp.position.x - facing * 85.0, -stage_half, stage_half)
-		position.y = ground_y
-		atk = data.moves.get(anim_seq[i % anim_seq.size()], null)
-		state = S.ATTACK
-		if rig != null:
-			rig.frame = 0
-		pose_text = h.name
-		pose_timer = 0.3
-		var wants_guard := (not opp.is_cpu) and (opp._in_block() or (opp._in_axis_h() * float(opp.facing) < -0.5) or opp._ai_block)
-		var guarding := wants_guard and opp.meter >= 6.0
-		var guard_broken := wants_guard and not guarding
-		var raw_dmg := float(h.dmg) * dmg_mult() * (0.82 if is_cpu else 1.0)
-		opp.facing = -facing
-		opp.sf = 0.0
-		if guarding:
-			last_blocked = true
-			opp.meter = maxf(0.0, opp.meter - 6.0)
-			opp.hp = maxf(0.0, opp.hp - raw_dmg * 0.25)
-			opp.state = S.BLOCKSTUN
-			opp.scripted_anim = "block"
-			opp.flash = 0.25
-			opp.vel = Vector2(facing * 38.0, 0.0)
-			if opp.rig != null and opp.rig.sprite_frames != null and opp.rig.sprite_frames.has_animation("block"):
-				opp.rig.play("block")
-				opp.rig.frame = 0
-			Sfx.play("block")
-		else:
-			last_blocked = false
-			opp.hp = maxf(0.0, opp.hp - raw_dmg)
-			opp.state = S.HITSTUN
-			opp.scripted_anim = "hitstun"
-			opp.flash = 1.0
-			opp.vel = Vector2(facing * 95.0, -240.0)
-			if opp.rig != null and opp.rig.sprite_frames != null:
-				var hit_anim := "hitstun" if opp.rig.sprite_frames.has_animation("hitstun") else "block"
-				if opp.rig.sprite_frames.has_animation(hit_anim):
-					opp.rig.play(hit_anim)
-					opp.rig.frame = 0
-			opp.combo_taken += 1
-			Sfx.play("hit_heavy")
-		if data != null and data.id == "c1" and i >= 2:
-			var pm_dom := Projectile.new()
-			var raw_sb: AttackData = data.moves.get("sb", atk)
-			var sb_atk: AttackData = raw_sb.clone_with_guard(4.0) if raw_sb != null else null
-			var mode_m: int = i % 3
-			if mode_m == 0:
-				pm_dom.setup(self, sb_atk, -facing, 0.0)
-				pm_dom.position = Vector2(clampf(opp.position.x + facing * 230.0, -stage_half, stage_half), ground_y - 78.0)
-			elif mode_m == 1:
-				pm_dom.setup(self, sb_atk, facing, 28.0)
-				pm_dom.position = Vector2(clampf(opp.position.x - facing * 180.0, -stage_half, stage_half), ground_y - 225.0)
-			else:
-				pm_dom.setup(self, sb_atk, facing, 0.0)
-				pm_dom.position = Vector2(position.x + facing * 60.0, ground_y - 74.0)
-			get_parent().add_child(pm_dom)
-		elif data != null and data.id == "c3":
-			if i == hits.size() - 2:
-				MotoGirlStrikerClass.spawn(get_parent(), Vector2(opp.position.x - facing * 95.0, ground_y), facing)
-			elif i == hits.size() - 1:
-				var pm := Projectile.new()
-				var ma: AttackData = data.moves.get("sb", atk)
-				pm.setup(self, ma, facing, 0.0, "moto_wheelie")
-				pm.position = Vector2(position.x + facing * 65.0, ground_y - 76.0)
-				get_parent().add_child(pm)
-				CardBurst.spawn(get_parent(), opp.position + Vector2(0, -110), 22, false, true)
-				shake.emit(16.0)
-		elif data != null and data.id == "c4" and (i == 2 or i == hits.size() - 1):
-			EloquenceBurst.spawn(get_parent(), opp.position + Vector2(0, -100), 22, true)
-			BinaryBurst.spawn(get_parent(), opp.position + Vector2(0, -100), 14, Color("ffd166"))
-		elif data != null and data.id == "c5" and i >= 2:
-			var pb := Projectile.new()
-			var raw_ba: AttackData = data.moves.get("sa", atk)
-			var ba: AttackData = raw_ba.clone_with_guard(4.0) if raw_ba != null else null
-			pb.setup(self, ba, facing, (float(i % 3) - 1.0) * 8.0)
-			pb.position = position + Vector2(facing * 60.0, -110.0)
-			get_parent().add_child(pb)
-		elif data != null and data.id == "c6" and i >= 2:
-			var pbot := Projectile.new()
-			var raw_batk: AttackData = data.moves.get("sa", atk)
-			var b_atk: AttackData = raw_batk.clone_with_guard(4.0) if raw_batk != null else null
-			pbot.setup(self, b_atk, facing, randf_range(-10.0, 10.0))
-			pbot.position = position + Vector2(facing * 60.0, -110.0)
-			get_parent().add_child(pbot)
-		elif data != null and data.id == "c7":
-			var is_giant := (atk != null and atk.key in ["heavy", "sb"]) or i == hits.size() - 1
-			if is_giant:
-				BinaryBurst.spawn(get_parent(), opp.position + Vector2(0, -110), 28, Color("fbbf24"))
-		if guarding:
-			spark.emit(opp.position + Vector2(0, -135), "BLOQ (-6 EN)", Color("70f3ff"))
-			shake.emit(3.5)
-		elif guard_broken:
-			spark.emit(opp.position + Vector2(0, -135), "¡GUARDIA ROTA!", Color("ff6b6b"))
-			shake.emit(10.0)
-		else:
-			spark.emit(opp.position + Vector2(0, -120), h.name, data.accent)
-			if data != null and data.id == "c7" and ((atk != null and atk.key in ["heavy", "sb"]) or i == hits.size() - 1):
-				shake.emit(14.0)
-			else:
-				shake.emit(8.0)
-		await get_tree().create_timer(0.22).timeout
-	atk = null
-	opp.scripted_anim = ""
-	if last_blocked:
-		opp.vel = Vector2(facing * 140.0, 0.0)
-		opp.state = S.BLOCKSTUN
-		opp.stun_frames = 10
-	else:
-		opp.vel = Vector2(facing * 500.0, -700.0)
-		opp.state = S.HITSTUN
-		opp.stun_frames = 45
-	opp.sf = 0.0
-	state = S.IDLE
-	sf = 0.0
-	if opp.hp <= 0.0:
-		opp.die()
+	await FighterDomain.run_domain_combo(self)
 
-
-# ---------------------------------------------------------------- dibujo (placeholder hasta tener sprites)
 
 func _sync_rig() -> void:
-	if rig == null:
-		return
-	var base_col := ALT_PALETTE_MOD if alt_palette else Color.WHITE
-	var col_mod := base_col.lerp(Color(2.2, 2.2, 2.2, 1.0), flash)
-	if ghost:
-		col_mod = Color(1.0, 0.3, 0.45, 0.55) if (data != null and data.id == "c2") else Color(0.2, 1.0, 0.45, 0.55)
-	elif coffee_time > 0.0:
-		col_mod = col_mod.lerp(Color("ffd6a0"), 0.35)
-	elif curse_16_time > 0.0:
-		col_mod = col_mod.lerp(Color("ff4d5e"), 0.4)
-	elif (rage_time > 0.0 and not (_domain_frames != null and rig.sprite_frames == _domain_frames)) or (data != null and data.id == "c5" and domain_on and _domain_frames == null):
-		if data != null and data.id == "c5":
-			col_mod = col_mod.lerp(Color("9333ea"), 0.56)
-		else:
-			col_mod = col_mod.lerp(Color("ff7700"), 0.42)
-	elif slow_time > 0.0:
-		col_mod = col_mod.lerp(Color("4cc9f0"), 0.45)
-	if state == S.ATTACK and atk != null and atk.unblockable and int(sf) < atk.startup:
-		var pulse_gb := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.03)
-		col_mod = col_mod.lerp(Color(1.65, 0.72, 0.32, 1.0), 0.5 + 0.35 * pulse_gb)
-	var has_crouch := rig != null and rig.sprite_frames.has_animation("crouch")
-	var has_ko := rig != null and rig.sprite_frames.has_animation("ko")
-	var sy := 0.7 if (state == S.CROUCH and not has_crouch) else 1.0
-	var rot := -PI * 0.5 * facing if (state == S.KO and not has_ko) else 0.0
-	if state == S.HITSTUN:
-		rot = -0.10 * facing * clampf(1.0 - sf / 12.0, 0.0, 1.0)
-	var blocking_now := _in_block() or (is_blocking() and opp != null and opp.state == S.ATTACK)
-	var walk_back := state == S.WALK and signf(vel.x) != float(facing)
-	rig.sync(state, atk, facing, col_mod, sy, rot, blocking_now, walk_back, vel, maxf(0.0, ground_y - position.y), scripted_anim)
-	_sync_goddess_rig(blocking_now)
+	FighterVisuals.sync_rig(self)
 
 
 func _setup_goddess_rig() -> void:
-	if not ResourceLoader.exists("res://assets/vfx/miguel/goddess/idle/idle_00.png"):
-		return
-	var sf_g := SpriteFrames.new()
-	for anim in ["idle", "l1", "l2", "l3", "heavy", "sweep", "block", "cast"]:
-		sf_g.add_animation(anim)
-		sf_g.set_animation_speed(anim, 11.0 if anim == "idle" else 16.0)
-		sf_g.set_animation_loop(anim, anim in ["idle", "block"])
-		for i in 8:
-			var p := "res://assets/vfx/miguel/goddess/%s/%s_%02d.png" % [anim, anim, i]
-			if ResourceLoader.exists(p):
-				var tex := load(p) as Texture2D
-				if tex != null:
-					sf_g.add_frame(anim, tex)
-	goddess_rig = AnimatedSprite2D.new()
-	goddess_rig.sprite_frames = sf_g
-	goddess_rig.centered = true
-	goddess_rig.offset = Vector2(0.0, -220.0)
-	goddess_rig.z_index = 2
-	goddess_rig.visible = false
-	add_child(goddess_rig)
+	FighterVisuals.setup_goddess_rig(self)
 
 
 func _sync_goddess_rig(blocking_now: bool) -> void:
-	if goddess_rig == null:
-		return
-	var transformed := (rig != null and _domain_frames != null and rig.sprite_frames == _domain_frames)
-	var show_g := transformed and not (state in [S.HITSTUN, S.KO, S.FINISH_STUN])
-	goddess_rig.visible = show_g
-	if not show_g:
-		return
-	var sc_base := absf(rig.scale.y)
-	goddess_rig.scale = Vector2(float(facing) * sc_base, sc_base)
-	var bob := sin(float(Time.get_ticks_msec()) * 0.005) * 6.0
-	goddess_rig.position = Vector2(float(facing) * 44.0, -68.0 + bob)
-	var target_anim := "idle"
-	if state == S.ATTACK and atk != null:
-		if atk.key in ["l1", "l2", "l3", "heavy", "sweep"]:
-			target_anim = atk.key
-		elif atk.key == "air":
-			target_anim = "l3"
-		else:
-			target_anim = "cast"
-	elif blocking_now or state == S.BLOCKSTUN:
-		target_anim = "block"
-	if goddess_rig.animation != target_anim and goddess_rig.sprite_frames.has_animation(target_anim):
-		goddess_rig.play(target_anim)
-	elif not goddess_rig.is_playing() and target_anim == "idle":
-		goddess_rig.play("idle")
+	FighterVisuals.sync_goddess_rig(self, blocking_now)
 
 
 func _draw() -> void:
-	if data == null:
-		return
-	var base_draw_col := data.color.lerp(Color("4cc9f0"), 0.45) if alt_palette else data.color
-	var col := base_draw_col.lerp(Color.WHITE, flash)
-	if ghost:
-		col = Color(1.0, 0.3, 0.45, 0.45) if data.id == "c2" else Color(0.15, 1.0, 0.4, 0.45)
-	elif coffee_time > 0.0:
-		col = col.lerp(Color("c8873a"), 0.2)
-	elif curse_16_time > 0.0:
-		col = col.lerp(Color("e63946"), 0.3)
-	elif slow_time > 0.0:
-		col = col.lerp(Color("4cc9f0"), 0.45)
-	var has_crouch := rig != null and rig.sprite_frames.has_animation("crouch")
-	var sy := 0.7 if (state == S.CROUCH and not has_crouch) else 1.0
-	var rot := 0.0
-	if state == S.KO:
-		rot = -PI * 0.5 * facing
-	if domain_on and saiyan_aura == null and card_aura == null and fury_aura == null and eloquence_aura == null and fabian_aura == null and santiago_aura == null and borrego_aura == null and wilson_aura == null:
-		var pulse := sin(Time.get_ticks_msec() * 0.012) * 8.0
-		draw_arc(Vector2(0, -95), 105.0 + pulse, 0.0, TAU, 48, data.accent, 4.0)
-	if fusion_16_active and fusion_16_timer > 0.0:
-		var prog := 1.0 - clampf(fusion_16_timer / 1.6, 0.0, 1.0)
-		var sep := lerpf(125.0, 8.0, prog)
-		var cy := -195.0 - prog * 15.0
-		draw_line(Vector2(-sep, cy), Vector2(sep, cy), Color("ffd166", 0.55 + prog * 0.45), 3.0 + prog * 4.0)
-		draw_circle(Vector2(0, cy), 12.0 + prog * 18.0, Color("e63946", 0.25 + prog * 0.45))
-		var cw := 44.0 + prog * 8.0
-		var ch := 62.0 + prog * 10.0
-		draw_set_transform(Vector2(-sep, cy), -0.18 * (1.0 - prog), Vector2.ONE)
-		draw_circle(Vector2.ZERO, cw * 0.65, Color("e63946", 0.22 + prog * 0.25))
-		draw_texture_rect(TEX_CARD_10S, Rect2(-cw * 0.5, -ch * 0.5, cw, ch), false)
-		draw_set_transform(Vector2(sep, cy), 0.18 * (1.0 - prog), Vector2.ONE)
-		draw_circle(Vector2.ZERO, cw * 0.65, Color("ffd166", 0.22 + prog * 0.25))
-		draw_texture_rect(TEX_CARD_6H, Rect2(-cw * 0.5, -ch * 0.5, cw, ch), false)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if curse_16_time > 0.0:
-		var t := Time.get_ticks_msec() * 0.0035
-		for i in 2:
-			var ang := t + float(i) * PI
-			var base_pt := Vector2(cos(ang) * 85.0, -110.0 + sin(ang) * 22.0)
-			draw_set_transform(base_pt + Vector2(-14, 0), -0.15, Vector2.ONE)
-			draw_texture_rect(TEX_CARD_10S, Rect2(-14, -20, 28, 40), false)
-			draw_set_transform(base_pt + Vector2(14, 0), 0.15, Vector2.ONE)
-			draw_texture_rect(TEX_CARD_6H, Rect2(-14, -20, 28, 40), false)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if rig == null:
-		draw_set_transform(Vector2.ZERO, rot, Vector2(facing, sy))
-		draw_rect(Rect2(-25, -80, 20, 80), col.darkened(0.25))
-		draw_rect(Rect2(5, -80, 20, 80), col.darkened(0.25))
-		draw_rect(Rect2(-32, -150, 64, 75), col)
-		draw_rect(Rect2(-32, -85, 64, 10), data.accent)
-		draw_circle(Vector2(0, -178), 27.0, Color(0.84, 0.65, 0.50) if data.id == "c4" else col.lightened(0.15))
-		if data.id == "c4":
-			# Detalles de Miguel: pelo rizado oscuro, gafas de aviador y franja Francia '98
-			draw_circle(Vector2(-8, -200), 14.0, Color("141218"))
-			draw_circle(Vector2(6, -202), 14.0, Color("141218"))
-			draw_circle(Vector2(-16, -190), 11.0, Color("141218"))
-			draw_rect(Rect2(-32, -122, 64, 12), Color("ef4444"))
-			draw_rect(Rect2(-32, -126, 64, 4), Color.WHITE)
-			draw_rect(Rect2(-32, -110, 64, 4), Color.WHITE)
-			draw_rect(Rect2(2, -188, 22, 11), Color(0.95, 0.85, 0.45, 0.65))
-			draw_rect(Rect2(2, -188, 22, 11), Color("ffd166"), false, 2.0)
-		else:
-			draw_circle(Vector2(12, -182), 6.0, Color.WHITE)
-			draw_circle(Vector2(14, -182), 3.0, Color.BLACK)
-		if state == S.ATTACK and atk != null and int(sf) >= atk.startup and int(sf) < atk.startup + atk.active:
-			var reach := atk.offset.x + atk.size.x * 0.5
-			draw_rect(Rect2(25, atk.offset.y - 14.0, reach - 25.0, 28), data.accent)
-		else:
-			draw_rect(Rect2(28, -135, 24, 16), col.darkened(0.1))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var font := ThemeDB.fallback_font
-	if pose_timer > 0.0:
-		draw_string(font, Vector2(-100, -255), pose_text, HORIZONTAL_ALIGNMENT_CENTER, 200, 30, data.accent)
-	var gs := get_node_or_null("/root/GameState")
-	if gs != null and gs.debug_boxes:
-		draw_rect(Rect2(hurtbox().position - position, hurtbox().size), Color(0, 1, 0, 0.35))
-		if state == S.ATTACK and atk != null:
-			draw_rect(Rect2(hitbox().position - position, hitbox().size), Color(1, 0, 0, 0.45))
+	FighterVisuals.draw_fighter(self)
 
 
 func start_tag_attack() -> void:
