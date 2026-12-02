@@ -61,6 +61,7 @@ var _video_out_jpg: PackedByteArray = PackedByteArray()
 var _video_out_meta: Dictionary = {}
 var _video_fps_scale: float = 1.0
 var _video_seq: int = 0
+var _lan_aborted: bool = false
 
 
 func _ready() -> void:
@@ -129,6 +130,21 @@ func _ready() -> void:
 		_apply_arcade_setup()
 	if GameState.tournament_mode:
 		hud.set_arcade_badge(GameState.tournament_round_title)
+		var lan := get_node_or_null("/root/TournamentLan")
+		if lan != null:
+			if not lan.is_connected("match_force_released", _on_lan_match_force_released):
+				lan.connect("match_force_released", _on_lan_match_force_released)
+			if not lan.is_connected("disconnected_from_host", _on_lan_disconnected_during_match):
+				lan.connect("disconnected_from_host", _on_lan_disconnected_during_match)
+			var invalid_claim := bool(lan.call("is_client")) and (
+				int(lan.get("active_claimed_round")) != GameState.tournament_active_round
+				or int(lan.get("active_claimed_match")) != GameState.tournament_active_match
+			)
+			var pending_disc := not str(lan.get("pending_disconnect_reason")).is_empty() and not bool(lan.call("is_lan_active"))
+			if invalid_claim or pending_disc:
+				ready_done = true
+				call_deferred("_abort_lan_match_to_bracket")
+				return
 	if GameState.story_mode and not GameState.story_gauntlet_ids.is_empty():
 		gauntlet = BossGauntletController.new()
 		add_child(gauntlet)
@@ -160,6 +176,8 @@ func _clear_domain_overlay() -> void:
 # ---------------------------------------------------------------- rondas
 
 func _start_round() -> void:
+	if _lan_aborted or not is_inside_tree():
+		return
 	mode = M.INTRO
 	_ko_swap_pending = false
 	_domain_busy = false
@@ -332,9 +350,52 @@ func _physics_process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	var lan := get_node_or_null("/root/TournamentLan")
+	if lan != null:
+		if lan.is_connected("match_force_released", _on_lan_match_force_released):
+			lan.disconnect("match_force_released", _on_lan_match_force_released)
+		if lan.is_connected("disconnected_from_host", _on_lan_disconnected_during_match):
+			lan.disconnect("disconnected_from_host", _on_lan_disconnected_during_match)
 	if _video_task_id != -1:
 		WorkerThreadPool.wait_for_task_completion(_video_task_id)
 		_video_task_id = -1
+
+
+func _on_lan_match_force_released(r_idx: int, m_idx: int, _reason: String) -> void:
+	if not is_inside_tree() or not GameState.tournament_mode:
+		return
+	if r_idx >= 0 and (GameState.tournament_active_round != r_idx or GameState.tournament_active_match != m_idx):
+		return
+	_abort_lan_match_to_bracket()
+
+
+func _on_lan_disconnected_during_match(_reason: String) -> void:
+	if not is_inside_tree() or not GameState.tournament_mode:
+		return
+	_abort_lan_match_to_bracket()
+
+
+func _abort_lan_match_to_bracket() -> void:
+	if _lan_aborted:
+		return
+	_lan_aborted = true
+	GameState.tournament_active_round = -1
+	GameState.tournament_active_match = -1
+	mode = M.OVER
+	_video_capture_accum = 0.0
+	_video_out_jpg = PackedByteArray()
+	get_tree().paused = false
+	if SceneTransition._busy:
+		_go_bracket_when_transition_free()
+	else:
+		SceneTransition.change_scene("res://scenes/tournament_bracket.tscn")
+
+
+func _go_bracket_when_transition_free() -> void:
+	while is_inside_tree() and SceneTransition._busy:
+		await get_tree().process_frame
+	if is_inside_tree():
+		SceneTransition.change_scene("res://scenes/tournament_bracket.tscn")
 
 
 func _process(delta: float) -> void:
@@ -345,13 +406,13 @@ func _tick_lan_video_stream(delta: float) -> void:
 	if _video_task_id != -1 and WorkerThreadPool.is_task_completed(_video_task_id):
 		WorkerThreadPool.wait_for_task_completion(_video_task_id)
 		_video_task_id = -1
-		if not _video_out_jpg.is_empty():
+		if mode != M.OVER and GameState.tournament_active_round >= 0 and not _video_out_jpg.is_empty():
 			var lan_done := get_node_or_null("/root/TournamentLan")
 			if lan_done != null and bool(lan_done.call("is_lan_active")):
 				lan_done.call("send_video_frame", _video_out_meta, _video_out_jpg)
 		_video_out_jpg = PackedByteArray()
 
-	if not GameState.tournament_mode or GameState.tournament_active_round < 0:
+	if mode == M.OVER or not GameState.tournament_mode or GameState.tournament_active_round < 0:
 		return
 	if DisplayServer.get_name() == "headless":
 		return
@@ -624,6 +685,8 @@ func _time_over() -> void:
 			mode = M.ROUND_END
 			hud.banner("EMPATE", Color.WHITE, "", 1.5)
 			await get_tree().create_timer(2.0).timeout
+			if _lan_aborted or not is_inside_tree():
+				return
 			_start_round()
 			return
 		var w_tag := f1 if hp1 > hp2 else f2
@@ -633,6 +696,8 @@ func _time_over() -> void:
 		mode = M.ROUND_END
 		hud.banner("EMPATE", Color.WHITE, "", 1.5)
 		await get_tree().create_timer(2.0).timeout
+		if _lan_aborted or not is_inside_tree():
+			return
 		_start_round()
 		return
 	var w := f1 if f1.hp > f2.hp else f2
@@ -675,6 +740,8 @@ func _freeze_all_fighters() -> void:
 
 
 func _end_round(winner: Fighter, loser: Fighter, timeout: bool = false) -> void:
+	if _lan_aborted or not is_inside_tree():
+		return
 	mode = M.ROUND_END
 	_winner_was_transformed = (winner != null and (winner.domain_on or winner.transform_time > 0.0))
 	if loser != null and is_instance_valid(loser):
@@ -697,6 +764,8 @@ func _end_round(winner: Fighter, loser: Fighter, timeout: bool = false) -> void:
 	var match_over: bool = (wins[winner.pid - 1] >= wins_needed) or (timeout and gauntlet != null)
 	hud.banner("¡TIEMPO!" if timeout else "¡K.O.!", Color("ff4d4d"), "", 1.4)
 	await get_tree().create_timer(1.6).timeout
+	if _lan_aborted or not is_inside_tree():
+		return
 	if match_over:
 		if loser.state == Fighter.S.KO and not timeout:
 			_begin_finish(winner, loser)
@@ -1319,6 +1388,8 @@ func _explode(l: Fighter) -> void:
 
 
 func _match_over(winner: Fighter, fatality: bool = false) -> void:
+	if _lan_aborted:
+		return
 	mode = M.OVER
 	_freeze_all_fighters()
 	if is_instance_valid(winner):
@@ -1418,18 +1489,22 @@ func _match_over(winner: Fighter, fatality: bool = false) -> void:
 		GameState.record_tournament_match_winner(winner.pid)
 		var is_t_done := bool(GameState.tournament_state.get("completed", false))
 		var next_key := "Ver final" if is_t_done else "Siguiente nivel"
-		hud.show_menu({
-			next_key: func() -> void: SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"),
-			"Menú principal": func() -> void:
-				var lan := get_node_or_null("/root/TournamentLan")
-				if lan != null and bool(lan.call("is_lan_active")):
-					lan.call("stop_all")
-				if is_t_done:
-					GameState.reset_tournament()
-				else:
-					GameState.leave_tournament_keep_progress()
-				SceneTransition.change_scene("res://scenes/main_menu.tscn"),
-		})
+		var lan := get_node_or_null("/root/TournamentLan")
+		var is_lan := lan != null and bool(lan.call("is_lan_active"))
+		if is_lan:
+			hud.show_menu({
+				next_key: func() -> void: SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"),
+			})
+		else:
+			hud.show_menu({
+				next_key: func() -> void: SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"),
+				"Menú principal": func() -> void:
+					if is_t_done:
+						GameState.reset_tournament()
+					else:
+						GameState.leave_tournament_keep_progress()
+					SceneTransition.change_scene("res://scenes/main_menu.tscn"),
+			})
 		return
 	hud.show_menu({
 		"Revancha": func() -> void: SceneTransition.reload_current_scene(),

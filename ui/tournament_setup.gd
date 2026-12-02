@@ -322,6 +322,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.play("ui_click")
+		if TournamentLan.is_lan_active():
+			TournamentLan.stop_all()
 		SceneTransition.change_scene("res://scenes/main_menu.tscn")
 		get_viewport().set_input_as_handled()
 

@@ -310,6 +310,8 @@ func _run() -> void:
 	lan.stop_all()
 
 	var local_ip_norm: String = lan.get_local_ipv4()
+	var ip_list: Array[String] = lan.get_lan_ipv4_list()
+	_check(ip_list.is_empty() or local_ip_norm == ip_list[0], "get_local_ipv4 coincide con la IP LAN prioritaria")
 	lan.connect_to_host(local_ip_norm, "Cabina 2", false, TEST_PORT)
 	_check(lan.host_ip == "127.0.0.1", "connect_to_host normaliza IP local (%s) a 127.0.0.1" % local_ip_norm)
 	lan.stop_all()
@@ -433,6 +435,287 @@ func _run() -> void:
 	_check(not recon_ov.visible, "ReconnectOverlay se oculta automáticamente al resincronizar con el Host")
 
 	br.queue_free()
+	await _frames(2)
+
+	# Guardia móvil 2P en Cabina LAN (bloquea Humano vs Humano sin 2 mandos, permite Humano vs IA)
+	lan.role = lan.Role.CLIENT
+	lan.spectator_only = false
+	gs.test_mobile_override = true
+	gs.start_tournament(_make_humans(4), 4, 2, 1, "", false, true)
+	var br_mob := br_sc.instantiate()
+	root.add_child(br_mob)
+	await _frames(2)
+	var btn_fight_mob := br_mob.get_node_or_null("NextMatchCard/BtnPelear") as TextureButton
+	var ai_lbl_mob := br_mob.get_node_or_null("NextMatchCard/AiSimLbl") as Label
+	_check(btn_fight_mob != null and btn_fight_mob.disabled, "En móvil sin 2 mandos se bloquea BtnPelear en duelo Humano vs Humano")
+	_check(ai_lbl_mob != null and ai_lbl_mob.visible and ai_lbl_mob.text.contains("2 MANDOS"), "En móvil muestra advertencia clara de '2 MANDOS' en Humano vs Humano")
+	br_mob._launch_next_match()
+	_check(not br_mob._claim_pending, "_launch_next_match no reclama duelo Humano vs Humano en móvil sin mandos")
+
+	gs.start_tournament(_make_humans(1), 4, 2, 1, "", false, false)
+	br_mob._refresh_view()
+	await _frames(2)
+	_check(btn_fight_mob != null and not btn_fight_mob.disabled, "En móvil sin mandos sí permite pelear duelo Humano vs IA")
+	gs.test_mobile_override = false
+	br_mob.queue_free()
+	await _frames(2)
+
+	# Host LIBERAR navegable con mando + Client recibe reset de torneo del Host
+	gs.start_tournament(_make_humans(4), 4, 2, 1, "", false, true)
+	lan.start_host("Cabina 1", TEST_PORT, false, "Sala Libera")
+	TournamentData.claim_match(gs.tournament_state, 0, 0, "Cabina 2", 5000)
+	var br_host := br_sc.instantiate()
+	root.add_child(br_host)
+	await _frames(3)
+	_check(br_host._host_release_btns.size() == 1 and br_host._host_release_btns[0].focus_mode == Control.FOCUS_ALL, "Host muestra botón LIBERAR navegable con mando en duelo activo")
+	br_host._host_release_btns[0].emit_signal("pressed")
+	await _frames(2)
+	_check(TournamentData.get_match_status(gs.tournament_state["rounds"][0][0]) == "pending", "Botón LIBERAR devuelve el duelo trabado a pending")
+	br_host.queue_free()
+	await _frames(2)
+
+	lan.role = lan.Role.CLIENT
+	lan.spectator_only = false
+	var br_rst := br_sc.instantiate()
+	root.add_child(br_rst)
+	await _frames(2)
+	gs.tournament_state = {}
+	br_rst._on_lan_state_synced({})
+	await _frames(2)
+	var rst_sum := br_rst.get_node_or_null("TopBar/SummaryLabel") as Label
+	var rst_champ := br_rst.get_node_or_null("ChampionOverlay") as Control
+	_check(rst_sum != null and rst_sum.text.contains("NUEVO TORNEO") and not rst_champ.visible, "Cliente muestra aviso limpio cuando el Host reinicia el torneo")
+	br_rst.queue_free()
+	await _frames(2)
+
+	# Blindaje completo de host_release_match: expulsa cabina vieja y rechaza resultados/video tardíos
+	lan.stop_all()
+	gs.start_tournament(_make_humans(4), 4, 2, 1, "", false, true)
+	lan.start_host("Cabina 1", TEST_PORT, false, "Sala Blindada")
+
+	var old_cab := StreamPeerTCP.new()
+	old_cab.connect_to_host("127.0.0.1", TEST_PORT)
+	var old_buf := [""]
+	var new_cab := StreamPeerTCP.new()
+	new_cab.connect_to_host("127.0.0.1", TEST_PORT)
+	var new_buf := [""]
+	for _i in 20:
+		old_cab.poll()
+		new_cab.poll()
+		await _frames(1)
+		if old_cab.get_status() == StreamPeerTCP.STATUS_CONNECTED and new_cab.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			break
+	_send_tcp_json(old_cab, {"type": "hello", "station": "Cabina Vieja", "spectator": false})
+	_send_tcp_json(new_cab, {"type": "hello", "station": "Cabina Nueva", "spectator": false})
+	await _wait_for_msgs(old_cab, old_buf, 1)
+	await _wait_for_msgs(new_cab, new_buf, 1)
+
+	_send_tcp_json(old_cab, {"type": "claim", "round_idx": 0, "match_idx": 1, "station": "Cabina Vieja"})
+	await _wait_for_msgs(old_cab, old_buf, 1)
+	_check(TournamentData.get_match_status(gs.tournament_state["rounds"][0][1]) == "in_progress", "Cabina Vieja tiene (0,1) en progreso")
+
+	var old_vid := StreamPeerTCP.new()
+	old_vid.connect_to_host("127.0.0.1", TEST_PORT + int(lan.VIDEO_PORT_OFFSET))
+	for _i in 20:
+		old_vid.poll()
+		await _frames(1)
+		if old_vid.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			break
+
+	_pump_tcp_msgs(old_cab, old_buf)
+	_check(lan.host_release_match(0, 1), "Host libera (0,1) forzosamente")
+	var rel_msgs := await _wait_for_msgs(old_cab, old_buf, 1)
+	var got_force_rel := false
+	for rm: Dictionary in rel_msgs:
+		if str(rm.get("type", "")) == "force_release" and int(rm.get("round_idx", -1)) == 0 and int(rm.get("match_idx", -1)) == 1:
+			got_force_rel = true
+	_check(got_force_rel, "Cabina Vieja recibe señal TCP force_release al ser liberada por el Host")
+
+	# Cabina Vieja intenta mandar resultado o video tardío después de ser liberada -> ignorados
+	_send_tcp_json(old_cab, {"type": "result", "round_idx": 0, "match_idx": 1, "winner_side": 2, "station": "Cabina Vieja"})
+	var stale_img := Image.create(16, 9, false, Image.FORMAT_RGB8)
+	stale_img.fill(Color(0.5, 0.5, 0.5, 1.0))
+	old_vid.put_data(lan.pack_video_packet({"key": "0_1", "round_idx": 0, "match_idx": 1, "station": "Cabina Vieja", "seq": 999}, stale_img.save_jpg_to_buffer(0.7)))
+	await _frames(5)
+	_check(not bool(gs.tournament_state["rounds"][0][1].get("played", false)), "Host rechaza resultado tardío de Cabina Vieja ya liberada")
+	_check(not lan.live_video_frames.has("0_1"), "Host descarta video tardío de Cabina Vieja ya liberada")
+
+	# Cabina Nueva toma (0,1) y termina correctamente sin interferencia
+	_send_tcp_json(new_cab, {"type": "claim", "round_idx": 0, "match_idx": 1, "station": "Cabina Nueva"})
+	await _frames(3)
+	_send_tcp_json(old_cab, {"type": "result", "round_idx": 0, "match_idx": 1, "winner_side": 2, "station": "Cabina Vieja"})
+	await _frames(3)
+	_check(not bool(gs.tournament_state["rounds"][0][1].get("played", false)), "Host rechaza resultado de Cabina Vieja aunque Cabina Nueva ya haya reclamado (0,1)")
+	_send_tcp_json(new_cab, {"type": "result", "round_idx": 0, "match_idx": 1, "winner_side": 1, "station": "Cabina Nueva"})
+	await _frames(4)
+	_check(bool(gs.tournament_state["rounds"][0][1].get("played", false)), "Host acepta resultado legítimo de Cabina Nueva")
+
+	old_vid.disconnect_from_host()
+	old_cab.disconnect_from_host()
+	new_cab.disconnect_from_host()
+	lan.stop_all()
+
+	# Lado Cliente: force_release limpia active_claimed y emite señal match_force_released
+	lan.role = lan.Role.CLIENT
+	lan.station_name = "Cabina 2"
+	lan.active_claimed_round = 0
+	lan.active_claimed_match = 1
+	var client_rel_seen := [false]
+	var rel_cb := func(r: int, m: int, _why: String) -> void:
+		if r == 0 and m == 1:
+			client_rel_seen[0] = true
+	lan.match_force_released.connect(rel_cb)
+	lan._handle_client_message({"type": "force_release", "round_idx": 0, "match_idx": 1, "station": "Cabina 2", "reason": "Test"})
+	_check(client_rel_seen[0] and lan.active_claimed_round == -1 and lan.active_claimed_match == -1, "Cliente limpia active_claimed y emite match_force_released al recibir force_release")
+	if lan.match_force_released.is_connected(rel_cb):
+		lan.match_force_released.disconnect(rel_cb)
+
+	# Auto-reintento del socket de video ante microcorte y pending_disconnect_reason al salir de pelea
+	lan.stop_all()
+	lan.role = lan.Role.CLIENT
+	lan._client_was_connected = true
+	lan.host_ip = "127.0.0.1"
+	lan.tcp_port = TEST_PORT
+	lan._video_client_peer = null
+	lan._video_retry_timer = 0.0
+	lan._poll_video_client(2.1)
+	_check(lan._video_client_peer != null, "_poll_video_client reintenta reconectar socket de video tras 2s")
+	lan.stop_all()
+
+	gs.start_tournament(_make_humans(4), 4, 2, 1, "", false, true)
+	lan.pending_disconnect_reason = "Host cerrado en plena pelea"
+	var br_pend := br_sc.instantiate()
+	root.add_child(br_pend)
+	await _frames(2)
+	var pend_ov := br_pend.get_node_or_null("ReconnectOverlay") as Control
+	_check(pend_ov != null and pend_ov.visible and lan.pending_disconnect_reason == "", "Bracket abre ReconnectOverlay automático si había pending_disconnect_reason tras salir de pelea")
+	br_pend.queue_free()
+	await _frames(2)
+
+	# 4. Blindajes adicionales de evento real (IA vs IA en segundo plano, watch-filtering, salida limpia de cliente, no fallback)
+	lan.stop_all()
+	gs.clear_active_tournament_save()
+	gs.start_tournament(_make_humans(1), 4, 2, 1, "", false, false)
+	lan.start_host("Cabina 1", TEST_PORT, false, "Sala Pro")
+	TournamentData.claim_match(gs.tournament_state, 0, 0, "Cabina 1", 9000)
+
+	# 4A. Simulación automática IA vs IA en segundo plano (sin abrir bracket)
+	_check(TournamentData.get_match_status(gs.tournament_state["rounds"][0][1]) == "pending", "Duelo (0,1) IA vs IA inicia pendiente mientras Host pelea")
+	for _i in 10:
+		lan._tick_host_ai_matches(0.02)
+	_check(bool(gs.tournament_state["rounds"][0][1].get("played", false)), "Host resuelve duelo IA vs IA automáticamente en segundo plano sin abrir bracket")
+
+	# 4B. Watch-filtering en canal de video: peer que no observa no recibe JPEG
+	var v_port := TEST_PORT + int(lan.VIDEO_PORT_OFFSET)
+	var v_watch := StreamPeerTCP.new()
+	v_watch.connect_to_host("127.0.0.1", v_port)
+	var v_idle := StreamPeerTCP.new()
+	v_idle.connect_to_host("127.0.0.1", v_port)
+	for _i in 20:
+		v_watch.poll()
+		v_idle.poll()
+		await _frames(1)
+		if v_watch.get_status() == StreamPeerTCP.STATUS_CONNECTED and v_idle.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			break
+	v_watch.put_data(lan.pack_video_packet({"ctrl": "watch", "watching": true}, PackedByteArray()))
+	v_idle.put_data(lan.pack_video_packet({"ctrl": "watch", "watching": false}, PackedByteArray()))
+	await _frames(3)
+	var wf_img := Image.create(16, 9, false, Image.FORMAT_RGB8)
+	wf_img.fill(Color(0.1, 0.9, 0.4, 1.0))
+	lan.send_video_frame({"key": "0_0", "round_idx": 0, "match_idx": 0, "station": "Cabina 1", "seq": 1}, wf_img.save_jpg_to_buffer(0.7))
+	await _frames(4)
+	v_watch.poll()
+	v_idle.poll()
+	_check(v_watch.get_available_bytes() > 0, "Peer video con watching=true recibe frames retransmitidos")
+	_check(v_idle.get_available_bytes() == 0, "Peer video con watching=false NO recibe tráfico ni bloquea al Host")
+	v_watch.disconnect_from_host()
+	v_idle.disconnect_from_host()
+	lan.stop_all()
+
+	# 4C. Cliente que sale al menú limpia estado del Host y no hace fallback local en record_tournament_match_winner
+	gs.start_tournament(_make_humans(4), 4, 2, 1, "", false, true)
+	gs.clear_active_tournament_save()
+	lan.role = lan.Role.CLIENT
+	gs.tournament_active_round = -1
+	gs.tournament_active_match = -1
+	gs.record_tournament_match_winner(1)
+	_check(not bool(gs.tournament_state["rounds"][0][0].get("played", false)), "Cliente LAN con active_round=-1 no altera llaves locales por fallback")
+	gs.leave_lan_client_tournament()
+	_check(not gs.has_active_tournament(), "leave_lan_client_tournament limpia el torneo del Host al salir al menú")
+
+	# 5. Heartbeat ping/pong y timeout silencioso (Host libera muerto + Client abre ReconnectOverlay) + ui_cancel setup
+	lan.stop_all()
+	gs.start_tournament(_make_humans(4), 4, 2, 1, "", false, true)
+	lan.start_host("Cabina 1", TEST_PORT, false, "Sala Heartbeat")
+	var hb_peer := StreamPeerTCP.new()
+	hb_peer.connect_to_host("127.0.0.1", TEST_PORT)
+	var hb_buf := [""]
+	for _i in 20:
+		hb_peer.poll()
+		await _frames(1)
+		if hb_peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			break
+	_send_tcp_json(hb_peer, {"type": "hello", "station": "Cabina Muerta", "spectator": false})
+	await _wait_for_msgs(hb_peer, hb_buf, 1)
+	_send_tcp_json(hb_peer, {"type": "claim", "round_idx": 0, "match_idx": 0, "station": "Cabina Muerta"})
+	await _wait_for_msgs(hb_peer, hb_buf, 1)
+	_pump_tcp_msgs(hb_peer, hb_buf)
+	_send_tcp_json(hb_peer, {"type": "ping"})
+	var pongs := await _wait_for_msgs(hb_peer, hb_buf, 1)
+	var saw_pong := false
+	for pm: Dictionary in pongs:
+		if str(pm.get("type", "")) == "pong":
+			saw_pong = true
+	_check(saw_pong, "Host responde pong al ping de cabina")
+	for pd: Dictionary in lan._peers:
+		pd["silence_sec"] = float(lan.HEARTBEAT_TIMEOUT_SEC) + 0.5
+	lan._poll_host(0.1)
+	_check(TournamentData.get_match_status(gs.tournament_state["rounds"][0][0]) == "pending" and lan._peers.is_empty(), "Host expulsa peer silencioso por timeout de heartbeat y libera duelo")
+	hb_peer.disconnect_from_host()
+	lan.stop_all()
+
+	var dummy_srv := TCPServer.new()
+	var dummy_port := TEST_PORT + 6
+	dummy_srv.listen(dummy_port, "127.0.0.1")
+	var accepted_peers: Array[StreamPeerTCP] = []
+	lan.connect_to_host("127.0.0.1", "Cabina Timeout", false, dummy_port)
+	for _i in 20:
+		if dummy_srv.is_connection_available():
+			accepted_peers.append(dummy_srv.take_connection())
+		await _frames(1)
+		if lan._client_was_connected:
+			break
+	lan._poll_client(float(lan.HEARTBEAT_TIMEOUT_SEC) + 0.5)
+	_check(lan.role == lan.Role.NONE and not lan.pending_disconnect_reason.is_empty(), "Cliente detecta caída silenciosa del Host por timeout de heartbeat")
+	accepted_peers.clear()
+	dummy_srv.stop()
+	lan.stop_all()
+
+	# Setup: ui_cancel detiene servidor LAN del Host
+	gs.reset_tournament()
+	lan.start_host("Cabina 1", TEST_PORT, false, "Sala Cancel")
+	var setup_cancel := setup_sc.instantiate()
+	root.add_child(setup_cancel)
+	await _frames(2)
+	var esc_ev := InputEventAction.new()
+	esc_ev.action = "ui_cancel"
+	esc_ev.pressed = true
+	setup_cancel._unhandled_input(esc_ev)
+	await _frames(2)
+	_check(not lan.is_lan_active(), "Pulsar ui_cancel en tournament_setup detiene el servidor LAN activo")
+	setup_cancel.queue_free()
+	await _frames(2)
+
+	# Bracket en LAN: pulsar ui_cancel no tumba la sala LAN, solo enfoca BtnAbandonar
+	gs.start_tournament(_make_humans(4), 4, 2, 1, "", false, true)
+	lan.start_host("Cabina 1", TEST_PORT, false, "Sala Segura")
+	var br_safe := br_sc.instantiate()
+	root.add_child(br_safe)
+	await _frames(2)
+	br_safe._unhandled_input(esc_ev)
+	await _frames(1)
+	_check(lan.is_lan_active() and lan.is_host(), "Pulsar ui_cancel en llaves LAN NO tumba la sala del Host")
+	br_safe.queue_free()
 	await _frames(2)
 
 	lan.stop_all()

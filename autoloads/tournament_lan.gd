@@ -12,11 +12,14 @@ const MAX_VIDEO_FRAME_BYTES := 524288
 const DISCOVERY_INTERVAL := 1.0
 const ROOM_TIMEOUT_MS := 4500
 const CONNECT_TIMEOUT_SEC := 6.0
+const HEARTBEAT_INTERVAL := 3.0
+const HEARTBEAT_TIMEOUT_SEC := 10.0
 
 signal state_synced(state: Dictionary)
 signal rooms_updated(rooms: Array)
 signal stations_changed(stations: Array)
 signal match_claim_result(ok: bool, round_idx: int, match_idx: int, reason: String)
+signal match_force_released(round_idx: int, match_idx: int, reason: String)
 signal connection_status_changed(connected: bool, message: String)
 signal disconnected_from_host(reason: String)
 signal live_matches_changed()
@@ -39,6 +42,7 @@ var video_viewer_count: int = 0
 var active_claimed_round: int = -1
 var active_claimed_match: int = -1
 var server_clock_offset_ms: int = 0
+var pending_disconnect_reason: String = ""
 
 var _server: TCPServer = null
 var _peers: Array[Dictionary] = []
@@ -47,13 +51,19 @@ var _client_buf: String = ""
 var _client_connecting: bool = false
 var _client_was_connected: bool = false
 var _connect_elapsed: float = 0.0
+var _hb_timer: float = 0.0
+var _client_silence_sec: float = 0.0
 
 var _video_server: TCPServer = null
 var _video_peers: Array[Dictionary] = []
 var _video_client_peer: StreamPeerTCP = null
 var _video_client_buf: PackedByteArray = PackedByteArray()
+var _video_client_out_buf: PackedByteArray = PackedByteArray()
+var _video_client_sent_watch: bool = false
+var _video_retry_timer: float = 0.0
 var _host_watch_mode: String = ""
 var _local_watch_mode: String = ""
+var _host_ai_sim_timer: float = 0.0
 
 var _last_host_ip: String = ""
 var _last_tcp_port: int = TCP_PORT
@@ -93,17 +103,48 @@ func is_client() -> bool:
 	return role == Role.CLIENT
 
 
-func get_local_ipv4() -> String:
-	var candidates := IP.get_local_addresses()
-	for addr: String in candidates:
-		if addr.contains(":") or addr.begins_with("127.") or addr.begins_with("169.254."):
+func _ip_priority(addr: String) -> int:
+	if addr.begins_with("192.168."):
+		if addr.begins_with("192.168.56.") or addr.begins_with("192.168.137."):
+			return 3
+		return 0
+	if addr.begins_with("10."):
+		return 1
+	if _is_rfc1918_172(addr):
+		return 2
+	return 4
+
+
+func get_lan_ipv4_list() -> Array[String]:
+	var buckets: Array[Array] = [[], [], [], [], []]
+	var seen: Dictionary = {}
+	for addr: String in IP.get_local_addresses():
+		if addr.contains(":") or addr.begins_with("127.") or addr.begins_with("169.254.") or addr == "0.0.0.0":
 			continue
-		if addr.begins_with("192.168.") or addr.begins_with("10.") or _is_rfc1918_172(addr):
-			return addr
-	for addr: String in candidates:
-		if not addr.contains(":") and not addr.begins_with("127."):
-			return addr
-	return "127.0.0.1"
+		if seen.has(addr):
+			continue
+		seen[addr] = true
+		buckets[_ip_priority(addr)].append(addr)
+	var out: Array[String] = []
+	for b: Array in buckets:
+		for a: Variant in b:
+			out.append(str(a))
+	return out
+
+
+func get_local_ipv4() -> String:
+	var list := get_lan_ipv4_list()
+	return list[0] if not list.is_empty() else "127.0.0.1"
+
+
+func get_host_ip_display() -> String:
+	if role == Role.HOST:
+		var list := get_lan_ipv4_list()
+		if list.size() > 1:
+			return "%s / %s" % [list[0], list[1]]
+		if list.size() == 1:
+			return list[0]
+	return host_ip if not host_ip.is_empty() else get_local_ipv4()
 
 
 func _is_rfc1918_172(addr: String) -> bool:
@@ -151,6 +192,9 @@ func _is_local_ip(addr: String) -> bool:
 
 func start_host(p_station_name: String = "Cabina 1", p_tcp_port: int = TCP_PORT, p_enable_udp: bool = true, p_room_name: String = "Copa del Parche") -> Error:
 	stop_all()
+	pending_disconnect_reason = ""
+	_hb_timer = 0.0
+	_client_silence_sec = 0.0
 	_host_id = "%d_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec(), randi()]
 	station_name = p_station_name.strip_edges()
 	if station_name.is_empty():
@@ -228,6 +272,10 @@ func connect_to_host(ip: String, p_station_name: String = "Cabina 2", p_spectato
 	if _is_local_ip(target_ip):
 		target_ip = "127.0.0.1"
 	stop_all()
+	pending_disconnect_reason = ""
+	_video_retry_timer = 0.0
+	_video_client_out_buf.clear()
+	_video_client_sent_watch = false
 	station_name = p_station_name.strip_edges()
 	if station_name.is_empty():
 		station_name = "TV Espectador" if p_spectator else "Cabina 2"
@@ -297,6 +345,12 @@ func stop_all() -> void:
 		_video_client_peer = null
 	_client_buf = ""
 	_video_client_buf.clear()
+	_video_client_out_buf.clear()
+	_video_client_sent_watch = false
+	_video_retry_timer = 0.0
+	_hb_timer = 0.0
+	_client_silence_sec = 0.0
+	_host_ai_sim_timer = 0.0
 	_client_connecting = false
 	_client_was_connected = false
 	_host_watch_mode = ""
@@ -344,17 +398,54 @@ func host_claim_match(round_idx: int, match_idx: int) -> bool:
 	return ok
 
 
+func _is_station_owner_of_match(r_idx: int, m_idx: int, st_name: String) -> bool:
+	var rounds: Variant = GameState.tournament_state.get("rounds", [])
+	if not (rounds is Array) or r_idx < 0 or r_idx >= (rounds as Array).size():
+		return false
+	var r_arr: Variant = (rounds as Array)[r_idx]
+	if not (r_arr is Array) or m_idx < 0 or m_idx >= (r_arr as Array).size():
+		return false
+	var md: Variant = (r_arr as Array)[m_idx]
+	if not (md is Dictionary):
+		return false
+	var m_dict: Dictionary = md as Dictionary
+	if TournamentData.get_match_status(m_dict) != "in_progress":
+		return false
+	var owner := str(m_dict.get("station", ""))
+	return owner.is_empty() or owner == st_name
+
+
 func host_release_match(round_idx: int, match_idx: int) -> bool:
 	if role != Role.HOST:
 		return false
+	var prev_station := ""
+	var rounds: Variant = GameState.tournament_state.get("rounds", [])
+	if rounds is Array and round_idx >= 0 and round_idx < (rounds as Array).size():
+		var r_arr: Variant = (rounds as Array)[round_idx]
+		if r_arr is Array and match_idx >= 0 and match_idx < (r_arr as Array).size():
+			var md: Variant = (r_arr as Array)[match_idx]
+			if md is Dictionary:
+				prev_station = str((md as Dictionary).get("station", ""))
 	var ok := TournamentData.release_match(GameState.tournament_state, round_idx, match_idx)
 	if ok:
 		_erase_live_match(round_idx, match_idx)
 		if active_claimed_round == round_idx and active_claimed_match == match_idx:
 			active_claimed_round = -1
 			active_claimed_match = -1
+		var rel_msg := {
+			"type": "force_release",
+			"round_idx": round_idx,
+			"match_idx": match_idx,
+			"station": prev_station,
+			"reason": "El Host liberó este combate.",
+		}
+		for p_dict: Dictionary in _peers:
+			if not str(p_dict.get("station", "")).is_empty():
+				_send_json(p_dict.get("peer") as StreamPeerTCP, rel_msg)
 		broadcast_state()
 		state_synced.emit(GameState.tournament_state)
+		if not prev_station.is_empty() and prev_station == station_name:
+			match_force_released.emit(round_idx, match_idx, "El Host liberó este combate.")
 	return ok
 
 
@@ -377,6 +468,9 @@ func set_watch_mode(mode: String) -> void:
 		_recompute_video_ctrl(true)
 	elif role == Role.CLIENT and _client_peer != null:
 		_send_json(_client_peer, {"type": "watch", "mode": mode})
+		if _video_client_peer != null and _video_client_sent_watch:
+			_video_client_out_buf.append_array(pack_video_packet({"ctrl": "watch", "watching": not mode.is_empty()}, PackedByteArray()))
+			_video_client_out_buf = _flush_peer_out_buf(_video_client_peer, _video_client_out_buf)
 
 
 func get_capture_profile_for_match(key: String) -> Dictionary:
@@ -403,7 +497,9 @@ func send_video_frame(meta: Dictionary, jpg: PackedByteArray) -> void:
 	elif role == Role.CLIENT and _video_client_peer != null:
 		_video_client_peer.poll()
 		if _video_client_peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-			_video_client_peer.put_data(pkt)
+			_video_client_out_buf = _flush_peer_out_buf(_video_client_peer, _video_client_out_buf)
+			if _video_client_out_buf.is_empty():
+				_video_client_out_buf = _flush_peer_out_buf(_video_client_peer, pkt)
 
 
 static func pack_video_packet(meta: Dictionary, jpg: PackedByteArray) -> PackedByteArray:
@@ -468,7 +564,7 @@ func _process(delta: float) -> void:
 		_poll_video_host()
 	elif role == Role.CLIENT:
 		_poll_client(delta)
-		_poll_video_client()
+		_poll_video_client(delta)
 
 
 func _poll_udp_discovery(delta: float) -> void:
@@ -575,7 +671,14 @@ func _poll_host(delta: float) -> void:
 				"station": "",
 				"spectator": false,
 				"watch_mode": "",
+				"silence_sec": 0.0,
 			})
+
+	_hb_timer += delta
+	var send_ping := false
+	if _hb_timer >= HEARTBEAT_INTERVAL:
+		_hb_timer = 0.0
+		send_ping = true
 
 	var removed_any := false
 	var released_any := false
@@ -597,9 +700,23 @@ func _poll_host(delta: float) -> void:
 			if avail > 0:
 				var res := sp.get_partial_data(avail)
 				if int(res[0]) == OK:
+					p_dict["silence_sec"] = 0.0
 					var chunk: PackedByteArray = res[1]
 					p_dict["buf"] = str(p_dict["buf"]) + chunk.get_string_from_utf8()
 					_drain_peer_lines(p_dict)
+			else:
+				p_dict["silence_sec"] = float(p_dict.get("silence_sec", 0.0)) + delta
+			if float(p_dict.get("silence_sec", 0.0)) > HEARTBEAT_TIMEOUT_SEC:
+				sp.disconnect_from_host()
+				var dead_station := str(p_dict.get("station", ""))
+				_peers.remove_at(i)
+				removed_any = true
+				if not dead_station.is_empty() and not GameState.tournament_state.is_empty():
+					if TournamentData.release_station_matches(GameState.tournament_state, dead_station) > 0:
+						released_any = true
+				continue
+			if send_ping and not str(p_dict.get("station", "")).is_empty():
+				_send_json(sp, {"type": "ping"})
 
 	if removed_any:
 		_rebuild_connected_stations()
@@ -611,6 +728,31 @@ func _poll_host(delta: float) -> void:
 			state_synced.emit(GameState.tournament_state)
 		else:
 			broadcast_state()
+
+	_tick_host_ai_matches(delta)
+
+
+func _tick_host_ai_matches(delta: float) -> void:
+	if GameState.tournament_state.is_empty() or bool(GameState.tournament_state.get("completed", false)):
+		_host_ai_sim_timer = 0.0
+		return
+	var ai_target := {}
+	for item: Dictionary in TournamentData.get_available_matches(GameState.tournament_state):
+		if TournamentData.is_ai_vs_ai(item["match"] as Dictionary):
+			ai_target = item
+			break
+	if ai_target.is_empty():
+		_host_ai_sim_timer = 0.0
+		return
+	var delay := 0.05 if DisplayServer.get_name() == "headless" else 0.9
+	_host_ai_sim_timer += delta
+	if _host_ai_sim_timer < delay:
+		return
+	_host_ai_sim_timer = 0.0
+	var r_idx := int(ai_target["round_idx"])
+	var m_idx := int(ai_target["match_idx"])
+	var win_side := TournamentData.simulate_ai_match(ai_target["match"] as Dictionary)
+	host_record_result(r_idx, m_idx, win_side)
 
 
 func _drain_peer_lines(p_dict: Dictionary) -> void:
@@ -707,6 +849,9 @@ func _handle_host_message(p_dict: Dictionary, msg: Dictionary) -> void:
 	if mtype == "release":
 		var r_idx := int(msg.get("round_idx", -1))
 		var m_idx := int(msg.get("match_idx", -1))
+		var sender_st := str(p_dict.get("station", str(msg.get("station", ""))))
+		if not _is_station_owner_of_match(r_idx, m_idx, sender_st):
+			return
 		if TournamentData.release_match(GameState.tournament_state, r_idx, m_idx):
 			_erase_live_match(r_idx, m_idx)
 			broadcast_state()
@@ -716,6 +861,9 @@ func _handle_host_message(p_dict: Dictionary, msg: Dictionary) -> void:
 	if mtype == "result":
 		var r_idx := int(msg.get("round_idx", -1))
 		var m_idx := int(msg.get("match_idx", -1))
+		var sender_st := str(p_dict.get("station", str(msg.get("station", ""))))
+		if not _is_station_owner_of_match(r_idx, m_idx, sender_st):
+			return
 		var winner_side := int(msg.get("winner_side", 1))
 		GameState.record_tournament_match_result_at(r_idx, m_idx, winner_side)
 		_erase_live_match(r_idx, m_idx)
@@ -723,6 +871,11 @@ func _handle_host_message(p_dict: Dictionary, msg: Dictionary) -> void:
 		state_synced.emit(GameState.tournament_state)
 		return
 
+	if mtype == "ping":
+		_send_json(sp, {"type": "pong"})
+		return
+	if mtype == "pong":
+		return
 	if mtype == "watch":
 		p_dict["watch_mode"] = str(msg.get("mode", ""))
 		_recompute_video_ctrl(true)
@@ -741,10 +894,13 @@ func _poll_client(delta: float) -> void:
 			stop_all()
 			connection_status_changed.emit(false, "Tiempo agotado al conectar a %s (revisa IP o Firewall)." % target)
 		return
+	var timed_out := false
 	if st == StreamPeerTCP.STATUS_CONNECTED:
 		if _client_connecting:
 			_client_connecting = false
 			_client_was_connected = true
+			_client_silence_sec = 0.0
+			_hb_timer = 0.0
 			_send_json(_client_peer, {
 				"type": "hello",
 				"station": station_name,
@@ -757,17 +913,30 @@ func _poll_client(delta: float) -> void:
 		if avail > 0:
 			var res := _client_peer.get_partial_data(avail)
 			if int(res[0]) == OK:
+				_client_silence_sec = 0.0
 				var chunk: PackedByteArray = res[1]
 				_client_buf += chunk.get_string_from_utf8()
 				_drain_client_lines()
-		return
+		else:
+			_client_silence_sec += delta
+		if not _client_connecting:
+			_hb_timer += delta
+			if _hb_timer >= HEARTBEAT_INTERVAL:
+				_hb_timer = 0.0
+				_send_json(_client_peer, {"type": "ping"})
+			if _client_silence_sec > HEARTBEAT_TIMEOUT_SEC:
+				timed_out = true
+		if not timed_out:
+			return
 
-	# STATUS_NONE or STATUS_ERROR
+	# STATUS_NONE or STATUS_ERROR or heartbeat timeout
 	var was_conn := _client_was_connected
 	stop_all()
 	if was_conn:
-		connection_status_changed.emit(false, "Se perdió la conexión con el Host.")
-		disconnected_from_host.emit("Se perdió la conexión con el Host.")
+		var msg_disc := "Se perdió la conexión con el Host (sin respuesta)." if timed_out else "Se perdió la conexión con el Host."
+		pending_disconnect_reason = msg_disc
+		connection_status_changed.emit(false, msg_disc)
+		disconnected_from_host.emit(msg_disc)
 	else:
 		connection_status_changed.emit(false, "No se pudo conectar al Host %s:%d" % [host_ip, tcp_port])
 
@@ -786,6 +955,11 @@ func _drain_client_lines() -> void:
 
 func _handle_client_message(msg: Dictionary) -> void:
 	var mtype := str(msg.get("type", ""))
+	if mtype == "ping":
+		_send_json(_client_peer, {"type": "pong"})
+		return
+	if mtype == "pong":
+		return
 	if mtype == "welcome":
 		var assigned := str(msg.get("station", station_name))
 		if not assigned.is_empty():
@@ -797,6 +971,15 @@ func _handle_client_message(msg: Dictionary) -> void:
 		return
 	if mtype == "video_ctrl":
 		_apply_video_ctrl_dict(msg)
+		return
+	if mtype == "force_release":
+		var r_idx := int(msg.get("round_idx", -1))
+		var m_idx := int(msg.get("match_idx", -1))
+		var target_st := str(msg.get("station", ""))
+		if target_st == station_name or (active_claimed_round == r_idx and active_claimed_match == m_idx):
+			active_claimed_round = -1
+			active_claimed_match = -1
+			match_force_released.emit(r_idx, m_idx, str(msg.get("reason", "El Host liberó este combate.")))
 		return
 	if mtype == "claim_result":
 		var ok := bool(msg.get("ok", false))
@@ -810,6 +993,7 @@ func _handle_client_message(msg: Dictionary) -> void:
 
 
 func _apply_synced_state(msg: Dictionary) -> void:
+	pending_disconnect_reason = ""
 	if msg.has("room_name"):
 		var rn := str(msg.get("room_name", "")).strip_edges()
 		if not rn.is_empty():
@@ -833,10 +1017,21 @@ func _apply_synced_state(msg: Dictionary) -> void:
 		GameState.tournament_mode = true
 		_prune_live_matches_against_state()
 		state_synced.emit(norm)
+		if active_claimed_round >= 0 and not _is_station_owner_of_match(active_claimed_round, active_claimed_match, station_name):
+			var old_r := active_claimed_round
+			var old_m := active_claimed_match
+			active_claimed_round = -1
+			active_claimed_match = -1
+			match_force_released.emit(old_r, old_m, "El Host liberó este combate.")
 	else:
+		GameState.tournament_state = {}
 		live_video_frames.clear()
 		live_matches_changed.emit()
 		state_synced.emit({})
+		if active_claimed_round >= 0:
+			active_claimed_round = -1
+			active_claimed_match = -1
+			match_force_released.emit(-1, -1, "El Host reinició el torneo.")
 
 
 func _build_video_ctrl_dict() -> Dictionary:
@@ -889,6 +1084,21 @@ func _recompute_video_ctrl(broadcast: bool) -> void:
 					_send_json(pd.get("peer") as StreamPeerTCP, ctrl_msg)
 
 
+func _flush_peer_out_buf(sp: StreamPeerTCP, out_buf: PackedByteArray) -> PackedByteArray:
+	if sp == null or out_buf.is_empty():
+		return PackedByteArray()
+	var res := sp.put_partial_data(out_buf)
+	var err := int(res[0])
+	var sent := int(res[1])
+	if err != OK:
+		return PackedByteArray()
+	if sent <= 0:
+		return out_buf
+	if sent >= out_buf.size():
+		return PackedByteArray()
+	return out_buf.slice(sent)
+
+
 func _poll_video_host() -> void:
 	if _video_server == null:
 		return
@@ -896,7 +1106,7 @@ func _poll_video_host() -> void:
 		var vp := _video_server.take_connection()
 		if vp != null:
 			vp.set_no_delay(true)
-			_video_peers.append({"peer": vp, "buf": PackedByteArray()})
+			_video_peers.append({"peer": vp, "buf": PackedByteArray(), "out_buf": PackedByteArray(), "watching": true})
 	for i in range(_video_peers.size() - 1, -1, -1):
 		var vdict: Dictionary = _video_peers[i]
 		var vp: StreamPeerTCP = vdict["peer"]
@@ -906,6 +1116,7 @@ func _poll_video_host() -> void:
 			_video_peers.remove_at(i)
 			continue
 		if vst == StreamPeerTCP.STATUS_CONNECTED:
+			vdict["out_buf"] = _flush_peer_out_buf(vp, vdict["out_buf"] as PackedByteArray)
 			var avail := vp.get_available_bytes()
 			if avail > 0:
 				var res := vp.get_partial_data(avail)
@@ -917,28 +1128,59 @@ func _poll_video_host() -> void:
 					var pkts: Array = consumed["packets"]
 					var latest_by_key: Dictionary = {}
 					for pkt_dict: Dictionary in pkts:
-						var key := str(pkt_dict["meta"].get("key", ""))
+						var pmeta: Dictionary = pkt_dict["meta"] as Dictionary
+						if str(pmeta.get("ctrl", "")) == "watch":
+							vdict["watching"] = bool(pmeta.get("watching", false))
+							continue
+						var key := str(pmeta.get("key", ""))
 						if not key.is_empty():
 							latest_by_key[key] = pkt_dict
 					for key: String in latest_by_key:
 						var entry: Dictionary = latest_by_key[key]
 						var meta: Dictionary = entry["meta"]
+						var r_idx := int(meta.get("round_idx", -1))
+						var m_idx := int(meta.get("match_idx", -1))
+						if r_idx < 0 and key.contains("_"):
+							var k_parts := key.split("_")
+							if k_parts.size() >= 2:
+								r_idx = int(k_parts[0])
+								m_idx = int(k_parts[1])
+						var v_st := str(meta.get("station", ""))
+						if r_idx >= 0 and m_idx >= 0 and not _is_station_owner_of_match(r_idx, m_idx, v_st):
+							continue
 						var jpg: PackedByteArray = entry["jpg"]
 						live_video_frames[key] = {"meta": meta, "jpg": jpg}
 						live_video_frame_received.emit(key, meta, jpg)
 						_relay_video_packet(entry["raw"] as PackedByteArray, vdict)
 
 
-func _poll_video_client() -> void:
+func _poll_video_client(delta: float = 0.0) -> void:
 	if _video_client_peer == null:
+		if _client_was_connected and not host_ip.is_empty():
+			_video_retry_timer += delta
+			if _video_retry_timer >= 2.0:
+				_video_retry_timer = 0.0
+				_video_client_peer = StreamPeerTCP.new()
+				if _video_client_peer.connect_to_host(host_ip, tcp_port + VIDEO_PORT_OFFSET) != OK:
+					_video_client_peer = null
+				_video_client_buf.clear()
+				_video_client_out_buf.clear()
+				_video_client_sent_watch = false
 		return
 	_video_client_peer.poll()
 	var vst := _video_client_peer.get_status()
 	if vst == StreamPeerTCP.STATUS_NONE or vst == StreamPeerTCP.STATUS_ERROR:
 		_video_client_peer = null
 		_video_client_buf.clear()
+		_video_client_out_buf.clear()
+		_video_client_sent_watch = false
+		_video_retry_timer = 0.0
 		return
 	if vst == StreamPeerTCP.STATUS_CONNECTED:
+		if not _video_client_sent_watch:
+			_video_client_sent_watch = true
+			_video_client_out_buf.append_array(pack_video_packet({"ctrl": "watch", "watching": not _local_watch_mode.is_empty()}, PackedByteArray()))
+		_video_client_out_buf = _flush_peer_out_buf(_video_client_peer, _video_client_out_buf)
 		var avail := _video_client_peer.get_available_bytes()
 		if avail > 0:
 			var res := _video_client_peer.get_partial_data(avail)
@@ -988,13 +1230,17 @@ func _relay_video_packet(raw_pkt: PackedByteArray, ignore_peer: Dictionary) -> v
 	if role != Role.HOST or raw_pkt.is_empty():
 		return
 	for vp_dict: Dictionary in _video_peers:
-		if vp_dict == ignore_peer:
+		if vp_dict == ignore_peer or not bool(vp_dict.get("watching", true)):
 			continue
 		var vp: StreamPeerTCP = vp_dict.get("peer")
 		if vp != null:
 			vp.poll()
 			if vp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-				vp.put_data(raw_pkt)
+				var rem := _flush_peer_out_buf(vp, vp_dict["out_buf"] as PackedByteArray)
+				if not rem.is_empty():
+					vp_dict["out_buf"] = rem
+					continue
+				vp_dict["out_buf"] = _flush_peer_out_buf(vp, raw_pkt)
 
 
 func _erase_live_match(round_idx: int, match_idx: int) -> void:

@@ -51,8 +51,10 @@ func _ready() -> void:
 
 	_build_toggle_styles()
 
-	var local_ip := TournamentLan.get_local_ipv4()
-	_host_ip_lbl.text = "TU IP LOCAL: %s  ·  PUERTO TCP %d" % [local_ip, TournamentLan.TCP_PORT]
+	var ips := TournamentLan.get_lan_ipv4_list()
+	var local_ip := ips[0] if not ips.is_empty() else "127.0.0.1"
+	var ip_disp := ("%s / %s" % [ips[0], ips[1]]) if ips.size() > 1 else local_ip
+	_host_ip_lbl.text = "TU IP LOCAL: %s  ·  PUERTO TCP %d" % [ip_disp, TournamentLan.TCP_PORT]
 	_host_station_input.text = "Cabina 1"
 	_join_station_input.text = "Cabina 2"
 	_ip_input.placeholder_text = "127.0.0.1"
@@ -83,6 +85,9 @@ func _ready() -> void:
 		TournamentLan.start_discovery()
 
 	_set_spectator_mode(false)
+	if GameState.has_active_tournament():
+		_status_lbl.text = "ℹ Torneo guardado (%s): Crear Sala lo retomará en LAN (puedes reiniciarlo en llaves)." % GameState.get_active_tournament_summary()
+		_status_lbl.add_theme_color_override("font_color", GOLD)
 	_rebuild_room_list(TournamentLan.discovered_rooms.values())
 	_wire_focus_chain()
 	_btn_crear_lan.grab_focus()
@@ -147,6 +152,14 @@ func _set_spectator_mode(is_tv: bool) -> void:
 	_btn_role_player.add_theme_stylebox_override("hover", _pill_idle_sb if is_tv else _pill_active_sb)
 	_btn_role_tv.add_theme_stylebox_override("normal", _pill_active_sb if is_tv else _pill_idle_sb)
 	_btn_role_tv.add_theme_stylebox_override("hover", _pill_active_sb if is_tv else _pill_idle_sb)
+
+	if not GameState.can_play_local_2p() and not TournamentLan.is_lan_active() and _status_lbl != null:
+		if is_tv:
+			_status_lbl.text = "📺 Modo Solo Pantalla: ideal en móvil para ver llaves y peleas EN VIVO."
+			_status_lbl.add_theme_color_override("font_color", CYAN)
+		else:
+			_status_lbl.text = "📱 Sin 2 mandos en móvil: Cabina Jugadora solo admite duelos Humano vs IA."
+			_status_lbl.add_theme_color_override("font_color", GOLD)
 
 
 func _go_back() -> void:

@@ -850,8 +850,9 @@ func record_tournament_match_winner(winner_side: int) -> void:
 	var lan := _get_tournament_lan()
 	var r_idx := tournament_active_round
 	var m_idx := tournament_active_match
-	if lan != null and bool(lan.call("is_client")) and r_idx >= 0 and m_idx >= 0:
-		lan.call("report_match_result", r_idx, m_idx, winner_side)
+	if lan != null and bool(lan.call("is_client")):
+		if r_idx >= 0 and m_idx >= 0:
+			lan.call("report_match_result", r_idx, m_idx, winner_side)
 		tournament_active_round = -1
 		tournament_active_match = -1
 		return
@@ -922,6 +923,17 @@ func clear_active_tournament_save() -> void:
 
 func leave_tournament_keep_progress() -> void:
 	tournament_mode = false
+
+
+func leave_lan_client_tournament() -> void:
+	tournament_mode = false
+	tournament_state.clear()
+	tournament_p1_label = ""
+	tournament_p2_label = ""
+	tournament_round_title = ""
+	tournament_active_round = -1
+	tournament_active_match = -1
+	load_active_tournament()
 
 
 func reset_tournament() -> void:

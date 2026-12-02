@@ -87,6 +87,7 @@ var _zoomed_live_key: String = ""
 var _live_tiles: Dictionary = {}
 var _live_grid_sig: String = ""
 var _auto_entered_live: bool = false
+var _host_release_btns: Array[Button] = []
 
 
 func _ready() -> void:
@@ -123,11 +124,13 @@ func _ready() -> void:
 		_cycle_selected_match(1))
 	_wire_tex_btn(_btn_new_tournament, func() -> void:
 		GameState.reset_tournament()
+		if TournamentLan.is_host():
+			TournamentLan.broadcast_state()
 		SceneTransition.change_scene("res://scenes/tournament_setup.tscn"))
 	_wire_tex_btn(_btn_main_menu, func() -> void:
 		if TournamentLan.is_client():
 			TournamentLan.stop_all()
-			GameState.leave_tournament_keep_progress()
+			GameState.leave_lan_client_tournament()
 		else:
 			if TournamentLan.is_host():
 				TournamentLan.stop_all()
@@ -167,6 +170,8 @@ func _ready() -> void:
 		_btn_cancel_discard.grab_focus())
 	_wire_tex_btn(_btn_confirm_discard, func() -> void:
 		GameState.reset_tournament()
+		if TournamentLan.is_host():
+			TournamentLan.broadcast_state()
 		SceneTransition.change_scene("res://scenes/tournament_setup.tscn"))
 	_wire_tex_btn(_btn_cancel_discard, _close_confirm_discard)
 	_btn_reconnect.pressed.connect(_on_reconnect_pressed)
@@ -203,6 +208,10 @@ func _ready() -> void:
 		_auto_entered_live = true
 
 	_refresh_view()
+	if not TournamentLan.pending_disconnect_reason.is_empty() and not TournamentLan.is_lan_active():
+		var disc_msg := TournamentLan.pending_disconnect_reason
+		TournamentLan.pending_disconnect_reason = ""
+		_on_lan_disconnected(disc_msg)
 
 
 func _exit_tree() -> void:
@@ -274,9 +283,13 @@ func _close_confirm_discard() -> void:
 
 
 func _leave_to_main_menu() -> void:
+	var was_client := TournamentLan.is_client() or not _lan_disconnected_msg.is_empty() or _reconnect_overlay.visible
 	if TournamentLan.is_lan_active():
 		TournamentLan.stop_all()
-	GameState.leave_tournament_keep_progress()
+	if was_client:
+		GameState.leave_lan_client_tournament()
+	else:
+		GameState.leave_tournament_keep_progress()
 	SceneTransition.change_scene("res://scenes/main_menu.tscn")
 
 
@@ -296,7 +309,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _show_live_view:
 			_set_live_view(false)
 		elif not _champ_overlay.visible:
-			_leave_to_main_menu()
+			if TournamentLan.is_lan_active():
+				_btn_abandonar.grab_focus()
+			else:
+				_leave_to_main_menu()
 		get_viewport().set_input_as_handled()
 		return
 	if _reconnect_overlay.visible or _confirm_overlay.visible or _hall_overlay.visible or _champ_overlay.visible:
@@ -371,6 +387,8 @@ func _update_live_timers() -> void:
 
 
 func _build_waiting_summary() -> String:
+	if TournamentLan.is_client() and GameState.tournament_state.is_empty():
+		return "Espera un momento: las nuevas llaves aparecerán aquí automáticamente."
 	var in_prog := TournamentData.get_in_progress_matches(GameState.tournament_state)
 	if in_prog.is_empty():
 		return "⏳ ESPERANDO NUEVOS DUELOS..."
@@ -385,6 +403,16 @@ func _build_waiting_summary() -> String:
 
 func _refresh_view() -> void:
 	var st := GameState.tournament_state
+	if TournamentLan.is_client() and st.is_empty():
+		_show_live_view = false
+		_auto_entered_live = false
+		_champ_overlay.visible = false
+		_summary_lbl.text = "⏳ EL HOST ESTÁ CONFIGURANDO UN NUEVO TORNEO..."
+		_apply_role_layout()
+		_refresh_lan_status()
+		_build_bracket_cards()
+		_refresh_next_match_card()
+		return
 	var bsize := int(st.get("bracket_size", 4))
 	var humans := int(st.get("human_count", 1))
 	var wins_req := int(st.get("wins_needed", 2))
@@ -405,6 +433,7 @@ func _refresh_view() -> void:
 	else:
 		_champ_overlay.visible = false
 		_refresh_next_match_card()
+	_wire_host_release_focus()
 
 
 func _collect_live_entries() -> Dictionary:
@@ -652,7 +681,7 @@ func _refresh_lan_status() -> void:
 	var sts := TournamentLan.get_all_station_names()
 	if TournamentLan.is_host():
 		_lan_status_lbl.text = "HOST LAN (%s) · %s · %d PANTALLA(S): %s" % [
-			TournamentLan.host_ip, TournamentLan.station_name, sts.size(), ", ".join(sts)
+			TournamentLan.get_host_ip_display(), TournamentLan.station_name, sts.size(), ", ".join(sts)
 		]
 		_lan_status_lbl.add_theme_color_override("font_color", GOLD)
 	elif TournamentLan.spectator_only:
@@ -672,6 +701,7 @@ func _build_bracket_cards() -> void:
 		ch.queue_free()
 	_connector_pairs.clear()
 	_in_progress_timers.clear()
+	_host_release_btns.clear()
 
 	var st := GameState.tournament_state
 	var bsize := int(st.get("bracket_size", 4))
@@ -874,14 +904,33 @@ func _create_match_card(md: Dictionary, round_idx: int, match_idx: int, pos: Vec
 		if TournamentLan.is_host():
 			var rel_btn := Button.new()
 			rel_btn.text = "LIBERAR"
-			rel_btn.focus_mode = Control.FOCUS_NONE
+			rel_btn.focus_mode = Control.FOCUS_ALL
 			rel_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			rel_btn.add_theme_font_size_override("font_size", 9)
 			rel_btn.add_theme_color_override("font_color", Color("ff8fa3"))
+			var rel_norm := StyleBoxFlat.new()
+			rel_norm.bg_color = Color(0.24, 0.06, 0.12, 0.9)
+			rel_norm.border_color = Color(0.85, 0.32, 0.45, 0.8)
+			rel_norm.set_border_width_all(1)
+			rel_norm.set_corner_radius_all(5)
+			rel_norm.content_margin_left = 5
+			rel_norm.content_margin_right = 5
+			var rel_focus := StyleBoxFlat.new()
+			rel_focus.bg_color = Color(0.45, 0.10, 0.18, 0.98)
+			rel_focus.border_color = GOLD
+			rel_focus.set_border_width_all(2)
+			rel_focus.set_corner_radius_all(5)
+			rel_focus.content_margin_left = 5
+			rel_focus.content_margin_right = 5
+			rel_btn.add_theme_stylebox_override("normal", rel_norm)
+			rel_btn.add_theme_stylebox_override("hover", rel_focus)
+			rel_btn.add_theme_stylebox_override("pressed", rel_focus)
+			rel_btn.add_theme_stylebox_override("focus", rel_focus)
 			rel_btn.pressed.connect(func() -> void:
 				Sfx.play("ui_click")
 				TournamentLan.host_release_match(round_idx, match_idx))
 			bhb.add_child(rel_btn)
+			_host_release_btns.append(rel_btn)
 
 		card.add_child(badge)
 		_in_progress_timers.append({
@@ -892,6 +941,24 @@ func _create_match_card(md: Dictionary, round_idx: int, match_idx: int, pos: Vec
 		})
 
 	return card
+
+
+func _wire_host_release_focus() -> void:
+	if not TournamentLan.is_host() or _show_live_view or _host_release_btns.is_empty():
+		return
+	GF.wire_horizontal(_host_release_btns)
+	var top_anchor: Control = _btn_toggle_live if _btn_toggle_live.visible else _btn_abandonar
+	var has_fight := _next_card.visible and _btn_pelear.visible and not _btn_pelear.disabled
+	var bot_anchor: Control = _btn_pelear if has_fight else top_anchor
+	for rb: Button in _host_release_btns:
+		rb.focus_neighbor_top = rb.get_path_to(top_anchor)
+		rb.focus_neighbor_bottom = rb.get_path_to(bot_anchor)
+	var first_rb := _host_release_btns[0]
+	for tb: Control in [_btn_abandonar, _btn_toggle_live, _btn_reiniciar, _btn_hall]:
+		if tb.visible:
+			tb.focus_neighbor_bottom = tb.get_path_to(first_rb)
+	if has_fight:
+		_btn_pelear.focus_neighbor_top = _btn_pelear.get_path_to(first_rb)
 
 
 func _create_slot_row(slot_v: Variant, win_id: int, played: bool) -> HBoxContainer:
@@ -957,6 +1024,15 @@ func _on_lines_draw() -> void:
 		_lines_layer.draw_line(a, Vector2(mid_x, a.y), col, w)
 		_lines_layer.draw_line(Vector2(mid_x, a.y), Vector2(mid_x, b.y), col, w)
 		_lines_layer.draw_line(Vector2(mid_x, b.y), b, col, w)
+
+
+func _is_human_vs_human(md: Dictionary) -> bool:
+	return (
+		md.get("p1") is Dictionary
+		and md.get("p2") is Dictionary
+		and not bool((md["p1"] as Dictionary).get("is_cpu", false))
+		and not bool((md["p2"] as Dictionary).get("is_cpu", false))
+	)
 
 
 func _set_next_match_fighters_visible(vis: bool) -> void:
@@ -1039,6 +1115,11 @@ func _refresh_next_match_card() -> void:
 			_ai_sim_lbl.text = "EL HOST SIMULA IA..."
 			_btn_pelear.disabled = true
 			_btn_pelear.modulate = Color(0.55, 0.55, 0.65, 0.7)
+		elif TournamentLan.is_host():
+			_ai_sim_lbl.visible = true
+			_ai_sim_lbl.text = "SIMULANDO DUELO IA..."
+			_btn_pelear.disabled = true
+			_btn_pelear.modulate = Color(0.55, 0.55, 0.65, 0.7)
 		else:
 			_ai_sim_lbl.visible = true
 			_ai_sim_lbl.text = "SIMULANDO DUELO IA..."
@@ -1048,6 +1129,11 @@ func _refresh_next_match_card() -> void:
 				_ai_sim_queued = true
 				var delay := 0.05 if DisplayServer.get_name() == "headless" else 0.85
 				get_tree().create_timer(delay).timeout.connect(_resolve_ai_match)
+	elif not GameState.can_play_local_2p() and _is_human_vs_human(md):
+		_ai_sim_lbl.visible = true
+		_ai_sim_lbl.text = "⚠ REQUIERE 2 MANDOS EN MÓVIL (2 HUMANOS)"
+		_btn_pelear.disabled = true
+		_btn_pelear.modulate = Color(0.55, 0.55, 0.65, 0.7)
 	else:
 		_ai_sim_lbl.visible = false
 		_btn_pelear.disabled = _claim_pending
@@ -1091,6 +1177,9 @@ func _launch_next_match() -> void:
 	var m_idx := int(target["match_idx"])
 	var md: Dictionary = target["match"]
 	if TournamentData.is_ai_vs_ai(md):
+		return
+	if not GameState.can_play_local_2p() and _is_human_vs_human(md):
+		_refresh_next_match_card()
 		return
 
 	if TournamentLan.is_host():
