@@ -4,7 +4,6 @@ extends AnimatedSprite2D
 
 const ANIMS := {
 	"idle": {"fps": 12.0, "loop": true},
-	"intro": {"fps": 12.0, "loop": false},
 	"walk": {"fps": 14.0, "loop": true},
 	"crouch": {"fps": 12.0, "loop": false},
 	"jump": {"fps": 12.0, "loop": false},

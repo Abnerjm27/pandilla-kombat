@@ -13,6 +13,8 @@ const StageInteractableScene := preload("res://scenes/stage_interactable.tscn")
 const MatchFatalities := preload("res://core/match/match_fatalities.gd")
 const MatchDomainFx := preload("res://core/match/match_domain_fx.gd")
 const MatchExtras := preload("res://core/match/match_extras.gd")
+const MatchTag := preload("res://core/match/match_tag.gd")
+const MatchPostgame := preload("res://core/match/match_postgame.gd")
 
 @onready var f1: Fighter = $P1
 @onready var f2: Fighter = $P2
@@ -413,84 +415,11 @@ func _tick_lan_video_stream(delta: float) -> void:
 
 
 func _on_tag_requested(f: Fighter) -> void:
-	if not tag_mode or mode != M.FIGHT or _ko_swap_pending or _assist_busy:
-		return
-	if gauntlet != null and f.pid == 2:
-		return
-	var side := 0 if f.pid == 1 else 1
-	if f != teams[side][active_idx[side]]:
-		return
-	execute_tag(side, false)
+	MatchTag.on_tag_requested(self, f)
 
 
 func execute_tag(side: int, is_ko_forced: bool = false) -> bool:
-	if not tag_mode or _tag_busy[side]:
-		return false
-	if not is_ko_forced and (mode != M.FIGHT or tag_cd[side] > 0.0 or _assist_busy or _ko_swap_pending):
-		return false
-	var cur_idx := active_idx[side]
-	var next_idx := 1 - cur_idx
-	var outgoing: Fighter = teams[side][cur_idx]
-	var partner: Fighter = teams[side][next_idx]
-	if partner == null or partner.hp <= 0.0:
-		return false
-	_tag_busy[side] = true
-	if outgoing.domain_on:
-		outgoing.end_domain()
-	reserve_heal_cap[side] = minf(outgoing.data.max_hp, outgoing.hp + outgoing.data.max_hp * 0.25) if outgoing.hp > 0.0 else 0.0
-	var out_x := outgoing.position.x
-	var out_face := outgoing.facing
-	outgoing.active = false
-	outgoing.visible = false
-	outgoing.process_mode = Node.PROCESS_MODE_DISABLED
-
-	active_idx[side] = next_idx
-	var opp_f: Fighter = f2 if side == 0 else f1
-	partner.process_mode = Node.PROCESS_MODE_INHERIT
-	partner.visible = true
-	partner.active = true
-	partner.opp = opp_f
-	opp_f.opp = partner
-	partner.position = Vector2(clampf(out_x - out_face * 110.0, -STAGE_HALF + 40.0, STAGE_HALF - 40.0), GROUND_Y)
-	partner.facing = out_face
-	partner.vel = Vector2.ZERO
-	partner.hit_stop = 0
-	partner.stun_frames = 0
-	partner.state = Fighter.S.IDLE
-	partner.ib.clear()
-	partner._sync_rig()
-
-	if side == 0:
-		f1 = partner
-	else:
-		f2 = partner
-	if not outgoing.domain_on:
-		partner.meter = maxf(partner.meter, outgoing.meter)
-		outgoing.meter = 0.0
-	pause_menu.setup(f1, f2, func() -> bool: return mode == M.FIGHT)
-	if touch_controls != null:
-		touch_controls.set_fighters(f1, f2)
-	tag_cd[side] = 3.0
-	hud.update_tag_state(side, partner, outgoing, tag_cd[side])
-	if not is_ko_forced:
-		partner.start_tag_attack()
-		var enter_txt := "¡RELEVO!"
-		if side == 0 and coop_mode:
-			enter_txt = "¡ENTRA J1!" if partner.pre == "p1_" else "¡ENTRA J2!"
-		_on_spark(partner.position + Vector2(0, -195), enter_txt, partner.data.accent)
-		Sfx.play("whoosh_heavy")
-	else:
-		partner.tag_invuln = 0.85
-		partner.vel.x = partner.facing * 360.0
-		var ko_enter_txt := "¡ENTRA EL RELEVO!"
-		if side == 0 and coop_mode:
-			ko_enter_txt = "¡ENTRA J1!" if partner.pre == "p1_" else "¡ENTRA J2!"
-		_on_spark(partner.position + Vector2(0, -195), ko_enter_txt, Color("ffd166"))
-		Sfx.play("round_start")
-	_tag_busy[side] = false
-	if side == 0 and coop_mode and is_instance_valid(outgoing):
-		hud.set_coop_assist(true, _assist_cd, _assist_left, outgoing.pre)
-	return true
+	return MatchTag.execute_tag(self, side, is_ko_forced)
 
 
 func trigger_coop_assist() -> bool:
@@ -506,50 +435,7 @@ func _run_coop_assist_sequence(anode: Node2D, bench_f: Fighter, face: int) -> vo
 
 
 func _on_ko(f: Fighter) -> void:
-	if mode == M.ROUND_END or mode == M.FINISH or mode == M.OVER or _ko_swap_pending:
-		return
-	if gauntlet != null and gauntlet._swapping:
-		return
-	if gauntlet != null and f.pid == 2:
-		if await gauntlet.handle_boss_ko(self, f):
-			return
-		if _lan_aborted or not is_inside_tree() or not (mode in [M.FIGHT, M.DOMAIN]):
-			return
-		_freeze_all_fighters()
-		wins[0] = 2
-		hud.set_wins(wins)
-		_match_over(f1)
-		return
-	if tag_mode and (gauntlet == null or f.pid == 1):
-		var side := 0 if f.pid == 1 else 1
-		var partner: Fighter = teams[side][1 - active_idx[side]]
-		if partner != null and is_instance_valid(partner) and partner.hp > 0.0:
-			_ko_swap_pending = true
-			Sfx.play("ko")
-			shake_amt = 18.0
-			f.active = false
-			var other_f: Fighter = f.opp
-			var other_alive := is_instance_valid(other_f) and other_f.hp > 0.0 and other_f.state != Fighter.S.KO
-			if is_instance_valid(other_f):
-				other_f.active = false
-			hud.banner("¡1ER K.O.!", Color("ffb703"), "Entra el relevo", 0.9, true)
-			await get_tree().create_timer(0.75).timeout
-			if _lan_aborted or not is_inside_tree() or (mode != M.FIGHT and mode != M.DOMAIN):
-				_ko_swap_pending = false
-				return
-			var was_domain := (mode == M.DOMAIN)
-			other_alive = is_instance_valid(other_f) and other_f.hp > 0.0 and other_f.state != Fighter.S.KO
-			if other_alive and not was_domain:
-				other_f.active = true
-			_ko_swap_pending = false
-			execute_tag(side, true)
-			if was_domain and is_instance_valid(teams[side][active_idx[side]]):
-				teams[side][active_idx[side]].active = false
-			if not other_alive and is_instance_valid(other_f):
-				_on_ko(other_f)
-			return
-	var winner := f.opp
-	_end_round(winner, f)
+	await MatchTag.handle_ko(self, f)
 
 
 func _time_over() -> void:
@@ -662,31 +548,7 @@ func _end_round(winner: Fighter, loser: Fighter, timeout: bool = false) -> void:
 # ---------------------------------------------------------------- Fatality
 
 func _begin_finish(winner: Fighter, loser: Fighter) -> void:
-	mode = M.FINISH
-	_clear_domain_overlay()
-	_set_stage_props_visible(false)
-	if touch_controls != null:
-		touch_controls.set_interact_available(false)
-	finish_winner = winner
-	finish_loser = loser
-	finish_left = FINISH_WINDOW
-	if _winner_was_transformed and winner != null and winner._domain_frames != null:
-		winner.transform_time = maxf(winner.transform_time, 10.0)
-		if winner.rig != null and winner.rig.sprite_frames != winner._domain_frames:
-			winner.rig.sprite_frames = winner._domain_frames
-			if winner.rig.sprite_frames.has_animation("idle"):
-				winner.rig.play("idle")
-	loser.state = Fighter.S.FINISH_STUN
-	loser.position.y = GROUND_Y
-	loser.vel = Vector2.ZERO
-	loser.rotation = 0.0
-	loser.hp = 1.0
-	winner.ib.clear()
-	if touch_controls != null and not winner.is_cpu:
-		touch_controls.set_finish_mode(true)
-		touch_controls.set_combat_visible(true)
-	var fin_hint := "Toca ¡FATALITY! o ↓ ↓ + Patada" if GameState.should_show_touch_controls() else "↓ ↓ + Golpe fuerte"
-	hud.banner("¡REMÁTALO!", Color("ff2222"), fin_hint, 0.0)
+	MatchPostgame.begin_finish(self, winner, loser)
 
 
 func _on_touch_fatality_requested() -> void:
@@ -695,42 +557,7 @@ func _on_touch_fatality_requested() -> void:
 
 
 func _finish_tick(delta: float) -> void:
-	finish_left -= delta
-	if finish_winner.is_cpu:
-		var dx := finish_loser.position.x - finish_winner.position.x
-		var dir := 1.0 if dx >= 0.0 else -1.0
-		var elapsed := FINISH_WINDOW - finish_left
-		var walk_h := dir if (absf(dx) > 195.0 and elapsed < 2.2) else 0.0
-		finish_winner.vel.x = walk_h * finish_winner.data.walk_speed * 0.85
-		finish_winner.state = Fighter.S.WALK if walk_h != 0.0 else Fighter.S.IDLE
-		finish_winner.ib.update_ai(finish_winner.facing, walk_h, false, false)
-		finish_winner._free_physics(delta)
-		finish_winner._face_opp()
-		finish_winner._sync_rig()
-		if elapsed >= 0.75 and (absf(dx) <= 210.0 or elapsed >= 2.2):
-			_do_fatality(finish_winner, finish_loser)
-			return
-		elif finish_left <= 0.0:
-			hud.clear_banner()
-			_match_over(finish_winner)
-		return
-	finish_winner.ib.update(finish_winner.facing)
-	var h_in := finish_winner._in_axis_h()
-	var d_in := finish_winner._in_down()
-	finish_winner.vel.x = 0.0 if d_in else h_in * finish_winner.data.walk_speed * 0.9
-	finish_winner.state = Fighter.S.CROUCH if d_in else (Fighter.S.WALK if absf(h_in) > 0.1 else Fighter.S.IDLE)
-	finish_winner._free_physics(delta)
-	finish_winner._face_opp()
-	finish_winner._sync_rig()
-	var done := finish_winner.ib.pressed_within("heavy", 14) and (
-		finish_winner.ib.motion([2, 2, 6], 45)
-		or finish_winner.ib.motion([2, 2], 45)
-		or finish_winner.ib.motion([2, 6], 45))
-	if done:
-		_do_fatality(finish_winner, finish_loser)
-	elif finish_left <= 0.0:
-		hud.clear_banner()
-		_match_over(finish_winner)
+	MatchPostgame.finish_tick(self, delta)
 
 
 func _do_fatality(w: Fighter, l: Fighter) -> void:
@@ -742,136 +569,7 @@ func _explode(l: Fighter) -> void:
 
 
 func _match_over(winner: Fighter, fatality: bool = false) -> void:
-	if _lan_aborted or (_match_over_shown and (GameState.arcade_mode or GameState.tournament_mode)):
-		return
-	_match_over_shown = true
-	mode = M.OVER
-	_freeze_all_fighters()
-	if is_instance_valid(winner):
-		winner.state = Fighter.S.WIN
-		winner._sync_rig()
-	for pf in [f1, f2]:
-		if is_instance_valid(pf) and pf != winner and pf.hp <= 0.0:
-			pf.state = Fighter.S.KO
-			pf._sync_rig()
-	if not fatality:
-		hud.banner("¡%s GANA!" % winner.data.display_name.to_upper(), winner.data.accent, "", 0.0)
-	if GameState.story_mode:
-		if winner.pid == 1:
-			GameState.complete_story_chapter(GameState.story_route_id, GameState.story_chapter_idx)
-			var route: StoryRouteData = StoryRoutes.get_route(GameState.story_route_id)
-			var is_last_ch: bool = (route != null and GameState.story_chapter_idx + 1 >= route.get_chapter_count())
-			var go_ending := func() -> void:
-				GameState.story_cutscene_phase = "ending"
-				SceneTransition.change_scene("res://scenes/story_cutscene.tscn")
-			if is_last_ch:
-				hud.show_menu({
-					"Ver final": go_ending,
-					"Selector de historia": func() -> void:
-						GameState.story_mode = false
-						SceneTransition.change_scene("res://scenes/story_hub.tscn"),
-				})
-				if DisplayServer.get_name() != "headless":
-					get_tree().create_timer(2.2).timeout.connect(func() -> void:
-						if is_inside_tree() and mode == M.OVER and GameState.story_mode and GameState.story_cutscene_phase != "ending":
-							go_ending.call())
-			else:
-				hud.show_menu({
-					"Siguiente nivel": func() -> void:
-						if GameState.start_story_chapter(GameState.story_route_id, GameState.story_chapter_idx + 1):
-							SceneTransition.change_scene("res://scenes/story_cutscene.tscn")
-						else:
-							GameState.story_cutscene_phase = "ending"
-							SceneTransition.change_scene("res://scenes/story_cutscene.tscn"),
-					"Selector de historia": func() -> void:
-						GameState.story_mode = false
-						SceneTransition.change_scene("res://scenes/story_hub.tscn"),
-				})
-		else:
-			hud.show_menu({
-				"Reintentar capítulo": func() -> void: SceneTransition.reload_current_scene(),
-				"Selector de historia": func() -> void:
-					GameState.story_mode = false
-					SceneTransition.change_scene("res://scenes/story_hub.tscn"),
-			})
-		return
-	if GameState.arcade_mode:
-		if winner.pid == 1:
-			var hp_pct := clampf(f1.hp / maxf(1.0, f1.data.max_hp), 0.0, 1.0)
-			var guard_broken_any := false
-			for pf: Fighter in teams[0]:
-				if is_instance_valid(pf) and pf.guard_breaks_caused > 0:
-					guard_broken_any = true
-			var pts := 2000 + (GameState.arcade_floor_idx + 1) * 350 + roundi(hp_pct * 800.0) + roundi(round_time * 12.0)
-			if _arcade_perfect_round:
-				pts += 1200
-			if fatality:
-				pts += 1500
-			pts = roundi(float(pts) * ArcadeTowerData.score_mult_for_difficulty(GameState.arcade_difficulty))
-			var is_final_floor := (GameState.arcade_floor_idx + 1 >= GameState.arcade_floors.size())
-			GameState.record_arcade_floor_win(pts, _arcade_perfect_round, guard_broken_any)
-			var next_lbl := "Ver final" if is_final_floor else "Siguiente nivel"
-			hud.show_menu({
-				next_lbl: func() -> void: SceneTransition.change_scene("res://scenes/arcade_tower.tscn"),
-				"Menú principal": func() -> void:
-					GameState.arcade_mode = false
-					SceneTransition.change_scene("res://scenes/main_menu.tscn"),
-			})
-		else:
-			if GameState.arcade_credits > 0:
-				_arcade_revancha_consumed = false
-				hud.show_menu({
-					"Revancha": func() -> void:
-						if _arcade_revancha_consumed or SceneTransition._busy:
-							return
-						_arcade_revancha_consumed = true
-						GameState.arcade_credits = maxi(0, GameState.arcade_credits - 1)
-						GameState.arcade_used_continue = true
-						GameState.save_arcade_progress()
-						SceneTransition.reload_current_scene(),
-					"Menú principal": func() -> void:
-						GameState.arcade_mode = false
-						SceneTransition.change_scene("res://scenes/main_menu.tscn"),
-				})
-			else:
-				hud.banner("SIN CRÉDITOS · GAME OVER", Color("ff4d4d"), "Puntaje final: %d" % GameState.arcade_score, 0.0)
-				GameState.clear_active_arcade_run()
-				hud.show_menu({
-					"Menú principal": func() -> void:
-						GameState.arcade_mode = false
-						SceneTransition.change_scene("res://scenes/main_menu.tscn"),
-				})
-		return
-	if GameState.tournament_mode:
-		var win_lbl := GameState.tournament_p1_label if winner.pid == 1 else GameState.tournament_p2_label
-		if win_lbl.is_empty():
-			win_lbl = winner.data.display_name
-		if not fatality:
-			hud.banner("¡%s GANA!" % win_lbl.to_upper(), winner.data.accent, winner.data.display_name.to_upper(), 0.0)
-		GameState.record_tournament_match_winner(winner.pid)
-		var is_t_done := bool(GameState.tournament_state.get("completed", false))
-		var next_key := "Ver final" if is_t_done else "Siguiente nivel"
-		var lan := get_node_or_null("/root/TournamentLan")
-		var is_lan := lan != null and bool(lan.call("is_lan_active"))
-		if is_lan:
-			hud.show_menu({
-				next_key: func() -> void: SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"),
-			})
-		else:
-			hud.show_menu({
-				next_key: func() -> void: SceneTransition.change_scene("res://scenes/tournament_bracket.tscn"),
-				"Menú principal": func() -> void:
-					if is_t_done:
-						GameState.reset_tournament()
-					else:
-						GameState.leave_tournament_keep_progress()
-					SceneTransition.change_scene("res://scenes/main_menu.tscn"),
-			})
-		return
-	hud.show_menu({
-		"Revancha": func() -> void: SceneTransition.reload_current_scene(),
-		"Menú principal": func() -> void: SceneTransition.change_scene("res://scenes/main_menu.tscn"),
-	})
+	MatchPostgame.match_over(self, winner, fatality)
 
 
 # ---------------------------------------------------------------- Expansión de Dominio

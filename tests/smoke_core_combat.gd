@@ -139,6 +139,36 @@ static func run(t: SceneTree) -> Dictionary:
 	var b_x0 := b.position.x
 	await t._frames(45)
 	t._check(b.is_cpu and (absf(b.position.x - b_x0) > 5.0 or b.state != Fighter.S.IDLE), "CpuAI controla a P2 en combate")
+	# Regresión crítica: jugador se teletransporta justo antes de que la IA active Dominio (evade / sin agarre)
+	a.position.x = -120.0
+	b.position.x = 120.0
+	a.facing = 1
+	b.facing = -1
+	a.state = Fighter.S.IDLE
+	b.state = Fighter.S.IDLE
+	b.hp = b.data.max_hp
+	b.meter = 100.0
+	a.teleport()
+	await t._frames(2)
+	m._on_domain_requested(b)
+	var wait_ticks: int = 0
+	while int(m.mode) != 1 and wait_ticks < 45:
+		await t._frames(10)
+		wait_ticks += 1
+	t._check(int(m.mode) == 1, "combate vuelve a FIGHT tras dominio esquivado por teletransporte")
+	t._check(b.state != Fighter.S.SCRIPTED and b.active, "IA no queda atrapada en SCRIPTED tras dominio esquivado")
+	a.position.x = b.position.x - 65.0
+	a.facing = 1
+	a.state = Fighter.S.IDLE
+	a.vel = Vector2.ZERO
+	b.vel = Vector2.ZERO
+	b._ai_block = false
+	var b_hp_before: float = b.hp
+	a.start_attack("l1")
+	await t._frames(20)
+	t._check(b.hp < b_hp_before, "IA recibe daño normal tras dominio esquivado por teletransporte (%.1f -> %.1f)" % [b_hp_before, b.hp])
+	b.domain_time = 0.05
+	await t._frames(10)
 	b.set_cpu(false)
 	# Negro (c5): sprites completos, teletransporte apagón y dominio "¡YA ME ESTRESÉ!"
 	var negro_data := Roster.by_id("c5")
@@ -520,6 +550,27 @@ static func run(t: SceneTree) -> Dictionary:
 			break
 	if is_instance_valid(mt):
 		mt.queue_free()
+	var aura_pose_ok := true
+	opp7.setup(Roster.by_id("c15"), 2, float(m_profe.GROUND_Y), float(m_profe.STAGE_HALF))
+	opp7.opp = p7
+	opp7.active = true
+	opp7.set_aura_state(true)
+	opp7.state = Fighter.S.CROUCH
+	opp7.position = Vector2(180.0, opp7.ground_y)
+	opp7.tick_aura(0.5)
+	if opp7.active_aura.scale.y >= 0.85 or opp7.active_aura.z_index != -1:
+		aura_pose_ok = false
+	opp7.state = Fighter.S.JUMP
+	opp7.position = Vector2(180.0, opp7.ground_y - 80.0)
+	opp7.tick_aura(0.5)
+	if opp7.active_aura.modulate.a >= 0.90:
+		aura_pose_ok = false
+	opp7.state = Fighter.S.KO
+	opp7.tick_aura(0.016)
+	if bool(opp7.active_aura.get("active")):
+		aura_pose_ok = false
+	opp7.reset_round(260.0, -1)
+
 	t._check(single_gravity_ok and reset_clean_ok and michi_air_ok, "Regresión Combate: HITSTUN sin doble gravedad, reset_round limpia auras c8-c15/timers y MichiTrap ignora en el aire")
-	t._check(aura_reg_ok and trap_base_ok, "Modularización Fighter: FighterAuraRegistry cubre c1..c15 y trampas heredan FloorTrapBase")
+	t._check(aura_reg_ok and trap_base_ok and aura_pose_ok, "Modularización Fighter: FighterAuraRegistry cubre c1..c15, trampas heredan FloorTrapBase y auras adaptan pose")
 	return {"m_profe": m_profe, "p7": p7, "opp7": opp7}

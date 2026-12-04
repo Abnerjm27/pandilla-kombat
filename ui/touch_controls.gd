@@ -229,6 +229,8 @@ func _build_buttons() -> void:
 		var key := str(sp[0])
 		var anchor := Node2D.new()
 		anchor.name = "Anchor_" + key
+		if key == "pause":
+			anchor.z_index = 20
 		add_child(anchor)
 		_anchors[key] = anchor
 		var tex := _load_tex(str(sp[1]))

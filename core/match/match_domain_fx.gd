@@ -144,9 +144,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		_apply_domain_transform_frames(f)
 
 	if mc._is_domain_aborted(f) or not is_instance_valid(mc) or not mc.is_inside_tree():
-		if is_instance_valid(f):
-			f.domain_invuln = false
-			f.scripted_anim = ""
+		_restore_caster(f)
 		if is_instance_valid(mc):
 			mc._domain_busy = false
 		return
@@ -158,9 +156,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		mc.add_child(dom_fx)
 		await dom_fx.play_domain_video(mc, f, mc.hud)
 	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
-		if is_instance_valid(f):
-			f.domain_invuln = false
-			f.scripted_anim = ""
+		_restore_caster(f)
 		if is_instance_valid(mc):
 			mc._domain_busy = false
 		return
@@ -188,9 +184,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 	mc.shake_amt = 18.0
 	await mc.get_tree().create_timer(1.2).timeout
 	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
-		if is_instance_valid(f):
-			f.domain_invuln = false
-			f.scripted_anim = ""
+		_restore_caster(f)
 		if is_instance_valid(mc):
 			mc._domain_busy = false
 			mc._on_domain_changed(f, false)
@@ -198,9 +192,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 	mc.hud.banner(d.name.to_upper(), f.data.accent, d.tagline, 1.2)
 	await mc.get_tree().create_timer(1.4).timeout
 	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
-		if is_instance_valid(f):
-			f.domain_invuln = false
-			f.scripted_anim = ""
+		_restore_caster(f)
 		if is_instance_valid(mc):
 			mc._domain_busy = false
 			mc._on_domain_changed(f, false)
@@ -219,9 +211,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		Sfx.play("block")
 		await mc.get_tree().create_timer(0.45).timeout
 	if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(f) or not is_instance_valid(f.opp):
-		if is_instance_valid(f):
-			f.domain_invuln = false
-			f.scripted_anim = ""
+		_restore_caster(f)
 		if is_instance_valid(mc):
 			mc._domain_busy = false
 		return
@@ -231,26 +221,37 @@ static func run(mc: Node2D, f: Fighter) -> void:
 	while is_instance_valid(mc) and mc.is_inside_tree() and (mc._ko_swap_pending or (mc.gauntlet != null and mc.gauntlet._swapping)):
 		await mc.get_tree().process_frame
 	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc.mode != mc.M.DOMAIN or not is_instance_valid(f.opp) or f.opp.state == Fighter.S.KO or mc._is_domain_aborted(f):
-		if is_instance_valid(f):
-			f.domain_invuln = false
-			f.scripted_anim = ""
+		_restore_caster(f)
 		if is_instance_valid(mc):
 			mc._domain_busy = false
 			mc._on_domain_changed(f, false)
 		return
-	if is_instance_valid(f):
-		f.domain_invuln = false
+	_restore_caster(f)
 	f.start_domain()
 	mc.f1.active = true
 	mc.f2.active = true
 	mc.f1.ib.clear()
 	mc.f2.ib.clear()
+	if is_instance_valid(f.opp) and f.opp.state != Fighter.S.KO:
+		f.opp.ghost = false
 	f.opp.state = Fighter.S.IDLE if (not skip_combo_reason.is_empty() or f.opp != orig_opp) else Fighter.S.HITSTUN
 	mc._domain_busy = false
 	mc.mode = mc.M.FIGHT
 	if mc.touch_controls != null:
 		mc.touch_controls.setup(mc.f1, mc.tag_mode, mc.f2)
 		mc.touch_controls.set_combat_visible(true)
+
+
+static func _restore_caster(f: Fighter) -> void:
+	if not is_instance_valid(f):
+		return
+	f.domain_invuln = false
+	f.scripted_anim = ""
+	if f.hp > 0.0 and f.state == Fighter.S.SCRIPTED:
+		f.state = Fighter.S.IDLE
+		f.sf = 0.0
+		if is_instance_valid(f.opp):
+			f._face_opp()
 
 
 static func _apply_domain_transform(f: Fighter) -> void:

@@ -64,6 +64,9 @@ const TOUCH_PRESET_COUNT := 3
 const TOUCH_PRESET_NAMES := ["1 · Clásico", "2 · Joystick", "3 · 4 Dedos"]
 const ACTIONS := ["left", "right", "up", "down", "light", "heavy", "special", "domain", "block", "tag", "interact"]
 const GF := preload("res://ui/gamepad_focus.gd")
+const GsInput := preload("res://autoloads/game_state_input.gd")
+const GsArcade := preload("res://autoloads/game_state_arcade.gd")
+const GsTournament := preload("res://autoloads/game_state_tournament.gd")
 
 const WASD_KEYS := {
 	"left": [KEY_A],
@@ -169,304 +172,70 @@ func can_play_local_2p() -> bool:
 
 
 func get_connected_joypad_ids() -> Array[int]:
-	if test_joy_count_override >= 0:
-		var mock: Array[int] = []
-		for i in test_joy_count_override:
-			mock.append(i)
-		return mock
-	return Input.get_connected_joypads()
-
+	return GsInput.get_connected_joypad_ids(self)
 
 func get_joypad_count() -> int:
-	if test_joy_count_override >= 0:
-		return test_joy_count_override
-	return Input.get_connected_joypads().size()
-
+	return GsInput.get_joypad_count(self)
 
 func get_player_joypad_device(pid: int) -> int:
-	var pads := get_connected_joypad_ids()
-	if pid == 1:
-		return pads[0] if pads.size() >= 1 else -1
-	return pads[1] if pads.size() >= 2 else -1
-
+	return GsInput.get_player_joypad_device(self, pid)
 
 func get_joypad_player(device_id: int) -> int:
-	var p1_dev := get_player_joypad_device(1)
-	if p1_dev >= 0 and device_id == p1_dev:
-		return 1
-	var p2_dev := get_player_joypad_device(2)
-	if p2_dev >= 0 and device_id == p2_dev:
-		return 2
-	return 1 if get_joypad_count() <= 1 else 2
-
+	return GsInput.get_joypad_player(self, device_id)
 
 func get_player_input_scheme(pid: int) -> String:
-	var jc := get_joypad_count()
-	if pid == 1:
-		if should_show_touch_controls():
-			return "touch"
-		return "gamepad" if jc >= 1 else "wasd"
-	return "gamepad" if jc >= 2 else ("wasd" if jc == 1 else "arrows")
-
+	return GsInput.get_player_input_scheme(self, pid)
 
 static func get_default_touch_positions() -> Dictionary:
-	return {
-		"dpad": Vector2(142.0, 568.0),
-		"light": Vector2(1055.0, 595.0),
-		"heavy": Vector2(1178.0, 628.0),
-		"special": Vector2(1178.0, 508.0),
-		"block": Vector2(1055.0, 480.0),
-		"domain": Vector2(1204.0, 386.0),
-		"tag": Vector2(944.0, 612.0),
-		"interact": Vector2(944.0, 490.0),
-		"pause": Vector2(640.0, 108.0),
-	}
-
+	return GsInput.get_default_touch_positions()
 
 static func get_default_touch_preset(preset_idx: int) -> Dictionary:
-	var idx := clampi(preset_idx, 0, TOUCH_PRESET_COUNT - 1)
-	if idx == 1:
-		return {
-			"opacity": 0.32,
-			"scale": 0.95,
-			"move_mode": "joystick",
-			"positions": {
-				"dpad": Vector2(148.0, 562.0),
-				"light": Vector2(1048.0, 578.0),
-				"heavy": Vector2(1132.0, 646.0),
-				"special": Vector2(1210.0, 568.0),
-				"block": Vector2(1130.0, 492.0),
-				"domain": Vector2(1206.0, 382.0),
-				"tag": Vector2(938.0, 622.0),
-				"interact": Vector2(942.0, 502.0),
-				"pause": Vector2(640.0, 108.0),
-			},
-		}
-	if idx == 2:
-		return {
-			"opacity": 0.36,
-			"scale": 0.95,
-			"move_mode": "joystick",
-			"positions": {
-				"dpad": Vector2(150.0, 564.0),
-				"block": Vector2(150.0, 260.0),
-				"domain": Vector2(1140.0, 250.0),
-				"interact": Vector2(1015.0, 290.0),
-				"light": Vector2(1038.0, 588.0),
-				"heavy": Vector2(1166.0, 626.0),
-				"special": Vector2(1166.0, 504.0),
-				"tag": Vector2(920.0, 616.0),
-				"pause": Vector2(640.0, 108.0),
-			},
-		}
-	return {
-		"opacity": 0.38,
-		"scale": 1.0,
-		"move_mode": "dpad",
-		"positions": get_default_touch_positions(),
-	}
-
+	return GsInput.get_default_touch_preset(preset_idx, TOUCH_PRESET_COUNT)
 
 static func _sanitize_touch_preset(preset_idx: int, raw: Dictionary) -> Dictionary:
-	var base := get_default_touch_preset(preset_idx)
-	var base_pos: Dictionary = base.get("positions", get_default_touch_positions())
-	var raw_pos: Variant = raw.get("positions", {})
-	var clean_pos: Dictionary = {}
-	for k: String in base_pos.keys():
-		var v: Variant = raw_pos.get(k, base_pos[k]) if raw_pos is Dictionary else base_pos[k]
-		clean_pos[k] = v if v is Vector2 else base_pos[k]
-	return {
-		"opacity": clampf(float(raw.get("opacity", base.get("opacity", 0.38))), 0.15, 1.00),
-		"scale": clampf(float(raw.get("scale", base.get("scale", 1.0))), 0.70, 1.35),
-		"move_mode": "joystick" if str(raw.get("move_mode", base.get("move_mode", "dpad"))) == "joystick" else "dpad",
-		"positions": clean_pos,
-	}
-
+	return GsInput.sanitize_touch_preset(preset_idx, raw, TOUCH_PRESET_COUNT)
 
 func _ensure_touch_presets() -> void:
-	if touch_presets.size() != TOUCH_PRESET_COUNT:
-		touch_presets.clear()
-		for i in range(TOUCH_PRESET_COUNT):
-			touch_presets.append(get_default_touch_preset(i))
-	touch_active_preset = clampi(touch_active_preset, 0, TOUCH_PRESET_COUNT - 1)
-
+	GsInput.ensure_touch_presets(self)
 
 func _apply_active_preset_to_vars() -> void:
-	_ensure_touch_presets()
-	var p := _sanitize_touch_preset(touch_active_preset, touch_presets[touch_active_preset])
-	touch_presets[touch_active_preset] = p
-	touch_opacity = float(p.get("opacity", 0.38))
-	touch_scale = float(p.get("scale", 1.0))
-	touch_move_mode = str(p.get("move_mode", "dpad"))
-	touch_positions = (p.get("positions", {}) as Dictionary).duplicate()
-
+	GsInput.apply_active_preset_to_vars(self)
 
 func get_touch_preset(idx: int) -> Dictionary:
-	_ensure_touch_presets()
-	var i := clampi(idx, 0, TOUCH_PRESET_COUNT - 1)
-	return _sanitize_touch_preset(i, touch_presets[i])
-
+	return GsInput.get_touch_preset(self, idx)
 
 func set_touch_preset(idx: int, data: Dictionary) -> void:
-	_ensure_touch_presets()
-	var i := clampi(idx, 0, TOUCH_PRESET_COUNT - 1)
-	touch_presets[i] = _sanitize_touch_preset(i, data)
-	if i == touch_active_preset:
-		_apply_active_preset_to_vars()
-
+	GsInput.set_touch_preset(self, idx, data)
 
 func select_touch_preset(idx: int, persist: bool = true) -> void:
-	_ensure_touch_presets()
-	touch_active_preset = clampi(idx, 0, TOUCH_PRESET_COUNT - 1)
-	_apply_active_preset_to_vars()
-	if persist:
-		save_touch_layout()
-	else:
-		touch_layout_changed.emit()
-
+	GsInput.select_touch_preset(self, idx, persist)
 
 func get_touch_position(key: String) -> Vector2:
-	var defs := get_default_touch_positions()
-	var val = touch_positions.get(key, defs.get(key, Vector2(640.0, 360.0)))
-	return val if val is Vector2 else defs.get(key, Vector2(640.0, 360.0))
-
+	return GsInput.get_touch_position(self, key)
 
 func load_touch_layout() -> void:
-	touch_active_preset = 0
-	touch_presets.clear()
-	for i in range(TOUCH_PRESET_COUNT):
-		touch_presets.append(get_default_touch_preset(i))
-	var cfg := ConfigFile.new()
-	if cfg.load(TOUCH_LAYOUT_PATH) == OK:
-		if cfg.has_section("presets"):
-			touch_active_preset = clampi(int(cfg.get_value("presets", "active", 0)), 0, TOUCH_PRESET_COUNT - 1)
-			for i in range(TOUCH_PRESET_COUNT):
-				var sec := "preset_%d" % i
-				var def_p := get_default_touch_preset(i)
-				var def_pos: Dictionary = def_p.get("positions", get_default_touch_positions())
-				if cfg.has_section(sec):
-					var loaded_pos: Dictionary = {}
-					for k: String in def_pos.keys():
-						var v = cfg.get_value(sec, "pos_" + k, def_pos[k])
-						loaded_pos[k] = v if v is Vector2 else def_pos[k]
-					touch_presets[i] = _sanitize_touch_preset(i, {
-						"opacity": cfg.get_value(sec, "opacity", def_p["opacity"]),
-						"scale": cfg.get_value(sec, "scale", def_p["scale"]),
-						"move_mode": cfg.get_value(sec, "move_mode", def_p["move_mode"]),
-						"positions": loaded_pos,
-					})
-		else:
-			# Migración limpia del formato anterior (1 solo layout) al Preset 1
-			var def0 := get_default_touch_preset(0)
-			var def0_pos: Dictionary = def0.get("positions", get_default_touch_positions())
-			var mig_pos: Dictionary = {}
-			for k: String in def0_pos.keys():
-				var v = cfg.get_value("positions", k, def0_pos[k])
-				mig_pos[k] = v if v is Vector2 else def0_pos[k]
-			touch_presets[0] = _sanitize_touch_preset(0, {
-				"opacity": cfg.get_value("style", "opacity", def0["opacity"]),
-				"scale": cfg.get_value("style", "scale", def0["scale"]),
-				"move_mode": cfg.get_value("style", "move_mode", def0["move_mode"]),
-				"positions": mig_pos,
-			})
-	_apply_active_preset_to_vars()
-
+	GsInput.load_touch_layout(self)
 
 func save_touch_layout() -> void:
-	_ensure_touch_presets()
-	touch_presets[touch_active_preset] = _sanitize_touch_preset(touch_active_preset, {
-		"opacity": touch_opacity,
-		"scale": touch_scale,
-		"move_mode": touch_move_mode,
-		"positions": touch_positions,
-	})
-	_apply_active_preset_to_vars()
-	var cfg := ConfigFile.new()
-	cfg.set_value("presets", "active", touch_active_preset)
-	for i in range(TOUCH_PRESET_COUNT):
-		var p := _sanitize_touch_preset(i, touch_presets[i])
-		var sec := "preset_%d" % i
-		cfg.set_value(sec, "opacity", p["opacity"])
-		cfg.set_value(sec, "scale", p["scale"])
-		cfg.set_value(sec, "move_mode", p["move_mode"])
-		var ppos: Dictionary = p.get("positions", {})
-		for k: String in ppos.keys():
-			cfg.set_value(sec, "pos_" + k, ppos[k])
-	cfg.save(TOUCH_LAYOUT_PATH)
-	touch_layout_changed.emit()
-
+	GsInput.save_touch_layout(self)
 
 func reset_touch_layout() -> void:
-	_ensure_touch_presets()
-	touch_presets[touch_active_preset] = get_default_touch_preset(touch_active_preset)
-	_apply_active_preset_to_vars()
-	save_touch_layout()
-
+	GsInput.reset_touch_layout(self)
 
 func refresh_input_bindings() -> void:
-	var pads := get_connected_joypad_ids()
-	var jc := pads.size()
-	var p1_dev := pads[0] if jc >= 1 else 0
-	var p2_dev := pads[1] if jc >= 2 else 1
-	var p1_keys: Dictionary = {} if jc == 1 else WASD_KEYS
-	var p2_keys: Dictionary = {}
-	if jc == 1:
-		for act: String in ACTIONS:
-			var combined: Array = []
-			combined.append_array(WASD_KEYS.get(act, []))
-			combined.append_array(ARROW_KEYS.get(act, []))
-			p2_keys[act] = combined
-	else:
-		p2_keys = ARROW_KEYS
-	for act: String in ACTIONS:
-		_set_action_keys("p1_" + act, p1_keys.get(act, []))
-		_set_action_keys("p2_" + act, p2_keys.get(act, []))
-		_set_action_joypad_device("p1_" + act, p1_dev)
-		_set_action_joypad_device("p2_" + act, p2_dev)
-	input_schemes_changed.emit()
-
+	GsInput.refresh_input_bindings(self)
 
 func _set_action_joypad_device(action_name: String, dev_id: int) -> void:
-	if not InputMap.has_action(action_name):
-		return
-	for ev in InputMap.action_get_events(action_name):
-		if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
-			ev.device = dev_id
-
+	GsInput.set_action_joypad_device(action_name, dev_id)
 
 func _set_action_keys(action_name: String, keys: Array) -> void:
-	if not InputMap.has_action(action_name):
-		return
-	var existing := InputMap.action_get_events(action_name).duplicate()
-	for ev in existing:
-		if ev is InputEventKey:
-			InputMap.action_erase_event(action_name, ev)
-	for kc in keys:
-		var kev := InputEventKey.new()
-		kev.physical_keycode = int(kc) as Key
-		kev.device = -1
-		InputMap.action_add_event(action_name, kev)
-
+	GsInput.set_action_keys(action_name, keys)
 
 func _ensure_extra_key(action_name: String, keycode: int) -> void:
-	if not InputMap.has_action(action_name):
-		return
-	for existing in InputMap.action_get_events(action_name):
-		if existing is InputEventKey and existing.physical_keycode == keycode:
-			return
-	var ev := InputEventKey.new()
-	ev.physical_keycode = keycode
-	ev.device = -1
-	InputMap.action_add_event(action_name, ev)
-
+	GsInput.ensure_extra_key(action_name, keycode)
 
 func _ensure_tag_action(action_name: String, keycode: int) -> void:
-	if InputMap.has_action(action_name):
-		return
-	InputMap.add_action(action_name)
-	var ev := InputEventKey.new()
-	ev.physical_keycode = keycode
-	InputMap.action_add_event(action_name, ev)
+	GsInput.ensure_tag_action(action_name, keycode)
 
 
 func _ensure_bus(bus_name: String) -> void:
@@ -599,493 +368,99 @@ func reset_all_progress() -> void:
 
 
 func _arcade_record_key(char_id: String, is_tag: bool) -> String:
-	return "%s_%s" % [char_id, "tag" if is_tag else "solo"]
-
+	return GsArcade.arcade_record_key(char_id, is_tag)
 
 func load_arcade_progress() -> void:
-	arcade_records.clear()
-	arcade_trophies.clear()
-	arcade_floors.clear()
-	arcade_floor_idx = 0
-	arcade_score = 0
-	arcade_credits = 3
-	arcade_used_continue = false
-	arcade_just_advanced = false
-	arcade_completed = false
-	arcade_active_mod = "none"
-	arcade_boss_hp_mult = 1.0
-	arcade_coop_mode = false
-	arcade_p1_id = "c1"
-	arcade_p1_partner_id = "c8"
-	var cfg := ConfigFile.new()
-	if cfg.load(ARCADE_SAVE_PATH) != OK:
-		return
-	if cfg.has_section("records"):
-		for k: String in cfg.get_section_keys("records"):
-			var val = cfg.get_value("records", k, {})
-			if val is Dictionary:
-				arcade_records[k] = val
-	if cfg.has_section("trophies"):
-		var list = cfg.get_value("trophies", "unlocked", [])
-		if list is Array:
-			for tid in list:
-				var s := str(tid)
-				if not s.is_empty() and not (s in arcade_trophies):
-					arcade_trophies.append(s)
-	if cfg.has_section("active_run") and bool(cfg.get_value("active_run", "active", false)):
-		var saved_floors = cfg.get_value("active_run", "floors", [])
-		if saved_floors is Array and not saved_floors.is_empty():
-			for fl in saved_floors:
-				if fl is Dictionary:
-					arcade_floors.append(fl)
-			if not arcade_floors.is_empty():
-				arcade_p1_id = str(cfg.get_value("active_run", "p1_id", "c1"))
-				arcade_p1_partner_id = str(cfg.get_value("active_run", "p1_partner_id", "c8"))
-				arcade_tag_mode = bool(cfg.get_value("active_run", "tag_mode", false))
-				arcade_coop_mode = bool(cfg.get_value("active_run", "coop_mode", false))
-				arcade_difficulty = clampi(int(cfg.get_value("active_run", "difficulty", 2)), 1, 4)
-				arcade_floor_idx = clampi(int(cfg.get_value("active_run", "floor_idx", 0)), 0, arcade_floors.size() - 1)
-				arcade_score = maxi(0, int(cfg.get_value("active_run", "score", 0)))
-				arcade_credits = clampi(int(cfg.get_value("active_run", "credits", 3)), 0, 3)
-				arcade_used_continue = bool(cfg.get_value("active_run", "used_continue", false))
-				arcade_completed = false
-
+	GsArcade.load_arcade_progress(self)
 
 func save_arcade_progress() -> void:
-	var cfg := ConfigFile.new()
-	for k: String in arcade_records.keys():
-		cfg.set_value("records", k, arcade_records[k])
-	cfg.set_value("trophies", "unlocked", arcade_trophies)
-	var active := has_active_arcade_run()
-	cfg.set_value("active_run", "active", active)
-	if active:
-		cfg.set_value("active_run", "p1_id", arcade_p1_id)
-		cfg.set_value("active_run", "p1_partner_id", arcade_p1_partner_id)
-		cfg.set_value("active_run", "tag_mode", arcade_tag_mode)
-		cfg.set_value("active_run", "coop_mode", arcade_coop_mode)
-		cfg.set_value("active_run", "difficulty", arcade_difficulty)
-		cfg.set_value("active_run", "floor_idx", arcade_floor_idx)
-		cfg.set_value("active_run", "score", arcade_score)
-		cfg.set_value("active_run", "credits", arcade_credits)
-		cfg.set_value("active_run", "used_continue", arcade_used_continue)
-		cfg.set_value("active_run", "floors", arcade_floors)
-	cfg.save(ARCADE_SAVE_PATH)
-
+	GsArcade.save_arcade_progress(self)
 
 func reset_arcade_progress() -> void:
-	arcade_records.clear()
-	arcade_trophies.clear()
-	arcade_floors.clear()
-	arcade_floor_idx = 0
-	arcade_score = 0
-	arcade_credits = 3
-	arcade_used_continue = false
-	arcade_just_advanced = false
-	arcade_completed = false
-	arcade_mode = false
-	arcade_coop_mode = false
-	if FileAccess.file_exists(ARCADE_SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(ARCADE_SAVE_PATH))
-
+	GsArcade.reset_arcade_progress(self)
 
 func has_active_arcade_run() -> bool:
-	return not arcade_floors.is_empty() and not arcade_completed and arcade_credits >= 0
-
+	return GsArcade.has_active_arcade_run(self)
 
 func get_active_arcade_summary() -> String:
-	if not has_active_arcade_run():
-		return ""
-	var c1 := Roster.by_id(arcade_p1_id)
-	var fighters_txt := c1.display_name.to_upper()
-	if arcade_tag_mode:
-		var c2 := Roster.by_id(arcade_p1_partner_id)
-		fighters_txt = "%s + %s" % [c1.display_name.to_upper(), c2.display_name.to_upper()]
-	var mtxt := ("2v2 Co-op" if arcade_coop_mode else "2v2") if arcade_tag_mode else "1v1"
-	return "Piso %d/%d · %s · %s · %s · %d pts · %d♥" % [
-		arcade_floor_idx + 1, ArcadeTowerData.TOTAL_FLOORS,
-		fighters_txt, mtxt, get_difficulty_name(arcade_difficulty), arcade_score, arcade_credits
-	]
-
+	return GsArcade.get_active_arcade_summary(self)
 
 func clear_active_arcade_run() -> void:
-	arcade_floors.clear()
-	arcade_floor_idx = 0
-	arcade_score = 0
-	arcade_credits = 3
-	arcade_used_continue = false
-	arcade_just_advanced = false
-	arcade_completed = false
-	arcade_mode = false
-	arcade_coop_mode = false
-	save_arcade_progress()
-
+	GsArcade.clear_active_arcade_run(self)
 
 func resume_arcade_run() -> bool:
-	if not has_active_arcade_run():
-		return false
-	p1_id = arcade_p1_id
-	p1_partner_id = arcade_p1_partner_id
-	tag_mode = arcade_tag_mode
-	coop_mode = arcade_coop_mode and arcade_tag_mode and can_play_local_2p()
-	vs_cpu = true
-	story_mode = false
-	arcade_just_advanced = false
-	return prepare_arcade_floor(arcade_floor_idx)
-
+	return GsArcade.resume_arcade_run(self)
 
 func has_arcade_trophy(trophy_id: String) -> bool:
-	return trophy_id in arcade_trophies
-
+	return GsArcade.has_arcade_trophy(self, trophy_id)
 
 func get_arcade_best(char_id: String, is_tag: bool) -> Dictionary:
-	var key := _arcade_record_key(char_id, is_tag)
-	return arcade_records.get(key, {"score": 0, "medal": "", "clears": 0, "best_diff": 0})
-
+	return GsArcade.get_arcade_best(self, char_id, is_tag)
 
 func start_arcade_run(p1: String, p1_partner: String, is_tag: bool, diff: int) -> void:
-	story_mode = false
-	story_gauntlet_ids.clear()
-	arcade_mode = true
-	arcade_tag_mode = is_tag
-	arcade_coop_mode = is_tag and coop_mode
-	arcade_difficulty = clampi(diff, 1, 4)
-	arcade_floors = ArcadeTowerData.build_tower(p1, p1_partner, is_tag, arcade_difficulty)
-	arcade_floor_idx = 0
-	arcade_score = 0
-	arcade_credits = 3
-	arcade_used_continue = false
-	arcade_just_advanced = false
-	arcade_completed = false
-	p1_id = p1
-	p1_partner_id = p1_partner if (is_tag and not p1_partner.is_empty() and p1_partner != p1) else ("c8" if p1 != "c8" else "c2")
-	arcade_p1_id = p1_id
-	arcade_p1_partner_id = p1_partner_id
-	tag_mode = is_tag
-	if not is_tag:
-		coop_mode = false
-	vs_cpu = true
-	prepare_arcade_floor(0)
-	save_arcade_progress()
-
+	GsArcade.start_arcade_run(self, p1, p1_partner, is_tag, diff)
 
 func prepare_arcade_floor(idx: int) -> bool:
-	if idx < 0 or idx >= arcade_floors.size():
-		return false
-	arcade_mode = true
-	arcade_floor_idx = idx
-	var fl: Dictionary = arcade_floors[idx]
-	p2_id = str(fl.get("rival_id", "c2"))
-	p2_partner_id = str(fl.get("rival_partner_id", "c3"))
-	selected_stage_layers = str(fl.get("stage_layers", "res://assets/stages/campus_cafe"))
-	cpu_level = clampi(int(fl.get("cpu_level", arcade_difficulty)), 1, 4)
-	arcade_active_mod = str(fl.get("mod_id", "none"))
-	arcade_boss_hp_mult = float(fl.get("boss_hp_mult", 1.0))
-	tag_mode = arcade_tag_mode
-	if not arcade_tag_mode:
-		coop_mode = false
-	vs_cpu = true
-	story_mode = false
-	return true
-
+	return GsArcade.prepare_arcade_floor(self, idx)
 
 func record_arcade_floor_win(points: int, had_perfect: bool, had_guard_break: bool) -> Array[String]:
-	arcade_score += maxi(0, points)
-	var unlocked: Array[String] = []
-	if had_perfect and not ("perfect_round" in arcade_trophies):
-		arcade_trophies.append("perfect_round")
-		unlocked.append("perfect_round")
-	if had_guard_break and not ("guard_crusher" in arcade_trophies):
-		arcade_trophies.append("guard_crusher")
-		unlocked.append("guard_crusher")
-
-	if arcade_floor_idx + 1 >= arcade_floors.size():
-		arcade_completed = true
-		var key := _arcade_record_key(p1_id, arcade_tag_mode)
-		var prev: Dictionary = get_arcade_best(p1_id, arcade_tag_mode).duplicate()
-		var prev_score := int(prev.get("score", 0))
-		if arcade_score > prev_score:
-			prev["score"] = arcade_score
-			prev["medal"] = ArcadeTowerData.medal_for_score(arcade_score)
-		prev["clears"] = int(prev.get("clears", 0)) + 1
-		prev["best_diff"] = maxi(int(prev.get("best_diff", 0)), arcade_difficulty)
-		arcade_records[key] = prev
-
-		var end_trophies := ["tower_champ"]
-		if arcade_tag_mode:
-			end_trophies.append("tag_master")
-		if not arcade_used_continue:
-			end_trophies.append("no_continue")
-		if arcade_difficulty >= 4:
-			end_trophies.append("impossible_legend")
-		for tid: String in end_trophies:
-			if not (tid in arcade_trophies):
-				arcade_trophies.append(tid)
-				unlocked.append(tid)
-		save_arcade_progress()
-	else:
-		arcade_floor_idx += 1
-		arcade_just_advanced = true
-		prepare_arcade_floor(arcade_floor_idx)
-		save_arcade_progress()
-	return unlocked
+	return GsArcade.record_arcade_floor_win(self, points, had_perfect, had_guard_break)
 
 
 func load_tournament_hall_of_fame() -> void:
-	tournament_hall_of_fame.clear()
-	var cfg := ConfigFile.new()
-	if cfg.load(TOURNAMENT_SAVE_PATH) != OK:
-		return
-	var entries: Variant = cfg.get_value("hall", "champions", [])
-	if entries is Array:
-		for item: Variant in entries:
-			if item is Dictionary:
-				tournament_hall_of_fame.append(item)
-
+	GsTournament.load_tournament_hall_of_fame(self)
 
 func save_tournament_hall_of_fame() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("hall", "champions", tournament_hall_of_fame)
-	cfg.save(TOURNAMENT_SAVE_PATH)
-
+	GsTournament.save_tournament_hall_of_fame(self)
 
 func clear_tournament_hall_of_fame() -> void:
-	tournament_hall_of_fame.clear()
-	if FileAccess.file_exists(TOURNAMENT_SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TOURNAMENT_SAVE_PATH))
-
+	GsTournament.clear_tournament_hall_of_fame(self)
 
 func start_tournament(human_entries: Array, bracket_size: int, difficulty: int,
 		wins_needed: int, stage_layers: String, shuffle_order: bool = true, no_ai: bool = false) -> void:
-	story_mode = false
-	arcade_mode = false
-	story_gauntlet_ids.clear()
-	tag_mode = false
-	coop_mode = false
-	tournament_mode = true
-	tournament_wins_needed = clampi(wins_needed, 1, 2)
-	tournament_state = TournamentData.build_tournament(
-		human_entries,
-		bracket_size,
-		difficulty,
-		tournament_wins_needed,
-		stage_layers,
-		shuffle_order,
-		no_ai
-	)
-	tournament_p1_label = ""
-	tournament_p2_label = ""
-	tournament_round_title = ""
-	tournament_active_round = -1
-	tournament_active_match = -1
-	save_active_tournament()
-
+	GsTournament.start_tournament(self, human_entries, bracket_size, difficulty, wins_needed, stage_layers, shuffle_order, no_ai)
 
 func prepare_tournament_match(round_idx: int, match_idx: int) -> Dictionary:
-	var rounds: Array = tournament_state.get("rounds", [])
-	if round_idx < 0 or round_idx >= rounds.size():
-		return {}
-	var r_matches: Array = rounds[round_idx]
-	if match_idx < 0 or match_idx >= r_matches.size():
-		return {}
-	var md: Dictionary = r_matches[match_idx]
-	if bool(md.get("played", false)):
-		return {}
-	var p1_v: Variant = md.get("p1")
-	var p2_v: Variant = md.get("p2")
-	if not (p1_v is Dictionary and p2_v is Dictionary):
-		return {}
-	var p1: Dictionary = p1_v
-	var p2: Dictionary = p2_v
-	if bool(p1.get("is_bye", false)) or bool(p2.get("is_bye", false)):
-		return {}
-	var nxt := {"round_idx": round_idx, "match_idx": match_idx, "match": md}
-	if TournamentData.is_ai_vs_ai(md):
-		return nxt
-	var bsize := int(tournament_state.get("bracket_size", 4))
-	var r_title := TournamentData.round_name(bsize, round_idx)
-	var total_r := TournamentData.round_count(bsize)
-
-	story_mode = false
-	arcade_mode = false
-	tag_mode = false
-	coop_mode = false
-	tournament_mode = true
-	tournament_active_round = round_idx
-	tournament_active_match = match_idx
-	p1_id = str(p1.get("char_id", "c1"))
-	p2_id = str(p2.get("char_id", "c2"))
-	vs_cpu = bool(p2.get("is_cpu", false))
-	cpu_level = clampi(int(tournament_state.get("difficulty", 2)), 1, 4)
-	selected_stage_layers = str(tournament_state.get("stage_layers", ""))
-	tournament_wins_needed = clampi(int(tournament_state.get("wins_needed", 2)), 1, 2)
-	tournament_p1_label = str(p1.get("name", "Jugador 1"))
-	tournament_p2_label = str(p2.get("name", "Jugador 2"))
-	tournament_round_title = r_title if round_idx == total_r - 1 else ("%s · COMBATE %d" % [r_title, match_idx + 1])
-	return nxt
-
+	return GsTournament.prepare_tournament_match(self, round_idx, match_idx)
 
 func prepare_next_tournament_match() -> Dictionary:
-	var nxt := TournamentData.get_next_pending_match(tournament_state)
-	if nxt.is_empty():
-		return {}
-	return prepare_tournament_match(int(nxt["round_idx"]), int(nxt["match_idx"]))
-
+	return GsTournament.prepare_next_tournament_match(self)
 
 func record_tournament_match_result_at(round_idx: int, match_idx: int, winner_side: int) -> void:
-	if tournament_state.is_empty():
-		return
-	var rounds: Array = tournament_state.get("rounds", [])
-	if round_idx < 0 or round_idx >= rounds.size():
-		return
-	var r_matches: Array = rounds[round_idx]
-	if match_idx < 0 or match_idx >= r_matches.size():
-		return
-	var md: Dictionary = r_matches[match_idx]
-	if bool(md.get("played", false)):
-		return
-	var simulated := TournamentData.is_ai_vs_ai(md)
-	TournamentData.record_match_result(tournament_state, round_idx, match_idx, winner_side, simulated)
-	if bool(tournament_state.get("completed", false)):
-		var champ: Variant = tournament_state.get("champion")
-		if champ is Dictionary:
-			var cid := str(champ.get("char_id", "c1"))
-			var cdata := Roster.by_id(cid)
-			var dt := Time.get_datetime_dict_from_system()
-			var stamp := "%02d/%02d %02d:%02d" % [int(dt.get("day", 1)), int(dt.get("month", 1)), int(dt.get("hour", 0)), int(dt.get("minute", 0))]
-			var entry := {
-				"name": str(champ.get("name", "Campeón")),
-				"char_id": cid,
-				"char_name": cdata.display_name if cdata != null else cid,
-				"bracket_size": int(tournament_state.get("bracket_size", 4)),
-				"humans": int(tournament_state.get("human_count", 1)),
-				"is_cpu": bool(champ.get("is_cpu", false)),
-				"date": stamp,
-			}
-			tournament_hall_of_fame.insert(0, entry)
-			if tournament_hall_of_fame.size() > 20:
-				tournament_hall_of_fame.resize(20)
-			save_tournament_hall_of_fame()
-	var lan := _get_tournament_lan()
-	if lan == null or not bool(lan.call("is_client")):
-		save_active_tournament()
-
+	GsTournament.record_tournament_match_result_at(self, round_idx, match_idx, winner_side)
 
 func _get_tournament_lan() -> Node:
-	return get_node_or_null("/root/TournamentLan") if is_inside_tree() else null
-
+	return GsTournament.get_tournament_lan(self)
 
 func record_tournament_match_winner(winner_side: int) -> void:
-	if tournament_state.is_empty():
-		return
-	var lan := _get_tournament_lan()
-	var r_idx := tournament_active_round
-	var m_idx := tournament_active_match
-	if lan != null and bool(lan.call("is_client")):
-		if r_idx >= 0 and m_idx >= 0:
-			lan.call("report_match_result", r_idx, m_idx, winner_side)
-		tournament_active_round = -1
-		tournament_active_match = -1
-		return
-	if lan != null and bool(lan.call("is_host")) and r_idx >= 0 and m_idx >= 0:
-		lan.call("host_record_result", r_idx, m_idx, winner_side)
-		tournament_active_round = -1
-		tournament_active_match = -1
-		return
-	if r_idx < 0 or m_idx < 0:
-		var nxt := TournamentData.get_next_pending_match(tournament_state)
-		if nxt.is_empty():
-			return
-		r_idx = int(nxt["round_idx"])
-		m_idx = int(nxt["match_idx"])
-	record_tournament_match_result_at(r_idx, m_idx, winner_side)
-	tournament_active_round = -1
-	tournament_active_match = -1
-
+	GsTournament.record_tournament_match_winner(self, winner_side)
 
 func has_active_tournament() -> bool:
-	return not tournament_state.is_empty() and not bool(tournament_state.get("completed", false))
-
+	return GsTournament.has_active_tournament(self)
 
 func get_active_tournament_summary() -> String:
-	if not has_active_tournament():
-		return ""
-	var bsize := int(tournament_state.get("bracket_size", 4))
-	var humans := int(tournament_state.get("human_count", 1))
-	var no_ai := bool(tournament_state.get("no_ai", false))
-	var r_idx := int(tournament_state.get("current_round", 0))
-	var r_name := TournamentData.round_name(bsize, r_idx).capitalize()
-	if no_ai:
-		return "%s · %d jugadores (Sin IA)" % [r_name, humans]
-	return "%s · %d cupos (%d humanos)" % [r_name, bsize, humans]
-
+	return GsTournament.get_active_tournament_summary(self)
 
 func save_active_tournament() -> void:
-	if not has_active_tournament():
-		clear_active_tournament_save()
-		return
-	var cfg := ConfigFile.new()
-	cfg.set_value("active", "state", tournament_state)
-	cfg.save(TOURNAMENT_ACTIVE_PATH)
-
+	GsTournament.save_active_tournament(self)
 
 func load_active_tournament() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(TOURNAMENT_ACTIVE_PATH) != OK:
-		return
-	var st: Variant = cfg.get_value("active", "state", {})
-	if st is Dictionary and not st.is_empty() and not bool(st.get("completed", false)):
-		tournament_state = st
-		release_in_progress_tournament_matches()
-		tournament_wins_needed = clampi(int(st.get("wins_needed", 2)), 1, 2)
-
+	GsTournament.load_active_tournament(self)
 
 func release_in_progress_tournament_matches() -> void:
-	if tournament_state.is_empty():
-		return
-	var rounds: Variant = tournament_state.get("rounds", [])
-	if not (rounds is Array):
-		return
-	for r_arr: Variant in rounds:
-		if r_arr is Array:
-			for md: Variant in r_arr:
-				if md is Dictionary and str(md.get("status", "pending")) == "in_progress" and not bool(md.get("played", false)):
-					md["status"] = "pending"
-					md["station"] = ""
-					md["started_at_ms"] = 0
-
+	GsTournament.release_in_progress_tournament_matches(self)
 
 func clear_active_tournament_save() -> void:
-	if FileAccess.file_exists(TOURNAMENT_ACTIVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TOURNAMENT_ACTIVE_PATH))
-
+	GsTournament.clear_active_tournament_save(self)
 
 func leave_tournament_keep_progress() -> void:
-	tournament_mode = false
-	release_in_progress_tournament_matches()
-	save_active_tournament()
-
+	GsTournament.leave_tournament_keep_progress(self)
 
 func leave_lan_client_tournament() -> void:
-	tournament_mode = false
-	tournament_state.clear()
-	tournament_p1_label = ""
-	tournament_p2_label = ""
-	tournament_round_title = ""
-	tournament_active_round = -1
-	tournament_active_match = -1
-	load_active_tournament()
-
+	GsTournament.leave_lan_client_tournament(self)
 
 func reset_tournament() -> void:
-	tournament_mode = false
-	tournament_state.clear()
-	tournament_p1_label = ""
-	tournament_p2_label = ""
-	tournament_round_title = ""
-	tournament_wins_needed = 2
-	tournament_active_round = -1
-	tournament_active_match = -1
-	clear_active_tournament_save()
+	GsTournament.reset_tournament(self)
 
 
 func _apply_bus_vol(bus_name: String, lin: float) -> void:

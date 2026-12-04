@@ -439,16 +439,19 @@ func set_time(t: float) -> void:
 
 
 func set_arcade_badge(txt: String) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var mob_touch := (gs != null and bool(gs.call("should_show_touch_controls")))
 	if _arcade_badge == null:
 		_arcade_badge = Label.new()
-		_arcade_badge.position = Vector2(440.0, 92.0)
-		_arcade_badge.size = Vector2(400.0, 24.0)
 		_arcade_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_arcade_badge.add_theme_font_size_override("font_size", 14)
+		_arcade_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_arcade_badge.add_theme_color_override("font_color", Color("ffd166"))
 		_arcade_badge.add_theme_color_override("font_outline_color", Color("0b0614"))
 		_arcade_badge.add_theme_constant_override("outline_size", 5)
 		add_child(_arcade_badge)
+	_arcade_badge.position = Vector2(390.0, 140.0 if mob_touch else 114.0)
+	_arcade_badge.size = Vector2(500.0, 20.0 if mob_touch else 22.0)
+	_arcade_badge.add_theme_font_size_override("font_size", 12 if mob_touch else 13)
 	_arcade_badge.text = txt
 	_arcade_badge.visible = not txt.is_empty()
 
@@ -478,41 +481,51 @@ func banner(text: String, color: Color = Color.WHITE, sub: String = "", dur: flo
 	var gs := get_node_or_null("/root/GameState")
 	var mob_touch := (gs != null and bool(gs.call("should_show_touch_controls")))
 	var use_compact := compact or (mob_touch and dur > 0.0 and not _is_major_banner(text))
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var font := _banner.get_theme_font("font")
-	var fs := (36 if text.length() <= 16 else 30) if use_compact else ((58 if mob_touch else 72) if text.length() <= 12 else (48 if mob_touch else 56))
-	var max_w := 1040.0 if use_compact else 1060.0
+	var fs := ((28 if text.length() <= 16 else 24) if mob_touch else (32 if text.length() <= 16 else 26)) if use_compact else ((52 if mob_touch else 64) if text.length() <= 12 else (42 if mob_touch else 50))
+	var max_w := 1020.0 if use_compact else 1060.0
 	if font != null:
-		while fs > (22 if use_compact else 30) and font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x > max_w:
+		while fs > (20 if use_compact else 28) and font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x > max_w:
 			fs -= 2
 	_banner.add_theme_font_size_override("font_size", fs)
 	_banner.offset_left = 40.0
 	_banner.offset_right = 1240.0
-	_banner.offset_top = 86.0 if use_compact else 128.0
-	_banner.offset_bottom = 128.0 if use_compact else 216.0
+	if use_compact:
+		_banner.offset_top = 166.0 if mob_touch else 140.0
+		_banner.offset_bottom = 200.0 if mob_touch else 176.0
+	else:
+		_banner.offset_top = 172.0
+		_banner.offset_bottom = 246.0
 	_banner.text = text
 	_banner.add_theme_color_override("font_color", color)
 
 	var sub_font := _sub.get_theme_font("font")
-	var fs_sub := 20 if use_compact else (24 if mob_touch else 28)
+	var fs_sub := (16 if mob_touch else 18) if use_compact else (22 if mob_touch else 26)
 	if sub_font != null and not sub.is_empty():
-		while fs_sub > (15 if use_compact else 18) and sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_CENTER, -1, fs_sub).x > max_w:
+		while fs_sub > (14 if use_compact else 17) and sub_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_CENTER, -1, fs_sub).x > max_w:
 			fs_sub -= 2
 	_sub.add_theme_font_size_override("font_size", fs_sub)
 	_sub.offset_left = 60.0
 	_sub.offset_right = 1220.0
-	_sub.offset_top = 124.0 if use_compact else 212.0
-	_sub.offset_bottom = 154.0 if use_compact else 256.0
+	if use_compact:
+		_sub.offset_top = 198.0 if mob_touch else 174.0
+		_sub.offset_bottom = 224.0 if mob_touch else 198.0
+	else:
+		_sub.offset_top = 244.0
+		_sub.offset_bottom = 278.0
 	_sub.text = sub
 
 	_banner.modulate.a = 1.0
 	_sub.modulate.a = 1.0
-	_banner.scale = Vector2(1.10, 1.10) if use_compact else Vector2(1.22, 1.22)
-	_banner.pivot_offset = Vector2(600, 21 if use_compact else 44)
+	_banner.scale = Vector2(1.08, 1.08) if use_compact else Vector2(1.18, 1.18)
+	_banner.pivot_offset = Vector2(600, 18 if use_compact else 37)
 	if _tween:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.tween_property(_banner, "scale", Vector2.ONE, 0.14 if use_compact else 0.16)
-	var hold_dur := minf(dur, 0.85) if use_compact else dur
+	var hold_dur := minf(dur, 0.75 if mob_touch else 0.80) if use_compact else dur
 	if hold_dur > 0.0:
 		_tween.tween_interval(hold_dur)
 		_tween.tween_property(_banner, "modulate:a", 0.0, 0.22 if use_compact else 0.25)

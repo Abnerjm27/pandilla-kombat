@@ -487,12 +487,6 @@ func _run_choreography(mc: Node2D, f: Fighter) -> void:
 	f.state = Fighter.S.SCRIPTED
 	f.vel = Vector2.ZERO
 
-	if f.rig != null and f.rig.sprite_frames != null and f.rig.sprite_frames.has_animation("intro"):
-		f.scripted_anim = "intro"
-		await _wait_skippable(1.9)
-		f.scripted_anim = ""
-		return
-
 	match f.data.id:
 		"c1":
 			f.visible = false

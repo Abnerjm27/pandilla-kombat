@@ -177,7 +177,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 		tc._process(0.03)
 	var mob_fade_ok: bool = (tc._left_fade < 0.80)
 	m_profe.hud.banner("TEST COMPACTO", Color.WHITE, "Subtítulo", 0.7, true)
-	var mob_banner_ok: bool = (m_profe.hud._banner.offset_top < 100.0)
+	var mob_banner_ok: bool = (m_profe.hud._banner.offset_top >= 150.0 and m_profe.hud._banner.offset_top <= 185.0)
 	m_profe.hud.clear_banner()
 	p7.position = prev_p7_pos
 	opp7.position = prev_opp7_pos
@@ -662,7 +662,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var oppwil: Fighter = m_wil.f2
 	pwil.position.x = -120.0
 	oppwil.position.x = 120.0
-	t._check(pwil.rig != null and pwil._domain_frames != null and pwil.active_aura != null and pwil.active_aura.z_index == -1 and pwil._base_frames.has_animation("intro") and pwil._base_frames.has_animation("throw") and pwil._domain_frames.has_animation("throw"), "Wilson carga sprites base, Transformación Cumbre, throw y WilsonAura detrás del sprite")
+	t._check(pwil.rig != null and pwil._domain_frames != null and pwil.active_aura != null and pwil.active_aura.z_index == -1 and pwil._base_frames.has_animation("throw") and pwil._domain_frames.has_animation("throw"), "Wilson carga sprites base, Transformación Cumbre, throw y WilsonAura detrás del sprite")
 	pwil.hp = 900.0
 	pwil.trigger_special_effect("wilson_segundo_aire")
 	t._check(pwil.hp > 900.0 and pwil.coffee_time > 0.0 and bool(pwil.active_aura.get("active")) and not pwil.is_aura_domain_mode(), "Wilson 'Segundo Aire' cura, da velocidad y activa WilsonAura base detrás")
@@ -701,7 +701,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var oppser: Fighter = m_ser.f2
 	pser.position.x = -120.0
 	oppser.position.x = 120.0
-	t._check(pser.rig != null and pser._domain_frames != null and pser.active_aura != null and pser.active_aura.z_index == -1 and pser._base_frames.has_animation("intro") and pser._base_frames.has_animation("throw") and pser._domain_frames.has_animation("throw"), "Sergio carga sprites base, Transformación Gótico Neón 39, intro, throw y SergioAura detrás del sprite")
+	t._check(pser.rig != null and pser._domain_frames != null and pser.active_aura != null and pser.active_aura.z_index == -1 and pser._base_frames.has_animation("throw") and pser._domain_frames.has_animation("throw"), "Sergio carga sprites base, Transformación Gótico Neón 39, throw y SergioAura detrás del sprite")
 	pser.hp = 900.0
 	pser.trigger_special_effect("sergio_playlist")
 	t._check(pser.hp > 900.0 and pser.coffee_time > 0.0 and bool(pser.active_aura.get("active")) and not pser.is_aura_domain_mode(), "Sergio 'Playlist Aesthetic' cura, da velocidad y activa SergioAura base detrás")
@@ -740,7 +740,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var oppme: Fighter = m_me.f2
 	pme.position.x = -120.0
 	oppme.position.x = 120.0
-	t._check(pme.rig != null and pme._domain_frames != null and pme.active_aura != null and pme.active_aura.z_index == -1 and pme._base_frames.has_animation("intro") and pme._base_frames.has_animation("throw") and pme._domain_frames.has_animation("throw"), "Miss English carga sprites base, Transformación Queen of English, intro, throw y MissEnglishAura detrás")
+	t._check(pme.rig != null and pme._domain_frames != null and pme.active_aura != null and pme.active_aura.z_index == -1 and pme._base_frames.has_animation("throw") and pme._domain_frames.has_animation("throw"), "Miss English carga sprites base, Transformación Queen of English, throw y MissEnglishAura detrás")
 	pme.hp = 900.0
 	pme.trigger_special_effect("miss_english_break")
 	t._check(pme.hp > 900.0 and pme.coffee_time > 0.0 and bool(pme.active_aura.get("active")) and not pme.is_aura_domain_mode(), "Miss English 'Break Time!' cura, da velocidad y activa MissEnglishAura base detrás")

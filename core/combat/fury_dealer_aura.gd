@@ -141,7 +141,7 @@ func _draw() -> void:
 
 	if active:
 		if domain_mode and not _infernal_aura_frames.is_empty():
-			AuraSpriteHelperClass.draw_aura(self, _infernal_aura_frames, float(Time.get_ticks_msec()) * 0.001)
+			AuraSpriteHelperClass.draw_aura(self, _infernal_aura_frames, float(Time.get_ticks_msec()) * 0.001, 315.0, 275.0, 0.92, 34.0)
 			return
 		if not AuraSpriteHelperClass.draw_aura(self, _aura_frames, float(Time.get_ticks_msec()) * 0.001):
 			# 1. Vórtice dorado/carmesí ardiente en el suelo en perspectiva

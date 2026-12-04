@@ -12,3 +12,8 @@
 5. **Mapa de arquitectura con Graphify:**
    - Antes de hacer búsquedas amplias en el código, consultar `graphify-out/GRAPH_REPORT.md` o usar `graphify query "<pregunta>"`, `graphify explain "<Nodo>"` y `graphify path "<A>" "<B>"`.
    - Tras añadir scripts/escenas o hacer refactors estructurales, regenerar el grafo con `python tools/build_graphify.py` (no ejecutar `/graphify` plano sobre la raíz porque no parsea `.gd`/`.tscn` e intentaría leer `assets/`).
+6. **Estándar de Auras 2D (`assets/vfx/` y `*aura*.gd`):**
+   - Prohibido dibujar aros, discos o plataformas sólidas en perspectiva en el suelo dentro del spritesheet: las auras deben ser energía vertical/envolvente (llamas, ki, rayos, chispas, humo, plumas) que nace difuminada desde la base y sube por los costados.
+   - Toda aura se dibuja detrás del personaje (`z_index = -1`) con el centro 100% hueco (prohibida cualquier silueta humana en el spritesheet).
+   - Formato obligatorio: `8` frames en `512×512` RGBA sin halo de fondo, margen libre `>= 15%` arriba y a los lados (puntas completas sin cortes), movimiento real entre frames (`MOTION >= 55`) y base estable sin saltos verticales (`BOT_JITTER <= 10 px`).
+   - Todas las auras adaptan automáticamente su escala y opacidad según la pose del luchador (`CROUCH`, aire, `KO`) vía `FighterVisuals.sync_aura_pose()` y se validan con `python tools/audit_auras.py`.

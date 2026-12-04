@@ -216,15 +216,15 @@ func _get_hit_size() -> Vector2:
 	if _is_cmd_monster:
 		return Vector2(104, 88)
 	if _is_bottle:
-		return Vector2(48, 48)
+		return Vector2(64, 60)
 	if _is_chip:
-		return Vector2(46, 46)
+		return Vector2(62, 62)
 	if _is_card:
-		return Vector2(44, 56)
+		return Vector2(56, 72)
 	if _is_ball:
-		return Vector2(54, 54)
+		return Vector2(68, 64)
 	if _is_profe_error:
-		return Vector2(58, 58)
+		return Vector2(70, 70)
 	return atk.size if atk != null else Vector2(48, 48)
 
 
@@ -361,7 +361,7 @@ func _physics_process(delta: float) -> void:
 				sdburst.texture = _speech_domain_frames[6]
 				sdburst.position = position
 				sdburst.z_index = 14
-				sdburst.scale = Vector2(0.58, 0.58)
+				sdburst.scale = Vector2(0.74, 0.74)
 				get_parent().add_child(sdburst)
 				var tw_sd := sdburst.create_tween()
 				tw_sd.tween_interval(0.06)
@@ -378,7 +378,7 @@ func _physics_process(delta: float) -> void:
 				fburst.texture = _fabian_frames[6]
 				fburst.position = position
 				fburst.z_index = 14
-				fburst.scale = Vector2(0.55, 0.55) if _is_fabian_mugetsu else Vector2(0.50, 0.50)
+				fburst.scale = Vector2(0.72, 0.72) if _is_fabian_mugetsu else Vector2(0.66, 0.66)
 				get_parent().add_child(fburst)
 				var tw_f := fburst.create_tween()
 				tw_f.tween_interval(0.06)
@@ -395,7 +395,7 @@ func _physics_process(delta: float) -> void:
 				sburst.texture = _santiago_frames[6]
 				sburst.position = position
 				sburst.z_index = 14
-				sburst.scale = Vector2(0.55, 0.55) if _is_santiago_titan else Vector2(0.50, 0.50)
+				sburst.scale = Vector2(0.72, 0.72) if _is_santiago_titan else Vector2(0.66, 0.66)
 				get_parent().add_child(sburst)
 				var tw_sg := sburst.create_tween()
 				tw_sg.tween_interval(0.06)
@@ -412,7 +412,7 @@ func _physics_process(delta: float) -> void:
 				bburst.texture = _borrego_frames[6]
 				bburst.position = position
 				bburst.z_index = 14
-				bburst.scale = Vector2(0.55, 0.55) if _is_borrego_angel else Vector2(0.50, 0.50)
+				bburst.scale = Vector2(0.74, 0.74) if _is_borrego_angel else Vector2(0.68, 0.68)
 				get_parent().add_child(bburst)
 				var tw_bg := bburst.create_tween()
 				tw_bg.tween_interval(0.06)
@@ -429,7 +429,7 @@ func _physics_process(delta: float) -> void:
 				wburst.texture = _wilson_frames[6]
 				wburst.position = position
 				wburst.z_index = 14
-				wburst.scale = Vector2(0.55, 0.55) if _is_wilson_summit else Vector2(0.50, 0.50)
+				wburst.scale = Vector2(0.74, 0.74) if _is_wilson_summit else Vector2(0.68, 0.68)
 				get_parent().add_child(wburst)
 				var tw_wl := wburst.create_tween()
 				tw_wl.tween_interval(0.06)
@@ -446,7 +446,7 @@ func _physics_process(delta: float) -> void:
 				srburst.texture = _sergio_frames[6]
 				srburst.position = position
 				srburst.z_index = 14
-				srburst.scale = Vector2(0.55, 0.55) if _is_sergio_crescendo else Vector2(0.50, 0.50)
+				srburst.scale = Vector2(0.74, 0.74) if _is_sergio_crescendo else Vector2(0.68, 0.68)
 				get_parent().add_child(srburst)
 				var tw_sr := srburst.create_tween()
 				tw_sr.tween_interval(0.06)
@@ -463,7 +463,7 @@ func _physics_process(delta: float) -> void:
 				meburst.texture = _miss_english_frames[6]
 				meburst.position = position
 				meburst.z_index = 14
-				meburst.scale = Vector2(0.55, 0.55) if _is_miss_english_exam else Vector2(0.50, 0.50)
+				meburst.scale = Vector2(0.74, 0.74) if _is_miss_english_exam else Vector2(0.68, 0.68)
 				get_parent().add_child(meburst)
 				var tw_me := meburst.create_tween()
 				tw_me.tween_interval(0.06)
@@ -480,7 +480,7 @@ func _physics_process(delta: float) -> void:
 				dburst.texture = _ball_frames[6]
 				dburst.position = position
 				dburst.z_index = 14
-				dburst.scale = Vector2(0.55, 0.55)
+				dburst.scale = Vector2(0.74, 0.74)
 				get_parent().add_child(dburst)
 				var tw_d := dburst.create_tween()
 				tw_d.tween_interval(0.06)
@@ -497,7 +497,7 @@ func _physics_process(delta: float) -> void:
 				aburst.texture = _abner_frames[6]
 				aburst.position = position
 				aburst.z_index = 14
-				aburst.scale = Vector2(0.55, 0.55)
+				aburst.scale = Vector2(0.72, 0.72)
 				get_parent().add_child(aburst)
 				var tw_a := aburst.create_tween()
 				tw_a.tween_interval(0.06)
@@ -544,78 +544,78 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_fabian:
 		var pulse_f := sin(_anim_t * 14.0)
-		var fr := 68.0 if _is_fabian_mugetsu else 46.0
+		var fr := 78.0 if _is_fabian_mugetsu else 56.0
 		draw_circle(Vector2.ZERO, fr + pulse_f * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _fabian_frames.is_empty():
 			var idx_fb := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _fabian_frames.size() - 2)))
 			var ftex: Texture2D = _fabian_frames[idx_fb]
-			var fsz := 166.0 if _is_fabian_mugetsu else 124.0
+			var fsz := 196.0 if _is_fabian_mugetsu else 156.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(ftex, Rect2(-fsz * 0.5, -fsz * 0.5, fsz, fsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_santiago:
 		var pulse_sg := sin(_anim_t * 14.0)
-		var sr := 68.0 if _is_santiago_titan else 48.0
+		var sr := 78.0 if _is_santiago_titan else 58.0
 		draw_circle(Vector2.ZERO, sr + pulse_sg * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _santiago_frames.is_empty():
 			var idx_sg := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _santiago_frames.size() - 2)))
 			var stex: Texture2D = _santiago_frames[idx_sg]
-			var ssz := 168.0 if _is_santiago_titan else 126.0
+			var ssz := 196.0 if _is_santiago_titan else 152.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(stex, Rect2(-ssz * 0.5, -ssz * 0.5, ssz, ssz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_borrego:
 		var pulse_bg := sin(_anim_t * 14.0)
-		var br := 68.0 if _is_borrego_angel else 46.0
+		var br := 80.0 if _is_borrego_angel else 58.0
 		draw_circle(Vector2.ZERO, br + pulse_bg * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _borrego_frames.is_empty():
 			var idx_bg := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _borrego_frames.size() - 2)))
 			var btex: Texture2D = _borrego_frames[idx_bg]
-			var bsz := 168.0 if _is_borrego_angel else 124.0
+			var bsz := 208.0 if _is_borrego_angel else 164.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(btex, Rect2(-bsz * 0.5, -bsz * 0.5, bsz, bsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_wilson:
 		var pulse_wl := sin(_anim_t * 14.0)
-		var wr := 68.0 if _is_wilson_summit else 46.0
+		var wr := 80.0 if _is_wilson_summit else 58.0
 		draw_circle(Vector2.ZERO, wr + pulse_wl * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _wilson_frames.is_empty():
 			var idx_wl := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _wilson_frames.size() - 2)))
 			var wtex: Texture2D = _wilson_frames[idx_wl]
-			var wsz := 168.0 if _is_wilson_summit else 124.0
+			var wsz := 210.0 if _is_wilson_summit else 172.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(wtex, Rect2(-wsz * 0.5, -wsz * 0.5, wsz, wsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_sergio:
 		var pulse_sr := sin(_anim_t * 14.0)
-		var srr := 68.0 if _is_sergio_crescendo else 46.0
+		var srr := 80.0 if _is_sergio_crescendo else 58.0
 		draw_circle(Vector2.ZERO, srr + pulse_sr * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _sergio_frames.is_empty():
 			var idx_sr := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _sergio_frames.size() - 2)))
 			var srtex: Texture2D = _sergio_frames[idx_sr]
-			var srsz := 168.0 if _is_sergio_crescendo else 124.0
+			var srsz := 212.0 if _is_sergio_crescendo else 172.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(srtex, Rect2(-srsz * 0.5, -srsz * 0.5, srsz, srsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_miss_english:
 		var pulse_me := sin(_anim_t * 14.0)
-		var mer := 68.0 if _is_miss_english_exam else 46.0
+		var mer := 80.0 if _is_miss_english_exam else 58.0
 		draw_circle(Vector2.ZERO, mer + pulse_me * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _miss_english_frames.is_empty():
 			var idx_me := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _miss_english_frames.size() - 2)))
 			var metex: Texture2D = _miss_english_frames[idx_me]
-			var mesz := 168.0 if _is_miss_english_exam else 124.0
+			var mesz := 206.0 if _is_miss_english_exam else 172.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(metex, Rect2(-mesz * 0.5, -mesz * 0.5, mesz, mesz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_ronald:
 		var pulse_r := sin(_anim_t * 14.0)
-		var rr := 66.0 if _is_ronald_disco else 44.0
+		var rr := 80.0 if _is_ronald_disco else 58.0
 		draw_circle(Vector2.ZERO, rr + pulse_r * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.25))
 		if not _ronald_frames.is_empty():
 			var idx_rn := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _ronald_frames.size() - 2)))
 			var rtex: Texture2D = _ronald_frames[idx_rn]
-			var rsz := 160.0 if _is_ronald_disco else 118.0
+			var rsz := 200.0 if _is_ronald_disco else 176.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(rtex, Rect2(-rsz * 0.5, -rsz * 0.5, rsz, rsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -664,7 +664,7 @@ func _draw() -> void:
 		if not _monster_frames.is_empty():
 			var m_tex: Texture2D = _monster_frames[int(_anim_t * 22.0) % _monster_frames.size()]
 			draw_set_transform(Vector2(0.0, hop), 0.0, Vector2(float(dir), 1.0))
-			draw_texture_rect(m_tex, Rect2(-72, -72, 144, 144), false)
+			draw_texture_rect(m_tex, Rect2(-88, -88, 176, 176), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			var g := Color("33ff73")
@@ -679,7 +679,7 @@ func _draw() -> void:
 		draw_line(Vector2(-48, scan_y), Vector2(48, scan_y), Color("86efac", 0.75), 2.0)
 	elif _is_carito:
 		var pulse := sin(_anim_t * 14.0)
-		var r := 68.0 if _is_carito_heavy else 42.0
+		var r := 78.0 if _is_carito_heavy else 54.0
 		draw_circle(Vector2.ZERO, r + pulse * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.25))
 		if not _carito_frames.is_empty():
 			var idx_c: int
@@ -688,7 +688,7 @@ func _draw() -> void:
 			else:
 				idx_c = int(_anim_t * 14.0) % _carito_frames.size()
 			var ctex: Texture2D = _carito_frames[idx_c]
-			var sz := 165.0 if _is_carito_heavy else 108.0
+			var sz := 188.0 if _is_carito_heavy else 148.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(ctex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -801,13 +801,13 @@ func _draw() -> void:
 				draw_string(font, g_pos - Vector2(14, -5), g_lbl, HORIZONTAL_ALIGNMENT_CENTER, 28, 14, Color("fbbf24", g_alpha))
 
 			# Central shuriken glow
-			draw_circle(Vector2.ZERO, 32.0, Color("ef4444", 0.35))
+			draw_circle(Vector2.ZERO, 40.0, Color("ef4444", 0.35))
 			if not _profe_frames.is_empty():
 				var shuriken_idx: Array[int] = [2, 3, 4]
 				var idx_p: int = shuriken_idx[int(_anim_t * 18.0) % 3] if _profe_frames.size() >= 8 else int(_anim_t * 16.0) % _profe_frames.size()
 				var ptex: Texture2D = _profe_frames[idx_p]
 				draw_set_transform(Vector2.ZERO, _rot, Vector2.ONE)
-				draw_texture_rect(ptex, Rect2(-44, -44, 88, 88), false)
+				draw_texture_rect(ptex, Rect2(-56, -56, 112, 112), false)
 				# Specular metallic sheen across the blades
 				var sheen_p := Vector2(sin(_anim_t * 12.0) * 20.0, cos(_anim_t * 12.0) * 20.0)
 				draw_circle(sheen_p, 5.0, Color(1.0, 1.0, 1.0, 0.75))
@@ -844,19 +844,19 @@ func _draw() -> void:
 			draw_circle(s_pos, 2.2, Color("4ade80", (1.0 - s_t) * 0.85))
 
 		# Green glass aura
-		draw_circle(Vector2.ZERO, 34.0, Color("22c55e", 0.32))
+		draw_circle(Vector2.ZERO, 46.0, Color("22c55e", 0.32))
 
 		# Bottle sprite or shape
 		if _is_bottle_domain and not _bottle_domain_frames.is_empty():
 			var idx_bd := mini(1, int(_anim_t / 0.04)) if _anim_t < 0.08 else (2 + (int((_anim_t - 0.08) * 14.0) % mini(4, maxi(1, _bottle_domain_frames.size() - 2))))
 			var bdtex: Texture2D = _bottle_domain_frames[idx_bd]
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
-			draw_texture_rect(bdtex, Rect2(-52, -52, 104, 104), false)
+			draw_texture_rect(bdtex, Rect2(-72, -72, 144, 144), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif not _bottle_frames.is_empty():
 			var btex_c: Texture2D = _bottle_frames[int(_anim_t * 14.0) % _bottle_frames.size()]
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
-			draw_texture_rect(btex_c, Rect2(-44, -44, 88, 88), false)
+			draw_texture_rect(btex_c, Rect2(-68, -68, 136, 136), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			draw_set_transform(Vector2.ZERO, _rot, Vector2.ONE)
@@ -889,12 +889,12 @@ func _draw() -> void:
 			draw_circle(sp_pos, 1.6, Color("fef08a", 1.0 - sp_t))
 
 		# Core glow and high-speed spin arc halo
-		draw_circle(Vector2.ZERO, 30.0, Color(_glow_col, 0.38))
-		draw_arc(Vector2.ZERO, 26.0, _rot, _rot + TAU * 0.75, 24, Color("f59e0b", 0.80), 2.5)
+		draw_circle(Vector2.ZERO, 38.0, Color(_glow_col, 0.38))
+		draw_arc(Vector2.ZERO, 34.0, _rot, _rot + TAU * 0.75, 24, Color("f59e0b", 0.80), 2.5)
 
 		draw_set_transform(Vector2.ZERO, _rot, Vector2.ONE)
 		if _card_tex != null:
-			draw_texture_rect(_card_tex, Rect2(-24, -24, 48, 48), false)
+			draw_texture_rect(_card_tex, Rect2(-34, -34, 68, 68), false)
 		else:
 			draw_circle(Vector2.ZERO, 20.0, Color("ffbe0b"))
 			draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 24, _glow_col, 3.5)
@@ -913,14 +913,14 @@ func _draw() -> void:
 			draw_line(t_pos + wisp_offset, t_pos - v_norm * 14.0 - wisp_offset, wisp_col, 3.2 - float(t_i) * 0.5)
 
 		# Outer card glow aura
-		draw_circle(Vector2.ZERO, 34.0, Color(_glow_col, 0.35))
+		draw_circle(Vector2.ZERO, 42.0, Color(_glow_col, 0.35))
 		draw_set_transform(Vector2.ZERO, _rot, Vector2.ONE)
 		if _card_tex != null:
-			var sz := Vector2(40.0, 54.0)
+			var sz := Vector2(56.0, 76.0)
 			draw_texture_rect(_card_tex, Rect2(-sz * 0.5, sz), false)
 		else:
-			draw_rect(Rect2(-19, -27, 38, 54), Color(0.98, 0.98, 1.0))
-			draw_rect(Rect2(-19, -27, 38, 54), _glow_col, false, 2.5)
+			draw_rect(Rect2(-28, -38, 56, 76), Color(0.98, 0.98, 1.0))
+			draw_rect(Rect2(-28, -38, 56, 76), _glow_col, false, 2.5)
 		# Corner sparkle glint
 		var spark_a: float = 0.5 + sin(_anim_t * 16.0) * 0.40
 		draw_circle(Vector2(14, -20), 3.5, Color(1.0, 1.0, 1.0, spark_a))
@@ -948,7 +948,7 @@ func _draw() -> void:
 		draw_arc(v_norm * 10.0, 34.0, -PI * 0.40 + v_norm.angle(), PI * 0.40 + v_norm.angle(), 18, Color("e879f9", 0.75), 3.0)
 
 		# Main ball glow
-		draw_circle(Vector2.ZERO, 34.0, Color("9333ea", 0.35))
+		draw_circle(Vector2.ZERO, 46.0, Color("9333ea", 0.35))
 		var btex: Texture2D = null
 		if _is_demon_ball and _ball_frames.size() >= 6:
 			var b_idx := mini(1, int(_anim_t / 0.04)) if _anim_t < 0.08 else (2 + (int((_anim_t - 0.08) * 16.0) % 4))
@@ -959,7 +959,7 @@ func _draw() -> void:
 			btex = _card_tex
 		if btex != null:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
-			draw_texture_rect(btex, Rect2(-82, -52, 108, 104), false)
+			draw_texture_rect(btex, Rect2(-116, -74, 154, 148), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			draw_circle(Vector2.ZERO, 22.0, Color.WHITE)
@@ -974,18 +974,18 @@ func _draw() -> void:
 			var idx_sd := mini(1, int(_anim_t / 0.04)) if _anim_t < 0.08 else (2 + (int((_anim_t - 0.08) * 14.0) % mini(4, maxi(1, _speech_domain_frames.size() - 2))))
 			var sdtex: Texture2D = _speech_domain_frames[idx_sd]
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
-			draw_texture_rect(sdtex, Rect2(-56, -56, 112, 112), false)
+			draw_texture_rect(sdtex, Rect2(-74, -74, 148, 148), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif not _speech_frames.is_empty():
 			var idx_s := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _speech_frames.size() - 2)))
 			var stex: Texture2D = _speech_frames[idx_s]
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
-			draw_texture_rect(stex, Rect2(-58, -54, 116, 108), false)
+			draw_texture_rect(stex, Rect2(-88, -82, 176, 164), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif _card_tex != null:
 			draw_circle(Vector2.ZERO, 38.0, Color("2563eb", 0.28))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(-dir), 1.0))
-			draw_texture_rect(_card_tex, Rect2(-52, -44, 104, 88), false)
+			draw_texture_rect(_card_tex, Rect2(-72, -62, 144, 124), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			var font := ThemeDB.fallback_font
@@ -998,9 +998,9 @@ func _draw() -> void:
 		if not _abner_frames.is_empty():
 			var idx_a := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _abner_frames.size() - 2)))
 			var atex: Texture2D = _abner_frames[idx_a]
-			draw_circle(Vector2.ZERO, 36.0, Color("33ff73", 0.22))
+			draw_circle(Vector2.ZERO, 48.0, Color("33ff73", 0.22))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
-			draw_texture_rect(atex, Rect2(-72, -54, 144, 108), false)
+			draw_texture_rect(atex, Rect2(-88, -66, 176, 132), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			return
 		var font := ThemeDB.fallback_font

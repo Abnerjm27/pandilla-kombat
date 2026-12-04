@@ -80,6 +80,30 @@ static func sync_rig(f: Node2D) -> void:
 	sync_goddess_rig(f, blocking_now)
 
 
+static func sync_aura_pose(f: Node2D, delta: float = 0.016) -> void:
+	## Adapta escala, opacidad y capa de `active_aura` según pose (`CROUCH`, aire, `KO`).
+	var aura: Node2D = f.active_aura
+	if aura == null or not is_instance_valid(aura):
+		return
+	aura.z_index = -1
+	if int(f.state) == f.S.KO:
+		f.set_aura_state(false)
+		aura.scale = Vector2.ONE
+		aura.modulate.a = 1.0
+		return
+	var target_scale := Vector2.ONE
+	var target_alpha := 1.0
+	if int(f.state) == f.S.CROUCH:
+		target_scale = Vector2(1.04, 0.72)
+		target_alpha = 0.95
+	elif not bool(f.grounded()):
+		target_scale = Vector2(0.92, 1.08)
+		target_alpha = 0.82
+	var t_lerp := minf(1.0, maxf(0.0, delta) * 14.0)
+	aura.scale = aura.scale.lerp(target_scale, t_lerp)
+	aura.modulate.a = lerpf(aura.modulate.a, target_alpha, t_lerp)
+
+
 static func setup_goddess_rig(f: Node2D) -> void:
 	if f.goddess_rig != null and is_instance_valid(f.goddess_rig):
 		(f.goddess_rig as Node).queue_free()

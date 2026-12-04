@@ -264,9 +264,12 @@ static func run(t: SceneTree) -> void:
 	f2_i.guard = Fighter.MAX_GUARD
 	f2_i._ai_block = true
 	f2_i._parry_window = 0.0
-	m_int._on_interact_requested(f1_i)
+	f1_i.hit_stop = 0
+	f1_i.ib.inject("interact")
+	f1_i._physics_process(1.0 / 60.0)
+	await t._frames(3)
 	t._check(prop0.state != StageInteractable.State.READY, "Luchador recoge el objeto interactivo al pulsar interactuar")
-	t._check(f1_i.rig != null and f1_i.rig.sprite_frames.has_animation("throw") and f1_i.scripted_anim == "throw", "Luchador reproduce animación propia 'throw' al recoger/lanzar objeto")
+	t._check(f1_i.state == Fighter.S.SCRIPTED and f1_i.rig != null and f1_i.rig.sprite_frames.has_animation("throw") and f1_i.scripted_anim == "throw" and f1_i.rig.animation == "throw", "Luchador reproduce animación propia 'throw' al recoger/lanzar objeto")
 	await t.create_timer(0.85).timeout
 	t._check(f2_i.guard <= Fighter.MAX_GUARD - 35.0 and prop0.state == StageInteractable.State.USED, "Objeto lanzado impacta guardia (-38) y queda USED hasta la siguiente ronda")
 	var all_throw_ok := true
@@ -289,6 +292,23 @@ static func run(t: SceneTree) -> void:
 	await t._frames(2)
 	m_int._on_interact_requested(f1_i)
 	var domain_prop_blocked_ok: bool = (not m_int.touch_controls._interact_anchor.visible and prop0.state == StageInteractable.State.READY)
+	m_int.hud.set_arcade_badge("TORRE PISO 4/8 · MODO PRUEBA")
+	m_int.hud.banner("¡ENTRA J1!", Color("ffd166"), "Sub", 0.5, true)
+	var badge_rect := Rect2(m_int.hud._arcade_badge.position, m_int.hud._arcade_badge.size)
+	var pause_anchor := m_int.touch_controls._anchors.get("pause") as Node2D
+	var hud_no_overlap_ok: bool = (pause_anchor != null and pause_anchor.z_index == 20 and int(m_int.touch_controls.layer) > int(m_int.hud.layer))
+	if hud_no_overlap_ok:
+		var pause_rect := Rect2(pause_anchor.position - Vector2(28.0, 28.0), Vector2(56.0, 56.0))
+		if badge_rect.intersects(pause_rect):
+			hud_no_overlap_ok = false
+		if m_int.hud._banner.offset_top < badge_rect.position.y + badge_rect.size.y:
+			hud_no_overlap_ok = false
+		for pip_c in m_int.hud._pips:
+			var pip_r := Rect2((pip_c as Control).position, (pip_c as Control).size)
+			if badge_rect.intersects(pip_r):
+				hud_no_overlap_ok = false
+	m_int.hud.clear_banner()
+	m_int.hud.set_arcade_badge("")
 	m_int.domain_stage.visible = false
 	m_int._set_stage_props_visible(true)
 	m_int.touch_controls.set_combat_visible(false)
@@ -296,6 +316,7 @@ static func run(t: SceneTree) -> void:
 	gs.test_joy_count_override = -1
 	gs.refresh_input_bindings()
 	t._check(domain_prop_blocked_ok, "En Dominio se oculta botón táctil ¡LANZAR! y se bloquea recoger objetos bajo el escenario")
+	t._check(hud_no_overlap_ok, "HUD Torre/Banners en móvil no tapan puntos de ronda ni botón de pausa")
 	var ai_chk := CpuAI.new(f2_i, 3)
 	var ai_out := ai_chk.tick(0.016)
 	t._check(ai_out.has("block") and ai_chk._block_cd >= 0.0, "CpuAI balanceada con cooldown de bloqueo funciona sin errores")
@@ -482,11 +503,22 @@ static func run(t: SceneTree) -> void:
 	var m_coop: Node = load("res://scenes/match.tscn").instantiate()
 	m_coop.skip_intro = true
 	t.root.add_child(m_coop)
-	await t.create_timer(1.65).timeout
+	var coop_wait: int = 0
+	while int(m_coop.mode) != 1 and coop_wait < 40:
+		await t._frames(5)
+		coop_wait += 1
 	var prefixes_ok: bool = (m_coop.teams[0][0].pre == "p1_" and m_coop.teams[0][1].pre == "p2_" and m_coop.teams[1][0].is_cpu)
-	m_coop.f1.position.x = -120.0
+	m_coop.f1.position = Vector2(-120.0, float(m_coop.GROUND_Y))
+	m_coop.f1.vel = Vector2.ZERO
+	m_coop.f1.state = Fighter.S.IDLE
 	m_coop.f1.facing = 1
-	m_coop.f2.position.x = 60.0
+	m_coop.f2.position = Vector2(60.0, float(m_coop.GROUND_Y))
+	m_coop.f2.vel = Vector2.ZERO
+	m_coop.f2.state = Fighter.S.IDLE
+	m_coop.f2._parry_window = 0.0
+	m_coop.f2._ai_block = false
+	m_coop.f2.ghost = false
+	m_coop.f2.tag_invuln = 0.0
 	m_coop.f2.facing = -1
 	var hp_before_asst: float = m_coop.f2.hp
 	var asst1: bool = m_coop.trigger_coop_assist()

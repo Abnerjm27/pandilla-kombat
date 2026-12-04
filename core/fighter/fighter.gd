@@ -118,8 +118,8 @@ func is_aura_domain_mode() -> bool:
 	return bool(active_aura.get(_aura_mode_prop))
 
 
-func tick_aura() -> void:
-	## Sincroniza el modo de `active_aura` y la apaga cuando termina su buff y dominio.
+func tick_aura(delta: float = 0.016) -> void:
+	## Sincroniza el modo de `active_aura`, la apaga al expirar/KO y la adapta a la pose actual.
 	if active_aura == null or not is_instance_valid(active_aura):
 		return
 	var in_domain := domain_on or transform_time > 0.0
@@ -128,6 +128,7 @@ func tick_aura() -> void:
 	if not _aura_buff_timer.is_empty() and bool(active_aura.get("active")):
 		if not domain_on and float(get(_aura_buff_timer)) <= 0.0 and transform_time <= 0.0:
 			active_aura.set("active", false)
+	FighterVisuals.sync_aura_pose(self, delta)
 
 
 func setup(d: CharacterData, player: int, gy: float, half: float, input_prefix: String = "") -> void:
@@ -324,7 +325,7 @@ func _tick(delta: float) -> void:
 			_fire_getsuga_16()
 	rage_time = maxf(0.0, rage_time - delta)
 	transform_time = maxf(0.0, transform_time - delta)
-	tick_aura()
+	tick_aura(delta)
 	if active and not domain_on and transform_time <= 0.0 and state != S.SCRIPTED and rig != null and _base_frames != null and rig.sprite_frames == _domain_frames:
 		var prev_anim := rig.animation
 		rig.sprite_frames = _base_frames
@@ -395,9 +396,13 @@ func _st_neutral(delta: float) -> void:
 		if ib.pressed_within("domain", 6):
 			ib.consume("domain")
 			domain_requested.emit(self)
+			if state == S.SCRIPTED:
+				return
 		if ib.pressed_within("interact", 8):
 			ib.consume("interact")
 			interact_requested.emit(self)
+			if state == S.SCRIPTED:
+				return
 		var down := _in_down()
 		if _try_attacks(down):
 			return
@@ -852,8 +857,9 @@ func play_prop_throw(dir: int) -> void:
 			scripted_anim = "cast_sudo"
 		else:
 			scripted_anim = "heavy"
+		rig.frame = 0
 		rig.play(scripted_anim)
-	var t := get_tree().create_timer(0.36)
+	var t := get_tree().create_timer(0.40)
 	t.timeout.connect(func() -> void:
 		if is_instance_valid(self) and state == S.SCRIPTED and hp > 0.0:
 			scripted_anim = ""

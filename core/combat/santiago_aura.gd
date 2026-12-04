@@ -43,10 +43,6 @@ func _draw() -> void:
 	if frames.is_empty():
 		return
 	var t := float(Time.get_ticks_msec()) * 0.001
-	var idx := int(t * 12.0) % frames.size()
-	var tex: Texture2D = frames[idx]
-	if tex == null or tex.get_width() <= 0 or tex.get_height() <= 0:
-		return
-	var w := 320.0 if titan_mode else 300.0
-	var h := 340.0 if titan_mode else 320.0
-	draw_texture_rect(tex, Rect2(-w * 0.5, -h + 18.0, w, h), false, Color(1, 1, 1, 0.92))
+	var w := 395.0 if titan_mode else 340.0
+	var h := 405.0 if titan_mode else 355.0
+	AuraSpriteHelper.draw_aura(self, frames, t, w, h, 0.92, 18.0)
