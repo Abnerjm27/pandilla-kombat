@@ -1,63 +1,30 @@
 class_name MichiTrap
-extends Node2D
+extends FloorTrapBase
 ## Trampa de Carito ("¡Michi al Ataque!"):
 ## Invoca un gatito negro en el suelo; cuando el rival se acerca, salta y lo araña en ráfaga.
 
-var owner_f: Fighter
-var life: float = 6.0
-var width: float = 195.0
-var triggered: bool = false
-var _t: float = 0.0
-var _burst_t: float = 0.0
-var _facing: int = 1
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 var _frames: Array[Texture2D] = []
 
 
 func setup(f: Fighter) -> void:
-	owner_f = f
-	_facing = f.facing if f != null else 1
-	z_index = 6
-	add_to_group("projectiles")
-	for i in 8:
-		var p := "res://assets/vfx/carito/michi_trap_%02d.png" % i
-		if ResourceLoader.exists(p):
-			_frames.append(load(p) as Texture2D)
+	_init_trap(f, 6)
+	life = 6.0
+	width = 195.0
+	_burst_duration = 0.44
+	_trigger_half_ratio = 0.52
+	_frames = VfxCacheClass.get_seq("res://assets/vfx/carito/michi_trap_%02d.png")
 
 
-func _physics_process(delta: float) -> void:
-	_t += delta
-	if triggered:
-		_burst_t += delta
-		queue_redraw()
-		if _burst_t >= 0.44:
-			queue_free()
-		return
-	if owner_f == null or not owner_f.active:
-		return
-	life -= delta
-	if life <= 0.0:
+func _on_triggered(target: Fighter) -> void:
+	_facing = 1 if target.position.x >= position.x else -1
+	_apply_trap_hit(target, "michi_trap", 65.0, 26, 14, 240.0, 320.0)
+	Sfx.play("hit_heavy")
+	BinaryBurst.spawn(get_parent(), position + Vector2(0, -60), 18, Color("ff8fab"))
+	owner_f.spark.emit(position + Vector2(0, -85), "¡MICHI ARAÑAZO!", Color("ff8fab"))
+	if _frames.size() < 8:
 		queue_free()
-		return
-	var target := owner_f.opp
-	if target != null and target.position.y >= -95.0 and absf(target.position.x - position.x) < width * 0.52:
-		if not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-			triggered = true
-			_facing = 1 if target.position.x >= position.x else -1
-			var a := AttackData.new()
-			a.key = "michi_trap"
-			a.damage = 65.0
-			a.hitstun = 26
-			a.blockstun = 14
-			a.knockback = 240.0
-			a.launch = 320.0
-			target.take_hit(owner_f, a)
-			Sfx.play("hit_heavy")
-			BinaryBurst.spawn(get_parent(), position + Vector2(0, -60), 18, Color("ff8fab"))
-			owner_f.spark.emit(position + Vector2(0, -85), "¡MICHI ARAÑAZO!", Color("ff8fab"))
-			if _frames.size() < 8:
-				queue_free()
-			return
-	queue_redraw()
 
 
 func _draw() -> void:

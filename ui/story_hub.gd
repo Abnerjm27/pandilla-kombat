@@ -21,6 +21,7 @@ const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
 @onready var _nodes_container: Control = $MapViewport/MapCanvas/NodesContainer
 @onready var _clouds_layer: Control = $MapViewport/MapCanvas/CloudsLayer
 
+@onready var _chapter_card: Control = $ChapterCard
 @onready var _rival_portrait: TextureRect = $ChapterCard/RivalPortrait
 @onready var _card_tag: Label = $ChapterCard/CardTag
 @onready var _card_title: Label = $ChapterCard/CardTitle
@@ -46,8 +47,11 @@ func _ready() -> void:
 	_btn_diff.focus_mode = Control.FOCUS_NONE
 	_btn_play.focus_mode = Control.FOCUS_NONE
 	_style_diff_button()
+	ArcadeButtonStyle.apply(_btn_play, "green")
 	_btn_diff.pressed.connect(_cycle_story_difficulty)
 	_btn_volver.pressed.connect(func() -> void:
+		if SceneTransition._busy:
+			return
 		Sfx.play("ui_click")
 		SceneTransition.change_scene("res://scenes/story_select.tscn"))
 	_btn_play.pressed.connect(_launch_selected_chapter)
@@ -81,6 +85,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.play("ui_click")
 		SceneTransition.change_scene("res://scenes/story_select.tscn")
@@ -107,20 +113,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _style_diff_button() -> void:
-	if not ResourceLoader.exists("res://assets/ui/btn_pill_blue.png"):
-		return
-	var tex := load("res://assets/ui/btn_pill_blue.png") as Texture2D
-	for st_info in [["normal", Color.WHITE], ["hover", Color(1.16, 1.16, 1.22, 1.0)], ["pressed", Color(0.86, 0.88, 0.96, 1.0)]]:
-		var st := StyleBoxTexture.new()
-		st.texture = tex
-		st.modulate_color = st_info[1]
-		st.texture_margin_left = 38.0
-		st.texture_margin_right = 38.0
-		st.texture_margin_top = 16.0
-		st.texture_margin_bottom = 16.0
-		st.content_margin_left = 14.0
-		st.content_margin_right = 14.0
-		_btn_diff.add_theme_stylebox_override(st_info[0], st)
+	ArcadeButtonStyle.apply(_btn_diff, "blue", -1, true)
 
 
 func _cycle_story_difficulty() -> void:
@@ -174,7 +167,8 @@ func _input(event: InputEvent) -> void:
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_pan_map(Vector2(-140, 0))
 		elif event.button_index == MOUSE_BUTTON_LEFT:
-			_dragging = event.pressed and _map_viewport.get_global_rect().has_point(event.global_position)
+			var on_card := (_chapter_card != null and _chapter_card.visible and _chapter_card.get_global_rect().has_point(event.global_position))
+			_dragging = event.pressed and not on_card and _map_viewport.get_global_rect().has_point(event.global_position)
 	elif event is InputEventMouseMotion and _dragging:
 		_pan_map(event.relative)
 
@@ -251,18 +245,11 @@ func _select_route(char_id: String) -> void:
 		_center_map_on(slot.position + slot.size * 0.5)
 
 
-func _refresh_route_bar_styles(accent: Color) -> void:
+func _refresh_route_bar_styles(_accent: Color) -> void:
 	for cid: String in _route_btns_map.keys():
 		var btn: Button = _route_btns_map[cid]
 		var sel := (cid == _selected_route_id)
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(0.14, 0.22, 0.40, 0.95) if sel else Color(0.06, 0.08, 0.16, 0.85)
-		st.border_color = accent if sel else Color(0.35, 0.45, 0.65, 0.45)
-		st.set_border_width_all(2 if sel else 1)
-		st.set_corner_radius_all(8)
-		btn.add_theme_stylebox_override("normal", st)
-		btn.add_theme_stylebox_override("hover", st)
-		btn.add_theme_stylebox_override("pressed", st)
+		ArcadeButtonStyle.apply(btn, "gold" if sel else "slate", 13, true)
 
 
 func _populate_map_nodes(route: StoryRouteData) -> void:
@@ -424,6 +411,8 @@ func _select_coming_soon(c: CharacterData) -> void:
 
 
 func _launch_selected_chapter() -> void:
+	if SceneTransition._busy:
+		return
 	Sfx.play("ui_click")
 	if GameState.start_story_chapter(_selected_route_id, _selected_chapter_idx):
 		SceneTransition.change_scene("res://scenes/story_cutscene.tscn")

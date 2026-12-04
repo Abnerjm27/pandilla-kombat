@@ -21,10 +21,14 @@ func _ready() -> void:
 	for i in 8:
 		var pb := "res://assets/vfx/santiago/aura_buff_%02d.png" % i
 		if ResourceLoader.exists(pb):
-			_buff_frames.append(load(pb) as Texture2D)
+			var tex_b := load(pb) as Texture2D
+			if tex_b != null:
+				_buff_frames.append(tex_b)
 		var pt := "res://assets/vfx/santiago/aura_titan_%02d.png" % i
 		if ResourceLoader.exists(pt):
-			_titan_frames.append(load(pt) as Texture2D)
+			var tex_t := load(pt) as Texture2D
+			if tex_t != null:
+				_titan_frames.append(tex_t)
 
 
 func _process(_delta: float) -> void:
@@ -41,6 +45,8 @@ func _draw() -> void:
 	var t := float(Time.get_ticks_msec()) * 0.001
 	var idx := int(t * 12.0) % frames.size()
 	var tex: Texture2D = frames[idx]
+	if tex == null or tex.get_width() <= 0 or tex.get_height() <= 0:
+		return
 	var w := 320.0 if titan_mode else 300.0
 	var h := 340.0 if titan_mode else 320.0
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h + 18.0, w, h), false, Color(1, 1, 1, 0.92))

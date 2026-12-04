@@ -40,3 +40,6 @@ tools/ui_shots/*
 !tools/ui_shots/story_books_open.png
 !tools/ui_shots/mobile_touch_combat.png
 
+# Knowledge graph (regenerable con tools/build_graphify.py)
+graphify-out/
+

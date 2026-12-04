@@ -3,6 +3,8 @@ extends Control
 ## Selector hexagonal con ShaderMaterial, SpriteRig animado en vivo y navegación completa por mando.
 
 const GF := preload("res://ui/gamepad_focus.gd")
+const RosterShared := preload("res://ui/ui_roster_shared.gd")
+const ChromeHelper := preload("res://ui/ui_chrome_helper.gd")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
 const HEX_SHADER := preload("res://shaders/hex_portrait.gdshader")
 
@@ -13,11 +15,11 @@ const CREAM := Color("fff5d6")
 const HEX_UNSEL := Color(0.38, 0.42, 0.56, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
 
-const HEX_COLS := 7
-const HEX_W := 76.0
-const HEX_H := 86.0
-const HEX_STEP_X := 77.0
-const HEX_STEP_Y := 72.0
+const HEX_COLS := 8
+const HEX_W := 66.0
+const HEX_H := 76.0
+const HEX_STEP_X := 66.0
+const HEX_STEP_Y := 68.0
 
 @onready var _glow_canvas: Control = $GlowCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
@@ -112,20 +114,14 @@ func _ready() -> void:
 	GF.attach_glow(self)
 
 	_glow_canvas.draw.connect(_on_glow_draw)
-	for i in 20:
-		_particles.append({
-			"pos": Vector2(randf_range(20.0, 1260.0), randf_range(70.0, 710.0)),
-			"vy": randf_range(-32.0, -12.0),
-			"sc": randf_range(0.10, 0.24),
-			"a": randf_range(0.22, 0.64),
-		})
+	_particles = ChromeHelper.init_glow_particles(20, Vector2(-32.0, -12.0), Vector2(0.22, 0.64))
 
 	_chars = Roster.get_all()
 	for c: CharacterData in _chars:
 		if not c.sprite_dir.is_empty() and not SpriteRig.has_preview_cache(c.sprite_dir) and not (c.sprite_dir in _prewarm_queue):
 			_prewarm_queue.append(c.sprite_dir)
 
-	var can_2p := GameState.can_play_local_2p()
+	var can_2p := GameState.can_play_local_2p() or TournamentLan.is_host()
 	if not can_2p:
 		_human_count = 1
 		_no_ai = false
@@ -150,10 +146,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_fx_t += delta
-	for p: Dictionary in _particles:
-		p["pos"] = (p["pos"] as Vector2) + Vector2(sin(_fx_t + float(p["sc"]) * 12.0) * 8.0 * delta, float(p["vy"]) * delta)
-		if (p["pos"] as Vector2).y < 64.0:
-			p["pos"] = Vector2(randf_range(20.0, 1260.0), 715.0)
+	ChromeHelper.step_glow_particles(_particles, _fx_t, delta, 64.0)
 	_glow_canvas.queue_redraw()
 
 	if not _pending_hero_dir.is_empty():
@@ -166,16 +159,15 @@ func _process(delta: float) -> void:
 		if SpriteRig.has_preview_cache(nxt_dir):
 			_prewarm_queue.remove_at(0)
 		else:
-			SpriteRig.request_preview_threaded(nxt_dir)
-			_prewarm_queue.remove_at(0)
+			var pf := SpriteRig.poll_preview_frames(nxt_dir)
+			if pf != null:
+				_prewarm_queue.remove_at(0)
+			else:
+				SpriteRig.request_preview_threaded(nxt_dir)
 
 
 func _on_glow_draw() -> void:
-	for p: Dictionary in _particles:
-		var pos: Vector2 = p["pos"]
-		var sc: float = float(p["sc"])
-		var sz := Vector2(64, 64) * sc
-		_glow_canvas.draw_texture_rect(GLOW_TEX, Rect2(pos - sz * 0.5, sz), false, Color(1.0, 0.85, 0.45, float(p["a"])))
+	ChromeHelper.draw_glow_particles(_glow_canvas, _particles, GLOW_TEX, Color(1.0, 0.85, 0.45, 1.0))
 
 
 func _ensure_entries_size() -> void:
@@ -190,6 +182,8 @@ func _ensure_entries_size() -> void:
 
 func _wire_controls() -> void:
 	_wire_tex_btn(_btn_volver, func() -> void:
+		if SceneTransition._busy:
+			return
 		if TournamentLan.is_lan_active():
 			TournamentLan.stop_all()
 		SceneTransition.change_scene("res://scenes/main_menu.tscn"))
@@ -206,7 +200,7 @@ func _wire_controls() -> void:
 		_btn_close_hall.grab_focus())
 
 	_btn_hum_minus.pressed.connect(func() -> void:
-		if not GameState.can_play_local_2p():
+		if not (GameState.can_play_local_2p() or TournamentLan.is_host()):
 			return
 		Sfx.play("ui_click")
 		_save_current_name()
@@ -216,7 +210,7 @@ func _wire_controls() -> void:
 		_active_slot = clampi(_active_slot, 0, _human_count - 1)
 		_refresh_all())
 	_btn_hum_plus.pressed.connect(func() -> void:
-		if not GameState.can_play_local_2p():
+		if not (GameState.can_play_local_2p() or TournamentLan.is_host()):
 			return
 		Sfx.play("ui_click")
 		_save_current_name()
@@ -283,8 +277,14 @@ func _wire_controls() -> void:
 		Sfx.play("ui_click")
 		_prev_player_slot())
 	_btn_next_player.pressed.connect(func() -> void:
-		Sfx.play("ui_click")
 		_advance_player_slot())
+
+	ArcadeButtonStyle.apply(_btn_hum_minus, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_hum_plus, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_stage_prev, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_stage_next, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_prev_player, "blue")
+	ArcadeButtonStyle.apply(_btn_next_player, "green")
 
 	_wire_tex_btn(_btn_iniciar, _start_tournament)
 
@@ -373,6 +373,7 @@ func _save_current_name() -> void:
 func _advance_player_slot() -> void:
 	_save_current_name()
 	if _active_slot + 1 < _human_count:
+		Sfx.play("ui_click")
 		_active_slot += 1
 		_refresh_active_editor()
 		_refresh_player_list_styles()
@@ -382,81 +383,15 @@ func _advance_player_slot() -> void:
 
 
 func _build_stat_bars() -> void:
-	for ch in _stats_vbox.get_children():
-		ch.queue_free()
-	_stat_bars.clear()
-
-	for stat_name: String in ["VIDA", "VEL", "PODER"]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-
-		var k_lbl := Label.new()
-		k_lbl.custom_minimum_size = Vector2(48, 16)
-		k_lbl.text = stat_name
-		k_lbl.add_theme_font_size_override("font_size", 11)
-		k_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 1.0))
-		row.add_child(k_lbl)
-
-		var bar := ProgressBar.new()
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.custom_minimum_size = Vector2(0, 12)
-		bar.show_percentage = false
-		bar.max_value = 100.0
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0.06, 0.08, 0.18, 0.92)
-		bg.set_corner_radius_all(5)
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = CYAN
-		fill.set_corner_radius_all(5)
-		bar.add_theme_stylebox_override("background", bg)
-		bar.add_theme_stylebox_override("fill", fill)
-		row.add_child(bar)
-
-		var v_lbl := Label.new()
-		v_lbl.custom_minimum_size = Vector2(38, 16)
-		v_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		v_lbl.add_theme_font_size_override("font_size", 11)
-		v_lbl.add_theme_color_override("font_color", Color.WHITE)
-		row.add_child(v_lbl)
-
-		_stats_vbox.add_child(row)
-		_stat_bars[stat_name] = {"bar": bar, "fill": fill, "label": v_lbl}
+	_stat_bars = RosterShared.build_stat_bars(_stats_vbox, Vector2(48.0, 16.0), Vector2(38.0, 16.0), 12.0)
 
 
 func _update_stat_bars(c: CharacterData, animate: bool) -> void:
-	var hp_pct := clampf((c.max_hp - 1100.0) / 600.0 * 100.0, 35.0, 100.0)
-	var vel_pct := clampf((c.walk_speed - 290.0) / 130.0 * 100.0, 35.0, 100.0)
-	var heavy: AttackData = c.moves.get("heavy", null)
-	var dmg_base := (heavy.damage if heavy != null else 75.0) * float(c.domain.get("dmg_mult", 1.4))
-	var pow_pct := clampf((dmg_base - 80.0) / 55.0 * 100.0, 40.0, 100.0)
-
-	var vals := {
-		"VIDA": [hp_pct, "%d" % int(roundf(c.max_hp))],
-		"VEL": [vel_pct, "%d" % int(roundf(vel_pct))],
-		"PODER": [pow_pct, "%d" % int(roundf(pow_pct))],
-	}
-	for k: String in vals:
-		var item: Dictionary = _stat_bars[k]
-		var bar: ProgressBar = item["bar"]
-		var lbl: Label = item["label"]
-		var fill: StyleBoxFlat = item["fill"]
-		fill.bg_color = c.accent
-		lbl.text = vals[k][1]
-		var target_v: float = vals[k][0]
-		if animate and DisplayServer.get_name() != "headless":
-			var tw := bar.create_tween()
-			tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(bar, "value", target_v, 0.20)
-		else:
-			bar.value = target_v
+	RosterShared.update_stat_bars(_stat_bars, c, animate, true, 0.20)
 
 
 func _hex_center_for(idx: int) -> Vector2:
-	var row := idx / HEX_COLS
-	var col := idx % HEX_COLS
-	var base_x := 51.0 if row == 0 else 89.5
-	var y := 48.0 if row == 0 else (48.0 + HEX_STEP_Y)
-	return Vector2(base_x + float(col) * HEX_STEP_X, y)
+	return RosterShared.hex_center_for(idx, HEX_COLS, 42.0, 75.0, 44.0, HEX_STEP_X, HEX_STEP_Y)
 
 
 func _build_roster_cards() -> void:
@@ -609,15 +544,7 @@ func _attach_hero_rig(frames: SpriteFrames) -> void:
 	if frames == null:
 		_fallback_portrait.visible = true
 		return
-	if _hero_rig != null:
-		_hero_rig.queue_free()
-	_hero_rig = SpriteRig.new()
-	_hero_rig.sprite_frames = frames
-	_hero_rig.offset = Vector2(0, -232)
-	_hero_rig.scale = Vector2(0.42, 0.42)
-	_hero_rig.play("idle")
-	_sprite_anchor.add_child(_hero_rig)
-	_fallback_portrait.visible = false
+	_hero_rig = RosterShared.attach_hero_rig(_sprite_anchor, _hero_rig, _fallback_portrait, frames, 0.42)
 
 
 func _focus_active_hex() -> void:
@@ -669,7 +596,7 @@ func _refresh_all() -> void:
 
 
 func _refresh_config_buttons() -> void:
-	var can_no_ai := (_human_count >= 2) and GameState.can_play_local_2p()
+	var can_no_ai := (_human_count >= 2) and (GameState.can_play_local_2p() or TournamentLan.is_host())
 	_btn_mode_no_ai.disabled = not can_no_ai
 	_style_toggle(_btn_mode_with_ai, not _no_ai, CYAN)
 	_style_toggle(_btn_mode_no_ai, _no_ai, EMERALD)
@@ -781,25 +708,16 @@ func _refresh_player_list_styles() -> void:
 
 
 func _style_toggle(btn: Button, active: bool, accent: Color) -> void:
-	var sb := StyleBoxFlat.new()
-	if btn.disabled:
-		sb.bg_color = Color(0.05, 0.05, 0.11, 0.45)
-		sb.border_color = Color(0.25, 0.28, 0.4, 0.4)
-		sb.set_border_width_all(2)
-	else:
-		sb.bg_color = Color(accent.r * 0.28, accent.g * 0.28, accent.b * 0.34, 0.96) if active else Color(0.08, 0.07, 0.19, 0.90)
-		sb.border_color = accent if active else Color(0.38, 0.42, 0.62, 0.72)
-		sb.border_width_left = 3 if active else 2
-		sb.border_width_top = 3 if active else 2
-		sb.border_width_right = 3 if active else 2
-		sb.border_width_bottom = 6 if active else 4
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", sb)
-	btn.add_theme_stylebox_override("pressed", sb)
-	btn.add_theme_stylebox_override("disabled", sb)
+	var variant := "slate"
+	if active and not btn.disabled:
+		if accent == GOLD:
+			variant = "gold"
+		elif accent == EMERALD:
+			variant = "green"
+		else:
+			variant = "blue"
+	var compact := (btn in [_btn_size4, _btn_size8, _btn_size16, _btn_hum_minus, _btn_hum_plus, _btn_stage_prev, _btn_stage_next])
+	ArcadeButtonStyle.apply(btn, variant, -1, compact)
 
 
 func _enabled_controls(arr: Array) -> Array[Control]:
@@ -809,6 +727,7 @@ func _enabled_controls(arr: Array) -> Array[Control]:
 		if c == null:
 			continue
 		if c is BaseButton and (c as BaseButton).disabled:
+			c.focus_mode = Control.FOCUS_NONE
 			continue
 		c.focus_mode = Control.FOCUS_ALL
 		out.append(c)
@@ -828,14 +747,18 @@ func _wire_gamepad_focus() -> void:
 	_name_input.focus_mode = Control.FOCUS_ALL
 	GF.wire_horizontal([_btn_volver, _btn_hall])
 
-	# Split hex buttons into row 0 (0..6) and row 1 (7..12)
-	var row0: Array[Control] = []
-	var row1: Array[Control] = []
-	for i in _roster_btns.size():
-		if i < HEX_COLS:
-			row0.append(_roster_btns[i])
-		else:
-			row1.append(_roster_btns[i])
+	var hex_rows: Array = []
+	var num_hex_rows := ceili(float(_roster_btns.size()) / float(HEX_COLS))
+	for r_i in num_hex_rows:
+		var r_arr: Array[Control] = []
+		for c_i in HEX_COLS:
+			var idx := r_i * HEX_COLS + c_i
+			if idx < _roster_btns.size():
+				r_arr.append(_roster_btns[idx])
+		if not r_arr.is_empty():
+			hex_rows.append(r_arr)
+	var row0: Array[Control] = hex_rows[0]
+	var last_hex_row: Array[Control] = hex_rows[hex_rows.size() - 1]
 
 	var left_rows: Array = [
 		_enabled_controls([_btn_hum_minus, _btn_hum_plus]),
@@ -873,33 +796,32 @@ func _wire_gamepad_focus() -> void:
 	var nav_btns := _enabled_controls([_btn_prev_player, _btn_next_player])
 	for i in nav_btns.size():
 		var nb := nav_btns[i]
-		var bot_hex: Control = row1[mini(i * 3, row1.size() - 1)] if not row1.is_empty() else row0[0]
+		var bot_hex: Control = last_hex_row[mini(i * 3, last_hex_row.size() - 1)]
 		nb.focus_neighbor_top = nb.get_path_to(bot_hex)
 		nb.focus_neighbor_bottom = nb.get_path_to(_btn_random_char)
 		nb.focus_neighbor_left = nb.get_path_to(nav_btns[i - 1]) if i > 0 else nb.get_path_to(left_target)
 		nb.focus_neighbor_right = nb.get_path_to(nav_btns[i + 1]) if i + 1 < nav_btns.size() else nb.get_path_to(_btn_iniciar)
 
-	# Wire HexRoster Row 0 and Row 1
-	for c_idx in row0.size():
-		var h0 := row0[c_idx]
-		h0.focus_neighbor_top = h0.get_path_to(_btn_random_char)
-		if not row1.is_empty():
-			h0.focus_neighbor_bottom = h0.get_path_to(row1[mini(c_idx, row1.size() - 1)])
-		elif not nav_btns.is_empty():
-			h0.focus_neighbor_bottom = h0.get_path_to(nav_btns[0])
-		h0.focus_neighbor_left = h0.get_path_to(row0[c_idx - 1]) if c_idx > 0 else h0.get_path_to(left_target)
-		h0.focus_neighbor_right = h0.get_path_to(row0[c_idx + 1]) if c_idx + 1 < row0.size() else h0.get_path_to(right_target)
-
-	for c_idx in row1.size():
-		var h1 := row1[c_idx]
-		h1.focus_neighbor_top = h1.get_path_to(row0[mini(c_idx, row0.size() - 1)])
-		if not nav_btns.is_empty():
-			var nav_idx := 0 if (c_idx < row1.size() / 2 or nav_btns.size() == 1) else (nav_btns.size() - 1)
-			h1.focus_neighbor_bottom = h1.get_path_to(nav_btns[nav_idx])
-		else:
-			h1.focus_neighbor_bottom = h1.get_path_to(_btn_random_char)
-		h1.focus_neighbor_left = h1.get_path_to(row1[c_idx - 1]) if c_idx > 0 else h1.get_path_to(left_target)
-		h1.focus_neighbor_right = h1.get_path_to(row1[c_idx + 1]) if c_idx + 1 < row1.size() else h1.get_path_to(right_target)
+	# Wire all HexRoster rows dynamically
+	for r_idx in hex_rows.size():
+		var h_row: Array[Control] = hex_rows[r_idx]
+		for c_idx in h_row.size():
+			var hx := h_row[c_idx]
+			if r_idx == 0:
+				hx.focus_neighbor_top = hx.get_path_to(_btn_random_char)
+			else:
+				var up_row: Array[Control] = hex_rows[r_idx - 1]
+				hx.focus_neighbor_top = hx.get_path_to(up_row[mini(c_idx, up_row.size() - 1)])
+			if r_idx + 1 < hex_rows.size():
+				var dn_row: Array[Control] = hex_rows[r_idx + 1]
+				hx.focus_neighbor_bottom = hx.get_path_to(dn_row[mini(c_idx, dn_row.size() - 1)])
+			elif not nav_btns.is_empty():
+				var nav_idx := 0 if (c_idx < h_row.size() / 2 or nav_btns.size() == 1) else (nav_btns.size() - 1)
+				hx.focus_neighbor_bottom = hx.get_path_to(nav_btns[nav_idx])
+			else:
+				hx.focus_neighbor_bottom = hx.get_path_to(_btn_random_char)
+			hx.focus_neighbor_left = hx.get_path_to(h_row[c_idx - 1]) if c_idx > 0 else hx.get_path_to(left_target)
+			hx.focus_neighbor_right = hx.get_path_to(h_row[c_idx + 1]) if c_idx + 1 < h_row.size() else hx.get_path_to(right_target)
 
 	# BtnRandomChar & NameInput
 	_btn_random_char.focus_neighbor_top = _btn_random_char.get_path_to(_name_input)
@@ -943,6 +865,8 @@ func _refresh_lan_header() -> void:
 
 
 func _start_tournament() -> void:
+	if SceneTransition._busy:
+		return
 	Sfx.play("ui_click")
 	_save_current_name()
 	var participants: Array = []
@@ -1048,20 +972,4 @@ func _refresh_hall_list() -> void:
 
 
 func _wire_tex_btn(tb: TextureButton, cb: Callable) -> void:
-	tb.mouse_entered.connect(func() -> void:
-		if not tb.disabled:
-			Sfx.play("ui_hover", -4.0)
-			if tb.focus_mode != Control.FOCUS_NONE and not tb.has_focus():
-				tb.grab_focus())
-	tb.button_down.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(0.95, 0.95))
-	tb.button_up.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(1.06, 1.06) if tb.has_focus() else Vector2.ONE)
-	tb.focus_exited.connect(func() -> void:
-		tb.scale = Vector2.ONE)
-	tb.pressed.connect(func() -> void:
-		if not tb.disabled:
-			Sfx.play("ui_click")
-			cb.call())
+	ChromeHelper.wire_tex_btn(tb, cb)

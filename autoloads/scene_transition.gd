@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Controlador global de transición y carga asíncrona estilo Path of the Crystal.
 
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 @onready var _root_ctrl: Control = $Root
 @onready var _label: Label = $Root/LoadingLabel
 @onready var _progress_bar: ProgressBar = $Root/ProgressBar
@@ -11,6 +13,7 @@ var _busy: bool = false
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root_ctrl.focus_mode = Control.FOCUS_NONE
 	_root_ctrl.visible = false
 	_root_ctrl.modulate.a = 0.0
 
@@ -23,7 +26,9 @@ func change_scene(path: String) -> void:
 	_label.text = "cargando"
 	_progress_bar.value = 0.0
 	_root_ctrl.modulate.a = 0.0
+	_root_ctrl.focus_mode = Control.FOCUS_ALL
 	_root_ctrl.visible = true
+	_root_ctrl.grab_focus()
 
 	var tw_in := create_tween()
 	tw_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -44,7 +49,17 @@ func change_scene(path: String) -> void:
 				for dir in [cd.sprite_dir, cd.sprite_dir + "_domain"]:
 					if not dir in preload_dirs:
 						preload_dirs.append(dir)
-						preload_paths.append_array(SpriteRig.request_threaded_dir(dir))
+		var keep_dirs: Array[String] = preload_dirs.duplicate()
+		if GameState.story_mode and not GameState.story_gauntlet_ids.is_empty():
+			for gid in GameState.story_gauntlet_ids:
+				var gcd := Roster.by_id(str(gid))
+				if gcd != null and not gcd.sprite_dir.is_empty():
+					for gdir in [gcd.sprite_dir, gcd.sprite_dir + "_domain"]:
+						if not gdir in keep_dirs:
+							keep_dirs.append(gdir)
+		SpriteRig.prune_frames_cache(keep_dirs)
+		for dir in preload_dirs:
+			preload_paths.append_array(SpriteRig.request_threaded_dir(dir))
 
 	var progreso := []
 	var target_scene: PackedScene = null
@@ -79,6 +94,7 @@ func change_scene(path: String) -> void:
 		tw_bar.tween_property(_progress_bar, "value", 100.0, 0.08)
 		await tw_bar.finished
 
+	get_tree().paused = false
 	if target_scene != null:
 		get_tree().change_scene_to_packed(target_scene)
 	else:
@@ -86,12 +102,17 @@ func change_scene(path: String) -> void:
 
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if path != "res://scenes/match.tscn":
+		SpriteRig.clear_menu_caches()
+		SpriteRig.prune_frames_cache([])
+		VfxCacheClass.clear_combat_caches()
 
 	var tw_out := create_tween()
 	tw_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw_out.tween_property(_root_ctrl, "modulate:a", 0.0, 0.12)
 	await tw_out.finished
 
+	_root_ctrl.focus_mode = Control.FOCUS_NONE
 	_root_ctrl.visible = false
 	_busy = false
 

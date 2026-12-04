@@ -35,6 +35,13 @@ var _lbl_vs_coop_sub: Label
 var _btn_vs_back: TextureButton
 
 var _arcade_overlay: ColorRect
+var _arcade_lbl_title: Label
+var _arcade_lbl_summary: Label
+var _arcade_resume_box: VBoxContainer
+var _btn_arc_continue: TextureButton
+var _btn_arc_new: TextureButton
+var _btn_arc_resume_back: TextureButton
+var _arcade_mode_box: VBoxContainer
 var _btn_arc_1v1: TextureButton
 var _btn_arc_2v2: TextureButton
 var _btn_arc_coop: TextureButton
@@ -58,11 +65,7 @@ var _btn_tourney_confirm_no: TextureButton
 
 
 func _ready() -> void:
-	GameState.story_mode = false
-	GameState.arcade_mode = false
-	GameState.tournament_mode = false
-	GameState.coop_mode = false
-	GameState.story_gauntlet_ids.clear()
+	GameState.reset_mode_flags()
 	Sfx.play_bgm("bgm_menu")
 	GF.attach_glow(self)
 	_build_versus_modal()
@@ -85,22 +88,14 @@ func _ready() -> void:
 	_wire_button(_btn_cronicas, func() -> void:
 		SceneTransition.change_scene("res://scenes/story_books.tscn"))
 	_wire_button(_btn_torre, func() -> void:
-		if _btn_arc_coop != null:
-			var can_2p := GameState.can_play_local_2p()
-			_btn_arc_coop.disabled = not can_2p
-			_btn_arc_coop.modulate = Color.WHITE if can_2p else Color(0.55, 0.52, 0.65, 0.85)
-			if _lbl_arc_coop_sub != null:
-				_lbl_arc_coop_sub.text = "2 Mandos vs CPU · Relevo [RB] y Asistencia [X]" if can_2p else "Conecta otro mando (o mando + teclado) para 2J Co-op"
-		_trap_vertical([_btn_arc_1v1, _btn_arc_2v2, _btn_arc_coop, _btn_arc_back])
-		_arcade_overlay.visible = true
-		if _btn_arc_1v1 != null:
-			_btn_arc_1v1.grab_focus())
+		_open_arcade_modal())
 	_wire_button(_btn_torneo, func() -> void:
 		_open_tournament_modal())
 	_wire_button(_btn_salir, func() -> void: get_tree().quit())
 	_wire_button(_btn_opciones, func() -> void:
 		if _btn_touch_cfg != null:
 			_btn_touch_cfg.visible = GameState.is_mobile()
+		_wire_options_focus()
 		_options_overlay.visible = true
 		_music_slider.grab_focus())
 
@@ -110,15 +105,7 @@ func _ready() -> void:
 		_btn_touch_cfg.text = "AJUSTAR CONTROLES TÁCTILES (MÓVIL)"
 		_btn_touch_cfg.custom_minimum_size = Vector2(460, 44)
 		_btn_touch_cfg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var tsb := StyleBoxFlat.new()
-		tsb.bg_color = Color("1e3a5f")
-		tsb.border_color = Color("38bdf8")
-		tsb.set_border_width_all(2)
-		tsb.set_corner_radius_all(10)
-		_btn_touch_cfg.add_theme_stylebox_override("normal", tsb)
-		_btn_touch_cfg.add_theme_stylebox_override("hover", tsb)
-		_btn_touch_cfg.add_theme_stylebox_override("pressed", tsb)
-		_btn_touch_cfg.add_theme_font_size_override("font_size", 16)
+		ArcadeButtonStyle.apply(_btn_touch_cfg, "blue", 16)
 		_btn_touch_cfg.pressed.connect(func() -> void:
 			Sfx.play("ui_click")
 			var ed := TouchLayoutEditorScene.instantiate()
@@ -172,21 +159,10 @@ func _ready() -> void:
 		_options_overlay.visible = false
 		_btn_opciones.grab_focus())
 
-	_music_slider.focus_mode = Control.FOCUS_ALL
-	_sfx_slider.focus_mode = Control.FOCUS_ALL
-	_btn_resetear.focus_mode = Control.FOCUS_ALL
-	_btn_volver.focus_mode = Control.FOCUS_ALL
-	GF.wire_vertical([_music_slider, _sfx_slider, _btn_resetear])
-	GF.wire_horizontal([_btn_resetear, _btn_volver])
-	_btn_volver.focus_neighbor_top = _btn_volver.get_path_to(_sfx_slider)
-	_btn_volver.focus_neighbor_bottom = _btn_volver.get_path_to(_music_slider)
-	if _btn_touch_cfg != null:
-		_btn_touch_cfg.focus_mode = Control.FOCUS_ALL
-		_btn_touch_cfg.focus_neighbor_left = _btn_touch_cfg.get_path_to(_btn_touch_cfg)
-		_btn_touch_cfg.focus_neighbor_right = _btn_touch_cfg.get_path_to(_btn_touch_cfg)
+	_wire_options_focus()
 
 	_wire_button(_btn_confirmar, func() -> void:
-		GameState.reset_story_progress()
+		GameState.reset_all_progress()
 		_reset_confirm_overlay.visible = false
 		_btn_resetear.grab_focus())
 	_wire_button(_btn_cancelar, func() -> void:
@@ -195,7 +171,28 @@ func _ready() -> void:
 	_trap_horizontal([_btn_confirmar, _btn_cancelar])
 
 
+func _wire_options_focus() -> void:
+	_music_slider.focus_mode = Control.FOCUS_ALL
+	_sfx_slider.focus_mode = Control.FOCUS_ALL
+	_btn_resetear.focus_mode = Control.FOCUS_ALL
+	_btn_volver.focus_mode = Control.FOCUS_ALL
+	var v_items: Array[Control] = [_music_slider, _sfx_slider]
+	if GameState.is_mobile() and is_instance_valid(_btn_touch_cfg):
+		_btn_touch_cfg.focus_mode = Control.FOCUS_ALL
+		_btn_touch_cfg.focus_neighbor_left = _btn_touch_cfg.get_path_to(_btn_touch_cfg)
+		_btn_touch_cfg.focus_neighbor_right = _btn_touch_cfg.get_path_to(_btn_touch_cfg)
+		v_items.append(_btn_touch_cfg)
+	v_items.append(_btn_resetear)
+	GF.wire_vertical(v_items)
+	GF.wire_horizontal([_btn_resetear, _btn_volver])
+	var top_of_row: Control = _btn_touch_cfg if (GameState.is_mobile() and is_instance_valid(_btn_touch_cfg)) else _sfx_slider
+	_btn_volver.focus_neighbor_top = _btn_volver.get_path_to(top_of_row)
+	_btn_volver.focus_neighbor_bottom = _btn_volver.get_path_to(_music_slider)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		if _reset_confirm_overlay.visible:
 			Sfx.play("ui_click")
@@ -214,8 +211,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif _arcade_overlay != null and _arcade_overlay.visible:
 			Sfx.play("ui_click")
-			_arcade_overlay.visible = false
-			_btn_torre.grab_focus()
+			if _arcade_mode_box != null and _arcade_mode_box.visible and GameState.has_active_arcade_run():
+				_show_arcade_resume()
+			else:
+				_arcade_overlay.visible = false
+				_btn_torre.grab_focus()
 			get_viewport().set_input_as_handled()
 		elif _tournament_overlay != null and _tournament_overlay.visible:
 			Sfx.play("ui_click")
@@ -247,6 +247,8 @@ func _wire_button(tb: TextureButton, cb: Callable) -> void:
 		if not tb.disabled:
 			tb.scale = Vector2(1.09, 1.09) if tb.has_focus() else Vector2.ONE)
 	tb.pressed.connect(func() -> void:
+		if SceneTransition._busy:
+			return
 		Sfx.play("ui_click")
 		cb.call())
 
@@ -346,8 +348,8 @@ func _build_arcade_modal() -> void:
 	add_child(_arcade_overlay)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(350.0, 56.0)
-	panel.size = Vector2(580.0, 608.0)
+	panel.position = Vector2(340.0, 56.0)
+	panel.size = Vector2(600.0, 608.0)
 	var pst := StyleBoxFlat.new()
 	pst.bg_color = Color(0.11, 0.08, 0.24, 0.97)
 	pst.border_color = Color("ffd166")
@@ -361,18 +363,53 @@ func _build_arcade_modal() -> void:
 	_arcade_overlay.add_child(panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
+	vbox.add_theme_constant_override("separation", 8)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(vbox)
 
-	var title := Label.new()
-	title.text = "ELIGE MODO TORRE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override("font_color", Color("ffd166"))
-	title.add_theme_color_override("font_outline_color", Color("0b0614"))
-	title.add_theme_constant_override("outline_size", 6)
-	vbox.add_child(title)
+	_arcade_lbl_title = Label.new()
+	_arcade_lbl_title.text = "ELIGE MODO TORRE"
+	_arcade_lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_arcade_lbl_title.add_theme_font_size_override("font_size", 30)
+	_arcade_lbl_title.add_theme_color_override("font_color", Color("ffd166"))
+	_arcade_lbl_title.add_theme_color_override("font_outline_color", Color("0b0614"))
+	_arcade_lbl_title.add_theme_constant_override("outline_size", 6)
+	vbox.add_child(_arcade_lbl_title)
+
+	_arcade_lbl_summary = Label.new()
+	_arcade_lbl_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_arcade_lbl_summary.add_theme_font_size_override("font_size", 16)
+	_arcade_lbl_summary.add_theme_color_override("font_color", Color("70f3ff"))
+	_arcade_lbl_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_arcade_lbl_summary.visible = false
+	vbox.add_child(_arcade_lbl_summary)
+
+	_arcade_resume_box = VBoxContainer.new()
+	_arcade_resume_box.add_theme_constant_override("separation", 12)
+	_arcade_resume_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_arcade_resume_box.visible = false
+	vbox.add_child(_arcade_resume_box)
+
+	_btn_arc_continue = _make_tourney_tex_btn("res://assets/ui/btn_continuar.png", Vector2(280, 100), func() -> void:
+		if GameState.resume_arcade_run():
+			_arcade_overlay.visible = false
+			SceneTransition.change_scene("res://scenes/arcade_tower.tscn"))
+	_arcade_resume_box.add_child(_btn_arc_continue)
+
+	_btn_arc_new = _make_tourney_tex_btn("res://assets/ui/btn_nueva_torre.png", Vector2(280, 100), func() -> void:
+		_show_arcade_modes())
+	_arcade_resume_box.add_child(_btn_arc_new)
+
+	_btn_arc_resume_back = _make_tourney_tex_btn("res://assets/ui/btn_cancelar.png", Vector2(196, 68), func() -> void:
+		_arcade_overlay.visible = false
+		_btn_torre.grab_focus())
+	_arcade_resume_box.add_child(_btn_arc_resume_back)
+	_trap_vertical([_btn_arc_continue, _btn_arc_new, _btn_arc_resume_back])
+
+	_arcade_mode_box = VBoxContainer.new()
+	_arcade_mode_box.add_theme_constant_override("separation", 6)
+	_arcade_mode_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(_arcade_mode_box)
 
 	var arc_btn_sz := Vector2(280, 96)
 	var row1v1 := _make_mode_choice_btn("res://assets/ui/btn_1v1.png", "Torre 1 Jugador · 8 pisos en solitario", Color("8ecae6"), func() -> void:
@@ -381,7 +418,7 @@ func _build_arcade_modal() -> void:
 		_arcade_overlay.visible = false
 		SceneTransition.change_scene("res://scenes/arcade_select.tscn"), arc_btn_sz)
 	_btn_arc_1v1 = row1v1.get_meta("btn") as TextureButton
-	vbox.add_child(row1v1)
+	_arcade_mode_box.add_child(row1v1)
 
 	var row2v2 := _make_mode_choice_btn("res://assets/ui/btn_2v2.png", "Torre 2v2 Relevo · 1 Jugador con 2 luchadores", Color("80ed99"), func() -> void:
 		GameState.arcade_tag_mode = true
@@ -389,7 +426,7 @@ func _build_arcade_modal() -> void:
 		_arcade_overlay.visible = false
 		SceneTransition.change_scene("res://scenes/arcade_select.tscn"), arc_btn_sz)
 	_btn_arc_2v2 = row2v2.get_meta("btn") as TextureButton
-	vbox.add_child(row2v2)
+	_arcade_mode_box.add_child(row2v2)
 
 	var row_coop := _make_mode_choice_btn("res://assets/ui/btn_coop.png", "2 Mandos vs CPU · Relevo [RB] y Asistencia [X]", Color("70f3ff"), func() -> void:
 		GameState.arcade_tag_mode = true
@@ -399,7 +436,7 @@ func _build_arcade_modal() -> void:
 		SceneTransition.change_scene("res://scenes/arcade_select.tscn"), arc_btn_sz)
 	_btn_arc_coop = row_coop.get_meta("btn") as TextureButton
 	_lbl_arc_coop_sub = row_coop.get_meta("sub") as Label
-	vbox.add_child(row_coop)
+	_arcade_mode_box.add_child(row_coop)
 
 	var back := TextureButton.new()
 	back.custom_minimum_size = Vector2(196, 68)
@@ -411,12 +448,50 @@ func _build_arcade_modal() -> void:
 	if ResourceLoader.exists("res://assets/ui/btn_cancelar.png"):
 		back.texture_normal = load("res://assets/ui/btn_cancelar.png") as Texture2D
 	_wire_button(back, func() -> void:
-		_arcade_overlay.visible = false
-		_btn_torre.grab_focus())
+		if GameState.has_active_arcade_run():
+			_show_arcade_resume()
+		else:
+			_arcade_overlay.visible = false
+			_btn_torre.grab_focus())
 	_btn_arc_back = back
-	vbox.add_child(back)
+	_arcade_mode_box.add_child(back)
 
 	_trap_vertical([_btn_arc_1v1, _btn_arc_2v2, _btn_arc_coop, _btn_arc_back])
+
+
+func _open_arcade_modal() -> void:
+	_arcade_overlay.visible = true
+	if GameState.has_active_arcade_run():
+		_show_arcade_resume()
+	else:
+		_show_arcade_modes()
+
+
+func _show_arcade_resume() -> void:
+	_arcade_lbl_title.text = "TORRE EN CURSO"
+	_arcade_lbl_summary.text = GameState.get_active_arcade_summary()
+	_arcade_lbl_summary.visible = true
+	_arcade_resume_box.visible = true
+	_arcade_mode_box.visible = false
+	_trap_vertical([_btn_arc_continue, _btn_arc_new, _btn_arc_resume_back])
+	if _btn_arc_continue != null:
+		_btn_arc_continue.grab_focus()
+
+
+func _show_arcade_modes() -> void:
+	_arcade_lbl_title.text = "ELIGE MODO TORRE"
+	_arcade_lbl_summary.visible = false
+	_arcade_resume_box.visible = false
+	_arcade_mode_box.visible = true
+	if _btn_arc_coop != null:
+		var can_2p := GameState.can_play_local_2p()
+		_btn_arc_coop.disabled = not can_2p
+		_btn_arc_coop.modulate = Color.WHITE if can_2p else Color(0.55, 0.52, 0.65, 0.85)
+		if _lbl_arc_coop_sub != null:
+			_lbl_arc_coop_sub.text = "2 Mandos vs CPU · Relevo [RB] y Asistencia [X]" if can_2p else "Conecta otro mando (o mando + teclado) para 2J Co-op"
+	_trap_vertical([_btn_arc_1v1, _btn_arc_2v2, _btn_arc_coop, _btn_arc_back])
+	if _btn_arc_1v1 != null:
+		_btn_arc_1v1.grab_focus()
 
 
 func _make_mode_choice_btn(tex_path: String, subtext: String, sub_col: Color, cb: Callable, btn_sz: Vector2 = Vector2(310, 114)) -> VBoxContainer:
@@ -592,6 +667,7 @@ func _trap_vertical(items: Array) -> void:
 		if c == null:
 			continue
 		if c is BaseButton and (c as BaseButton).disabled:
+			c.focus_mode = Control.FOCUS_NONE
 			continue
 		c.focus_mode = Control.FOCUS_ALL
 		valid.append(c)
@@ -608,6 +684,7 @@ func _trap_horizontal(items: Array) -> void:
 		if c == null:
 			continue
 		if c is BaseButton and (c as BaseButton).disabled:
+			c.focus_mode = Control.FOCUS_NONE
 			continue
 		c.focus_mode = Control.FOCUS_ALL
 		valid.append(c)

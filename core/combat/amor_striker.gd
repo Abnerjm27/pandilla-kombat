@@ -14,6 +14,10 @@ var _texs: Array[Texture2D] = []
 static var _cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_cache.clear()
+
+
 static func spawn(parent: Node, pos: Vector2, face: int, mode: String = "combo", transformed: bool = false) -> AmorStriker:
 	var s := AmorStriker.new()
 	s._facing = face

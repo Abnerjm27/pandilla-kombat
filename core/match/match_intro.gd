@@ -509,11 +509,9 @@ func _run_choreography(mc: Node2D, f: Fighter) -> void:
 			if _skipped:
 				return
 			f.scripted_anim = "espresso"
-			if f.saiyan_aura != null:
-				f.saiyan_aura.active = true
+			f.set_aura_state(true)
 			await _wait_skippable(0.85)
-			if f.saiyan_aura != null:
-				f.saiyan_aura.active = false
+			f.set_aura_state(false)
 			f.scripted_anim = "idle"
 			await _wait_skippable(0.45)
 
@@ -528,12 +526,10 @@ func _run_choreography(mc: Node2D, f: Fighter) -> void:
 			if _skipped:
 				return
 			f.scripted_anim = "cast_code"
-			if f.card_aura != null:
-				f.card_aura.active = true
+			f.set_aura_state(true)
 			CardBurstClass.spawn(mc, f.position + Vector2(orig_face * 45.0, -120.0), 14, false)
 			await _wait_skippable(0.85)
-			if f.card_aura != null:
-				f.card_aura.active = false
+			f.set_aura_state(false)
 			f.scripted_anim = "idle"
 			await _wait_skippable(0.45)
 
@@ -561,12 +557,10 @@ func _run_choreography(mc: Node2D, f: Fighter) -> void:
 			var girl: Node2D = MotoGirlStrikerClass.spawn(mc, Vector2(orig_x - float(orig_face) * 58.0, gy), orig_face)
 			_temp_nodes.append(girl)
 			f.scripted_anim = "cast_code"
-			if f.fury_aura != null:
-				f.fury_aura.active = true
+			f.set_aura_state(true)
 			Sfx.play("powerup")
 			await _wait_skippable(0.95)
-			if f.fury_aura != null:
-				f.fury_aura.active = false
+			f.set_aura_state(false)
 			f.scripted_anim = "idle"
 			await _wait_skippable(0.45)
 
@@ -582,11 +576,9 @@ func _run_choreography(mc: Node2D, f: Fighter) -> void:
 			if _skipped:
 				return
 			f.scripted_anim = "espresso"
-			if f.eloquence_aura != null:
-				f.eloquence_aura.active = true
+			f.set_aura_state(true)
 			await _wait_skippable(0.85)
-			if f.eloquence_aura != null:
-				f.eloquence_aura.active = false
+			f.set_aura_state(false)
 			f.scripted_anim = "idle"
 			await _wait_skippable(0.45)
 
@@ -600,11 +592,9 @@ func _run_choreography(mc: Node2D, f: Fighter) -> void:
 				bo.switch_to_spotlight(f.position)
 			Sfx.play("powerup")
 			f.scripted_anim = "cast_code"
-			if f.stress_aura != null:
-				f.stress_aura.active = true
+			f.set_aura_state(true)
 			await _wait_skippable(0.95)
-			if f.stress_aura != null:
-				f.stress_aura.active = false
+			f.set_aura_state(false)
 			f.scripted_anim = "idle"
 			await _wait_skippable(0.45)
 
@@ -625,12 +615,10 @@ func _run_choreography(mc: Node2D, f: Fighter) -> void:
 			if _skipped:
 				return
 			f.scripted_anim = "espresso"
-			if f.drunk_aura != null:
-				f.drunk_aura.active = true
+			f.set_aura_state(true)
 			Sfx.play("powerup")
 			await _wait_skippable(0.85)
-			if f.drunk_aura != null:
-				f.drunk_aura.active = false
+			f.set_aura_state(false)
 			if is_instance_valid(dream):
 				dream.queue_free()
 			f.scripted_anim = "idle"

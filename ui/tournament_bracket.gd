@@ -3,8 +3,9 @@ extends Control
 ## Todos los nodos estáticos viven en res://scenes/tournament_bracket.tscn.
 
 const GF := preload("res://ui/gamepad_focus.gd")
-const LiveFeedScript := preload("res://ui/tournament_live_feed.gd")
 const BracketCards := preload("res://ui/tournament_bracket_cards.gd")
+const BracketLan := preload("res://ui/tournament_bracket_lan.gd")
+const ChromeHelper := preload("res://ui/ui_chrome_helper.gd")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
 
 const GOLD := Color("ffd166")
@@ -96,13 +97,7 @@ func _ready() -> void:
 	GF.attach_glow(self)
 
 	_glow_canvas.draw.connect(_on_glow_draw)
-	for i in 22:
-		_particles.append({
-			"pos": Vector2(randf_range(20.0, 1260.0), randf_range(70.0, 710.0)),
-			"vy": randf_range(-34.0, -14.0),
-			"sc": randf_range(0.10, 0.24),
-			"a": randf_range(0.24, 0.68),
-		})
+	_particles = ChromeHelper.init_glow_particles(22, Vector2(-34.0, -14.0), Vector2(0.24, 0.68))
 
 	if GameState.tournament_state.is_empty():
 		GameState.start_tournament(
@@ -117,18 +112,27 @@ func _ready() -> void:
 	_lines_layer.draw.connect(_on_lines_draw)
 	_wire_tex_btn(_btn_abandonar, _leave_to_main_menu)
 	_wire_tex_btn(_btn_pelear, _launch_next_match)
+	ArcadeButtonStyle.apply(_btn_toggle_live, "purple", -1, true)
+	ArcadeButtonStyle.apply(_zoom_back_btn, "blue", -1, true)
+	ArcadeButtonStyle.apply(_prev_match_btn, "blue", -1, true)
+	ArcadeButtonStyle.apply(_next_match_btn, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_reconnect, "gold")
 	_prev_match_btn.pressed.connect(func() -> void:
-		Sfx.play("ui_hover", -3.0)
+		Sfx.play("ui_click")
 		_cycle_selected_match(-1))
 	_next_match_btn.pressed.connect(func() -> void:
-		Sfx.play("ui_hover", -3.0)
+		Sfx.play("ui_click")
 		_cycle_selected_match(1))
 	_wire_tex_btn(_btn_new_tournament, func() -> void:
+		if SceneTransition._busy:
+			return
 		GameState.reset_tournament()
 		if TournamentLan.is_host():
 			TournamentLan.broadcast_state()
 		SceneTransition.change_scene("res://scenes/tournament_setup.tscn"))
 	_wire_tex_btn(_btn_main_menu, func() -> void:
+		if SceneTransition._busy:
+			return
 		if TournamentLan.is_client():
 			TournamentLan.stop_all()
 			GameState.leave_lan_client_tournament()
@@ -189,20 +193,7 @@ func _ready() -> void:
 		_sync_watch_mode()
 		_rebuild_live_grid())
 
-	if not TournamentLan.state_synced.is_connected(_on_lan_state_synced):
-		TournamentLan.state_synced.connect(_on_lan_state_synced)
-	if not TournamentLan.stations_changed.is_connected(_on_lan_stations_changed):
-		TournamentLan.stations_changed.connect(_on_lan_stations_changed)
-	if not TournamentLan.match_claim_result.is_connected(_on_lan_claim_result):
-		TournamentLan.match_claim_result.connect(_on_lan_claim_result)
-	if not TournamentLan.connection_status_changed.is_connected(_on_lan_connection_status):
-		TournamentLan.connection_status_changed.connect(_on_lan_connection_status)
-	if not TournamentLan.disconnected_from_host.is_connected(_on_lan_disconnected):
-		TournamentLan.disconnected_from_host.connect(_on_lan_disconnected)
-	if not TournamentLan.live_video_frame_received.is_connected(_on_live_video_frame_received):
-		TournamentLan.live_video_frame_received.connect(_on_live_video_frame_received)
-	if not TournamentLan.live_matches_changed.is_connected(_on_live_matches_changed):
-		TournamentLan.live_matches_changed.connect(_on_live_matches_changed)
+	BracketLan.connect_signals(self)
 
 	if TournamentLan.spectator_only and (not _collect_live_entries().is_empty()):
 		_show_live_view = true
@@ -216,31 +207,15 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if TournamentLan.is_lan_active():
-		TournamentLan.set_watch_mode("")
-	if TournamentLan.state_synced.is_connected(_on_lan_state_synced):
-		TournamentLan.state_synced.disconnect(_on_lan_state_synced)
-	if TournamentLan.stations_changed.is_connected(_on_lan_stations_changed):
-		TournamentLan.stations_changed.disconnect(_on_lan_stations_changed)
-	if TournamentLan.match_claim_result.is_connected(_on_lan_claim_result):
-		TournamentLan.match_claim_result.disconnect(_on_lan_claim_result)
-	if TournamentLan.connection_status_changed.is_connected(_on_lan_connection_status):
-		TournamentLan.connection_status_changed.disconnect(_on_lan_connection_status)
-	if TournamentLan.disconnected_from_host.is_connected(_on_lan_disconnected):
-		TournamentLan.disconnected_from_host.disconnect(_on_lan_disconnected)
-	if TournamentLan.live_video_frame_received.is_connected(_on_live_video_frame_received):
-		TournamentLan.live_video_frame_received.disconnect(_on_live_video_frame_received)
-	if TournamentLan.live_matches_changed.is_connected(_on_live_matches_changed):
-		TournamentLan.live_matches_changed.disconnect(_on_live_matches_changed)
+	BracketLan.disconnect_signals(self)
 
 
 func _process(delta: float) -> void:
 	_fx_t += delta
-	for p: Dictionary in _particles:
-		p["pos"] = (p["pos"] as Vector2) + Vector2(sin(_fx_t + float(p["sc"]) * 12.0) * 8.0 * delta, float(p["vy"]) * delta)
-		if (p["pos"] as Vector2).y < 64.0:
-			p["pos"] = Vector2(randf_range(20.0, 1260.0), 715.0)
-	_glow_canvas.queue_redraw()
+	var covered := _show_live_view or _champ_overlay.visible or _hall_overlay.visible or _confirm_overlay.visible or _reconnect_overlay.visible
+	if not covered:
+		ChromeHelper.step_glow_particles(_particles, _fx_t, delta, 64.0)
+		_glow_canvas.queue_redraw()
 
 	if not _pending_champ_dir.is_empty():
 		var frames := SpriteRig.poll_preview_frames(_pending_champ_dir)
@@ -255,11 +230,7 @@ func _process(delta: float) -> void:
 
 
 func _on_glow_draw() -> void:
-	for p: Dictionary in _particles:
-		var pos: Vector2 = p["pos"]
-		var sc: float = float(p["sc"])
-		var sz := Vector2(64, 64) * sc
-		_glow_canvas.draw_texture_rect(GLOW_TEX, Rect2(pos - sz * 0.5, sz), false, Color(0.55, 0.85, 1.0, float(p["a"])))
+	ChromeHelper.draw_glow_particles(_glow_canvas, _particles, GLOW_TEX, Color(0.55, 0.85, 1.0, 1.0))
 
 
 func _close_hall() -> void:
@@ -284,6 +255,8 @@ func _close_confirm_discard() -> void:
 
 
 func _leave_to_main_menu() -> void:
+	if SceneTransition._busy:
+		return
 	var was_client := TournamentLan.is_client() or not _lan_disconnected_msg.is_empty() or _reconnect_overlay.visible
 	if TournamentLan.is_lan_active():
 		TournamentLan.stop_all()
@@ -295,6 +268,8 @@ func _leave_to_main_menu() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.play("ui_click")
 		if _reconnect_overlay.visible:
@@ -303,13 +278,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_confirm_discard()
 		elif _hall_overlay.visible:
 			_close_hall()
+		elif _champ_overlay.visible:
+			_btn_main_menu.pressed.emit()
 		elif _show_live_view and not _zoomed_live_key.is_empty():
 			_zoomed_live_key = ""
 			_sync_watch_mode()
 			_rebuild_live_grid()
 		elif _show_live_view:
 			_set_live_view(false)
-		elif not _champ_overlay.visible:
+		else:
 			if TournamentLan.is_lan_active():
 				_btn_abandonar.grab_focus()
 			else:
@@ -438,263 +415,39 @@ func _refresh_view() -> void:
 
 
 func _collect_live_entries() -> Dictionary:
-	## Devuelve key ("r_m") -> {"station": String, "title": String, "round": int} combinando partidas en progreso y frames recibidos.
-	var out: Dictionary = {}
-	var in_prog := TournamentData.get_in_progress_matches(GameState.tournament_state)
-	var bsize := int(GameState.tournament_state.get("bracket_size", 4))
-	for item: Dictionary in in_prog:
-		var r_idx := int(item.get("round_idx", 0))
-		var m_idx := int(item.get("match_idx", 0))
-		var k := "%d_%d" % [r_idx, m_idx]
-		var m: Dictionary = item.get("match", {})
-		var p1_nm := str((m.get("p1", {}) as Dictionary).get("name", "P1")) if m.get("p1") is Dictionary else "P1"
-		var p2_nm := str((m.get("p2", {}) as Dictionary).get("name", "P2")) if m.get("p2") is Dictionary else "P2"
-		var rnd_lbl := TournamentData.round_short_name(bsize, r_idx)
-		out[k] = {
-			"station": str(item.get("station", "Cabina")),
-			"title": "%s · %s vs %s" % [rnd_lbl, p1_nm, p2_nm],
-			"round": 1,
-		}
-	for k_v: Variant in TournamentLan.live_video_frames.keys():
-		var k := str(k_v)
-		if out.has(k):
-			continue
-		var entry: Dictionary = TournamentLan.live_video_frames[k] as Dictionary
-		var meta: Dictionary = entry.get("meta", {}) as Dictionary
-		out[k] = {
-			"station": str(meta.get("station", "Cabina")),
-			"title": str(meta.get("title", "Duelo " + k)),
-			"round": int(meta.get("round", 1)),
-		}
-	return out
+	return BracketLan.collect_live_entries()
 
 
 func _sync_watch_mode() -> void:
-	if not TournamentLan.is_lan_active():
-		return
-	if not _show_live_view or _champ_overlay.visible:
-		TournamentLan.set_watch_mode("")
-	elif not _zoomed_live_key.is_empty():
-		TournamentLan.set_watch_mode("zoom:" + _zoomed_live_key)
-	else:
-		TournamentLan.set_watch_mode("grid")
+	BracketLan.sync_watch_mode(self)
 
 
 func _apply_role_layout() -> void:
-	var is_tv := TournamentLan.spectator_only
-	var is_client := TournamentLan.is_client()
-	var lan_on := TournamentLan.is_lan_active()
-	if not lan_on:
-		_show_live_view = false
-	var live_entries := _collect_live_entries()
-	_btn_toggle_live.visible = lan_on
-	_btn_toggle_live.disabled = not lan_on
-	_btn_toggle_live.text = "🏆 LLAVES [Y]" if _show_live_view else "📺 EN VIVO (%d) [Y]" % live_entries.size()
-
-	_live_panel.visible = _show_live_view
-	_bracket_panel.visible = not _show_live_view
-	_next_card.visible = (not is_tv) and (not _show_live_view)
-	_bracket_panel.offset_bottom = 704.0 if is_tv else 524.0
-
-	var show_reset := (not is_tv) and (not is_client)
-	_btn_reiniciar.visible = show_reset
-	_btn_reiniciar.disabled = not show_reset
-
-	var top_btns: Array[Control] = [_btn_abandonar]
-	if lan_on:
-		top_btns.append(_btn_toggle_live)
-	if show_reset:
-		top_btns.append(_btn_reiniciar)
-	top_btns.append(_btn_hall)
-	GF.wire_horizontal(top_btns)
-
-	_sync_watch_mode()
-	if _show_live_view:
-		_rebuild_live_grid()
-	else:
-		var down_target: Control = _btn_abandonar if is_tv else _btn_pelear
-		for tb: Control in top_btns:
-			tb.focus_neighbor_bottom = tb.get_path_to(tb if is_tv else down_target)
+	BracketLan.apply_role_layout(self)
 
 
 func _set_live_view(active: bool) -> void:
-	if active and not TournamentLan.is_lan_active():
-		return
-	_show_live_view = active
-	if not active:
-		_zoomed_live_key = ""
-		_live_grid_sig = ""
-	_refresh_view()
-	if _show_live_view:
-		var keys: Array = _collect_live_entries().keys()
-		keys.sort()
-		if not keys.is_empty() and _live_tiles.has(keys[0]):
-			var f0: Control = _live_tiles[keys[0]].call("get_focus_control")
-			if f0 != null:
-				f0.grab_focus()
-		else:
-			_btn_toggle_live.grab_focus()
+	BracketLan.set_live_view(self, active)
 
 
 func _rebuild_live_grid() -> void:
-	var entries := _collect_live_entries()
-	var keys: Array = entries.keys()
-	keys.sort()
-	if not _zoomed_live_key.is_empty() and not entries.has(_zoomed_live_key):
-		_zoomed_live_key = ""
-		_sync_watch_mode()
-
-	var display_keys: Array = [_zoomed_live_key] if not _zoomed_live_key.is_empty() else keys
-	var sig := "%s|%s" % [_zoomed_live_key, ",".join(keys)]
-	_live_empty_lbl.visible = display_keys.is_empty()
-	_zoom_back_btn.visible = not _zoomed_live_key.is_empty()
-	_live_header_lbl.text = (
-		"📺 EN DIRECTO · MODO ZOOM ([A] / [B] VOLVER AL MOSAICO)"
-		if not _zoomed_live_key.is_empty() else
-		"📺 PANTALLAS EN VIVO (%d ACTIVAS) · ELIGE UNA CON MANDO PARA ZOOM [A] · [Y] LLAVES" % keys.size()
-	)
-
-	if sig != _live_grid_sig:
-		_live_grid_sig = sig
-		for ch in _live_grid.get_children():
-			ch.queue_free()
-		_live_tiles.clear()
-		_live_grid.columns = 1 if display_keys.size() <= 1 else 2
-
-		for k_v: Variant in display_keys:
-			var k := str(k_v)
-			var feed := LiveFeedScript.new() as PanelContainer
-			feed.custom_minimum_size = Vector2(580, 540) if not _zoomed_live_key.is_empty() else Vector2(580, 260)
-			feed.call("set_zoom_mode", not _zoomed_live_key.is_empty())
-			var info: Dictionary = entries.get(k, {}) as Dictionary
-			feed.call("setup_match", k, str(info.get("station", "Cabina")), str(info.get("title", "Duelo")))
-			feed.connect("feed_activated", _on_live_feed_activated)
-			_live_grid.add_child(feed)
-			_live_tiles[k] = feed
-			if TournamentLan.live_video_frames.has(k):
-				var v_entry: Dictionary = TournamentLan.live_video_frames[k] as Dictionary
-				feed.call("apply_video_frame", v_entry.get("jpg", PackedByteArray()) as PackedByteArray, v_entry.get("meta", {}) as Dictionary)
-
-		_wire_live_grid_focus(display_keys)
-
-
-func _wire_live_grid_focus(display_keys: Array) -> void:
-	var cols := maxi(1, _live_grid.columns)
-	var n := display_keys.size()
-	var top_anchor: Control = _btn_toggle_live if _btn_toggle_live.visible else _btn_abandonar
-	if n == 0:
-		top_anchor.focus_neighbor_bottom = top_anchor.get_path_to(_btn_hall)
-		_btn_abandonar.focus_neighbor_bottom = _btn_abandonar.get_path_to(_btn_abandonar)
-		_btn_hall.focus_neighbor_bottom = _btn_hall.get_path_to(_btn_hall)
-		return
-
-	var first_fc: Control = _live_tiles[str(display_keys[0])].call("get_focus_control")
-	_btn_abandonar.focus_neighbor_bottom = _btn_abandonar.get_path_to(first_fc)
-	_btn_toggle_live.focus_neighbor_bottom = _btn_toggle_live.get_path_to(_zoom_back_btn if _zoom_back_btn.visible else first_fc)
-	_btn_hall.focus_neighbor_bottom = _btn_hall.get_path_to(_zoom_back_btn if _zoom_back_btn.visible else first_fc)
-
-	if _zoom_back_btn.visible:
-		_zoom_back_btn.focus_neighbor_top = _zoom_back_btn.get_path_to(top_anchor)
-		_zoom_back_btn.focus_neighbor_bottom = _zoom_back_btn.get_path_to(first_fc)
-		_zoom_back_btn.focus_neighbor_left = _zoom_back_btn.get_path_to(first_fc)
-		_zoom_back_btn.focus_neighbor_right = _zoom_back_btn.get_path_to(first_fc)
-
-	for i in n:
-		var feed: Node = _live_tiles[str(display_keys[i])]
-		var fc: Control = feed.call("get_focus_control")
-		var left_fc: Control = _live_tiles[str(display_keys[posmod(i - 1, n)])].call("get_focus_control")
-		var right_fc: Control = _live_tiles[str(display_keys[posmod(i + 1, n)])].call("get_focus_control")
-		fc.focus_neighbor_left = fc.get_path_to(left_fc)
-		fc.focus_neighbor_right = fc.get_path_to(right_fc)
-		if i - cols >= 0:
-			var up_fc: Control = _live_tiles[str(display_keys[i - cols])].call("get_focus_control")
-			fc.focus_neighbor_top = fc.get_path_to(up_fc)
-		else:
-			fc.focus_neighbor_top = fc.get_path_to(_zoom_back_btn if _zoom_back_btn.visible else top_anchor)
-		if i + cols < n:
-			var dn_fc: Control = _live_tiles[str(display_keys[i + cols])].call("get_focus_control")
-			fc.focus_neighbor_bottom = fc.get_path_to(dn_fc)
-		else:
-			fc.focus_neighbor_bottom = fc.get_path_to(top_anchor)
-
-	if _zoom_back_btn.visible:
-		first_fc.grab_focus()
-	elif top_anchor.has_focus() or _btn_abandonar.has_focus():
-		first_fc.grab_focus()
+	BracketLan.rebuild_live_grid(self)
 
 
 func _on_live_feed_activated(key: String) -> void:
-	if _zoomed_live_key == key:
-		_zoomed_live_key = ""
-	else:
-		_zoomed_live_key = key
-	_sync_watch_mode()
-	_rebuild_live_grid()
+	BracketLan.on_live_feed_activated(self, key)
 
 
 func _on_live_video_frame_received(key: String, meta: Dictionary, jpg: PackedByteArray) -> void:
-	if not is_inside_tree():
-		return
-	if TournamentLan.spectator_only and not _auto_entered_live and not _champ_overlay.visible:
-		_auto_entered_live = true
-		_set_live_view(true)
-		return
-	if _show_live_view:
-		if not _live_tiles.has(key) and _zoomed_live_key.is_empty():
-			_rebuild_live_grid()
-		elif _live_tiles.has(key):
-			var feed: Node = _live_tiles[key]
-			if is_instance_valid(feed):
-				feed.call("apply_video_frame", jpg, meta)
-	elif TournamentLan.is_lan_active():
-		_btn_toggle_live.text = "📺 EN VIVO (%d) [Y]" % _collect_live_entries().size()
+	BracketLan.on_live_video_frame_received(self, key, meta, jpg)
 
 
 func _on_live_matches_changed() -> void:
-	if not is_inside_tree():
-		return
-	if TournamentLan.spectator_only and not _auto_entered_live and not _champ_overlay.visible and not _collect_live_entries().is_empty():
-		_auto_entered_live = true
-		_set_live_view(true)
-		return
-	if TournamentLan.is_lan_active():
-		_btn_toggle_live.text = "🏆 LLAVES [Y]" if _show_live_view else "📺 EN VIVO (%d) [Y]" % _collect_live_entries().size()
-	if _show_live_view:
-		_rebuild_live_grid()
+	BracketLan.on_live_matches_changed(self)
 
 
 func _refresh_lan_status() -> void:
-	if not _lan_disconnected_msg.is_empty():
-		_summary_lbl.offset_top = 4.0
-		_summary_lbl.offset_bottom = 34.0
-		_lan_status_lbl.visible = true
-		_lan_status_lbl.text = "⚠ %s" % _lan_disconnected_msg
-		_lan_status_lbl.add_theme_color_override("font_color", Color("ff5c77"))
-		return
-	if not TournamentLan.is_lan_active():
-		_summary_lbl.offset_top = 8.0
-		_summary_lbl.offset_bottom = 56.0
-		_lan_status_lbl.visible = false
-		return
-	_summary_lbl.offset_top = 4.0
-	_summary_lbl.offset_bottom = 34.0
-	_lan_status_lbl.visible = true
-	var sts := TournamentLan.get_all_station_names()
-	if TournamentLan.is_host():
-		_lan_status_lbl.text = "HOST LAN (%s) · %s · %d PANTALLA(S): %s" % [
-			TournamentLan.get_host_ip_display(), TournamentLan.station_name, sts.size(), ", ".join(sts)
-		]
-		_lan_status_lbl.add_theme_color_override("font_color", GOLD)
-	elif TournamentLan.spectator_only:
-		_lan_status_lbl.text = "📺 SOLO PANTALLA (TV) · %s conectado a %s · %d pantalla(s)" % [
-			TournamentLan.station_name, TournamentLan.host_ip, sts.size()
-		]
-		_lan_status_lbl.add_theme_color_override("font_color", CYAN)
-	else:
-		_lan_status_lbl.text = "🎮 %s · CONECTADO A HOST %s · %d pantalla(s)" % [
-			TournamentLan.station_name, TournamentLan.host_ip, sts.size()
-		]
-		_lan_status_lbl.add_theme_color_override("font_color", EMERALD)
+	BracketLan.refresh_lan_status(self)
 
 
 func _build_bracket_cards() -> void:
@@ -763,7 +516,7 @@ func _refresh_next_match_card() -> void:
 		_round_title_lbl.text = "SIN DUELOS LIBRES POR AHORA"
 		_waiting_lbl.visible = true
 		_waiting_lbl.text = _build_waiting_summary()
-		if _btn_abandonar.focus_mode != Control.FOCUS_NONE:
+		if not _show_live_view and _btn_abandonar.focus_mode != Control.FOCUS_NONE:
 			_btn_hall.grab_focus()
 		return
 
@@ -869,7 +622,7 @@ func _resolve_ai_match() -> void:
 
 
 func _launch_next_match() -> void:
-	if TournamentLan.spectator_only or _claim_pending or not _lan_disconnected_msg.is_empty():
+	if SceneTransition._busy or TournamentLan.spectator_only or _claim_pending or not _lan_disconnected_msg.is_empty():
 		return
 	var avail := TournamentData.get_available_matches(GameState.tournament_state)
 	if avail.is_empty():
@@ -908,79 +661,28 @@ func _launch_next_match() -> void:
 		SceneTransition.change_scene("res://scenes/match.tscn")
 
 
-func _on_lan_state_synced(_st: Dictionary) -> void:
-	if not is_inside_tree():
-		return
-	_lan_disconnected_msg = ""
-	if _reconnect_overlay.visible:
-		_reconnect_overlay.visible = false
-		_btn_reconnect.disabled = false
-	var had_waiting := _was_waiting_matches
-	if TournamentLan.spectator_only and not _auto_entered_live and not bool(_st.get("completed", false)) and not _collect_live_entries().is_empty():
-		_auto_entered_live = true
-		_show_live_view = true
-	_refresh_view()
-	var avail := TournamentData.get_available_matches(GameState.tournament_state)
-	if had_waiting and not avail.is_empty() and not TournamentLan.spectator_only:
-		_was_waiting_matches = false
-		Sfx.play("ui_hover")
+func _on_lan_state_synced(st: Dictionary) -> void:
+	BracketLan.on_lan_state_synced(self, st)
 
 
-func _on_lan_stations_changed(_stations: Array) -> void:
-	if is_inside_tree():
-		_refresh_lan_status()
+func _on_lan_stations_changed(stations: Array) -> void:
+	BracketLan.on_lan_stations_changed(self, stations)
 
 
 func _on_lan_connection_status(connected: bool, message: String) -> void:
-	if not is_inside_tree():
-		return
-	if _reconnect_overlay.visible:
-		_reconnect_status_lbl.text = message
-		_btn_reconnect.disabled = false
-		if connected:
-			_lan_disconnected_msg = ""
-			_reconnect_overlay.visible = false
-			_refresh_view()
+	BracketLan.on_lan_connection_status(self, connected, message)
 
 
 func _on_lan_claim_result(ok: bool, round_idx: int, match_idx: int, reason: String) -> void:
-	if not is_inside_tree():
-		return
-	_claim_pending = false
-	if ok:
-		var nxt := GameState.prepare_tournament_match(round_idx, match_idx)
-		if nxt.is_empty():
-			TournamentLan.request_release_match(round_idx, match_idx)
-			_refresh_view()
-			return
-		SceneTransition.change_scene("res://scenes/match.tscn")
-	else:
-		_ai_sim_lbl.visible = true
-		_ai_sim_lbl.text = reason if not reason.is_empty() else "YA RESERVADO"
-		_refresh_view()
+	BracketLan.on_lan_claim_result(self, ok, round_idx, match_idx, reason)
 
 
 func _on_reconnect_pressed() -> void:
-	Sfx.play("ui_click")
-	_btn_reconnect.disabled = true
-	_reconnect_status_lbl.text = "⏳ Intentando reconectar con el Host..."
-	var err := TournamentLan.reconnect_last_host()
-	if err != OK:
-		_btn_reconnect.disabled = false
-		_reconnect_status_lbl.text = "⚠ No se pudo conectar aún. Revisa que el Host haya reabierto la sala."
+	BracketLan.on_reconnect_pressed(self)
 
 
 func _on_lan_disconnected(reason: String) -> void:
-	if not is_inside_tree():
-		return
-	_claim_pending = false
-	_auto_entered_live = false
-	_lan_disconnected_msg = reason if not reason.is_empty() else "Se perdió la conexión con el Host."
-	_refresh_view()
-	_reconnect_status_lbl.text = _lan_disconnected_msg
-	_btn_reconnect.disabled = false
-	_reconnect_overlay.visible = true
-	_btn_reconnect.grab_focus()
+	BracketLan.on_lan_disconnected(self, reason)
 
 
 func _show_champion_overlay() -> void:
@@ -1015,20 +717,4 @@ func _open_hall() -> void:
 
 
 func _wire_tex_btn(tb: TextureButton, cb: Callable) -> void:
-	tb.mouse_entered.connect(func() -> void:
-		if not tb.disabled:
-			Sfx.play("ui_hover", -4.0)
-			if tb.focus_mode != Control.FOCUS_NONE and not tb.has_focus():
-				tb.grab_focus())
-	tb.button_down.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(0.95, 0.95))
-	tb.button_up.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(1.06, 1.06) if tb.has_focus() else Vector2.ONE)
-	tb.focus_exited.connect(func() -> void:
-		tb.scale = Vector2.ONE)
-	tb.pressed.connect(func() -> void:
-		if not tb.disabled:
-			Sfx.play("ui_click")
-			cb.call())
+	ChromeHelper.wire_tex_btn(tb, cb)

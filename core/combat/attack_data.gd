@@ -51,3 +51,9 @@ func clone_with_guard(g_dmg: float) -> AttackData:
 	c.proj_text = proj_text
 	c.effect = effect
 	return c
+
+
+func clone_with_damage(new_damage: float) -> AttackData:
+	var c := clone_with_guard(guard_damage)
+	c.damage = new_damage
+	return c

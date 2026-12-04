@@ -284,6 +284,7 @@ func reconnect_last_host() -> Error:
 
 
 func stop_all() -> void:
+	var was_host := (role == Role.HOST)
 	stop_discovery()
 	if _udp_beacon != null:
 		_udp_beacon.close()
@@ -334,6 +335,9 @@ func stop_all() -> void:
 	spectator_only = false
 	_host_id = ""
 	role = Role.NONE
+	if was_host:
+		GameState.release_in_progress_tournament_matches()
+		GameState.save_active_tournament()
 	live_matches_changed.emit()
 	video_ctrl_changed.emit()
 
@@ -380,7 +384,7 @@ func _is_station_owner_of_match(r_idx: int, m_idx: int, st_name: String) -> bool
 	if TournamentData.get_match_status(m_dict) != "in_progress":
 		return false
 	var owner := str(m_dict.get("station", ""))
-	return owner.is_empty() or owner == st_name
+	return not owner.is_empty() and owner == st_name
 
 
 func host_release_match(round_idx: int, match_idx: int) -> bool:
@@ -487,12 +491,18 @@ func request_claim_match(round_idx: int, match_idx: int) -> void:
 	if role != Role.CLIENT or _client_peer == null or spectator_only:
 		match_claim_result.emit(false, round_idx, match_idx, "Solo disponible para cabinas jugadoras conectadas.")
 		return
-	_send_json(_client_peer, {
+	_client_peer.poll()
+	if _client_peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		match_claim_result.emit(false, round_idx, match_idx, "Conexión aún no lista. Intenta de nuevo.")
+		return
+	var err := _send_json(_client_peer, {
 		"type": "claim",
 		"round_idx": round_idx,
 		"match_idx": match_idx,
 		"station": station_name,
 	})
+	if err != OK:
+		match_claim_result.emit(false, round_idx, match_idx, "No se pudo enviar la reserva al Host.")
 
 
 func request_release_match(round_idx: int, match_idx: int) -> void:
@@ -738,6 +748,8 @@ func _handle_host_message(p_dict: Dictionary, msg: Dictionary) -> void:
 		return
 
 	if mtype == "release":
+		if bool(p_dict.get("spectator", false)):
+			return
 		var r_idx := int(msg.get("round_idx", -1))
 		var m_idx := int(msg.get("match_idx", -1))
 		var sender_st := str(p_dict.get("station", str(msg.get("station", ""))))
@@ -750,6 +762,8 @@ func _handle_host_message(p_dict: Dictionary, msg: Dictionary) -> void:
 		return
 
 	if mtype == "result":
+		if bool(p_dict.get("spectator", false)):
+			return
 		var r_idx := int(msg.get("round_idx", -1))
 		var m_idx := int(msg.get("match_idx", -1))
 		var sender_st := str(p_dict.get("station", str(msg.get("station", ""))))
@@ -980,14 +994,14 @@ func _prune_live_matches_against_state() -> void:
 		live_matches_changed.emit()
 
 
-func _send_json(sp: StreamPeerTCP, payload: Dictionary) -> void:
+func _send_json(sp: StreamPeerTCP, payload: Dictionary) -> Error:
 	if sp == null:
-		return
+		return ERR_UNCONFIGURED
 	sp.poll()
 	if sp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-		return
+		return ERR_CONNECTION_ERROR
 	var line := JSON.stringify(payload) + "\n"
-	sp.put_data(line.to_utf8_buffer())
+	return sp.put_data(line.to_utf8_buffer())
 
 
 static func _normalize_state_ints(st: Dictionary) -> Dictionary:

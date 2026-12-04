@@ -2,6 +2,8 @@ extends Control
 ## Mapa vertical animado de la Torre Arcade (8 pisos, cámara deslizante, SpriteRig de luchadores y premios).
 
 const GF := preload("res://ui/gamepad_focus.gd")
+const RosterShared := preload("res://ui/ui_roster_shared.gd")
+const ChromeHelper := preload("res://ui/ui_chrome_helper.gd")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
 const FLOOR_STEP := 124.0
 const TOP_FLOOR_Y := 112.0
@@ -56,6 +58,8 @@ func _ready() -> void:
 		GameState.start_arcade_run(GameState.p1_id, GameState.p1_partner_id, GameState.arcade_tag_mode, GameState.arcade_difficulty)
 
 	_wire_tex_btn(_btn_abandonar, func() -> void:
+		if SceneTransition._busy:
+			return
 		GameState.arcade_mode = false
 		SceneTransition.change_scene("res://scenes/arcade_select.tscn"))
 	_wire_tex_btn(_btn_fight, _launch_floor_match)
@@ -68,13 +72,7 @@ func _ready() -> void:
 	GF.wire_horizontal([_btn_new_tower, _btn_main_menu])
 
 	_glow_canvas.draw.connect(_on_glow_draw)
-	for i in 22:
-		_particles.append({
-			"pos": Vector2(randf_range(20.0, 1260.0), randf_range(70.0, 710.0)),
-			"vy": randf_range(-34.0, -14.0),
-			"sc": randf_range(0.10, 0.24),
-			"a": randf_range(0.25, 0.72),
-		})
+	_particles = ChromeHelper.init_glow_particles(22, Vector2(-34.0, -14.0), Vector2(0.25, 0.72))
 
 	_score_lbl.text = "PUNTAJE: %d" % GameState.arcade_score
 	var hearts := "♥".repeat(maxi(0, GameState.arcade_credits))
@@ -95,10 +93,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_fx_t += delta
-	for p: Dictionary in _particles:
-		p["pos"] = (p["pos"] as Vector2) + Vector2(sin(_fx_t + float(p["sc"]) * 12.0) * 8.0 * delta, float(p["vy"]) * delta)
-		if (p["pos"] as Vector2).y < 60.0:
-			p["pos"] = Vector2(randf_range(20.0, 1260.0), 715.0)
+	ChromeHelper.step_glow_particles(_particles, _fx_t, delta, 60.0)
 	_glow_canvas.queue_redraw()
 
 	for slot_key in _pending_dirs.keys().duplicate():
@@ -110,6 +105,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.play("ui_click")
 		GameState.arcade_mode = false
@@ -118,21 +115,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_glow_draw() -> void:
-	for p: Dictionary in _particles:
-		var pos: Vector2 = p["pos"]
-		var sc: float = float(p["sc"])
-		var sz := Vector2(64, 64) * sc
-		_glow_canvas.draw_texture_rect(GLOW_TEX, Rect2(pos - sz * 0.5, sz), false, Color(0.55, 0.85, 1.0, float(p["a"])))
+	ChromeHelper.draw_glow_particles(_glow_canvas, _particles, GLOW_TEX, Color(0.55, 0.85, 1.0, 1.0))
 
 
 func _get_preview_sprite_dir(c: CharacterData) -> String:
-	if c == null or c.sprite_dir.is_empty():
-		return ""
-	var dom_dir := "%s_domain" % c.sprite_dir
-	var probe := "res://assets/characters/%s/idle/idle_00.png" % dom_dir
-	if ResourceLoader.exists(probe):
-		return dom_dir
-	return c.sprite_dir
+	return RosterShared.get_preview_sprite_dir(c)
 
 
 func _floor_y(idx: int) -> float:
@@ -363,11 +350,12 @@ func _launch_floor_match() -> void:
 
 func _show_champion_overlay() -> void:
 	var medal := ArcadeTowerData.medal_for_score(GameState.arcade_score)
+	var mode_str := ("2v2 CO-OP" if (GameState.coop_mode or GameState.arcade_coop_mode) else "2v2 RELEVO") if GameState.arcade_tag_mode else "1v1 SOLO"
 	var lines := [
 		"PUNTAJE TOTAL: %d PTS" % GameState.arcade_score,
 		"MEDALLA OBTENIDA: ★ %s ★" % medal,
 		"CRÉDITOS RESTANTES: %d / 3" % GameState.arcade_credits,
-		"MODO: %s · %s" % ["2v2 RELEVO" if GameState.arcade_tag_mode else "1v1 SOLO", GameState.get_difficulty_name(GameState.arcade_difficulty)],
+		"MODO: %s · %s" % [mode_str, GameState.get_difficulty_name(GameState.arcade_difficulty)],
 		"",
 		"PREMIOS DESBLOQUEADOS (%d / %d):" % [GameState.arcade_trophies.size(), ArcadeTowerData.TROPHIES.size()],
 	]
@@ -380,19 +368,4 @@ func _show_champion_overlay() -> void:
 
 
 func _wire_tex_btn(tb: TextureButton, cb: Callable) -> void:
-	tb.mouse_entered.connect(func() -> void:
-		if not tb.disabled:
-			Sfx.play("ui_hover", -4.0)
-			if tb.focus_mode != Control.FOCUS_NONE and not tb.has_focus():
-				tb.grab_focus())
-	tb.button_down.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(0.95, 0.95))
-	tb.button_up.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(1.06, 1.06) if tb.has_focus() else Vector2.ONE)
-	tb.focus_exited.connect(func() -> void:
-		tb.scale = Vector2.ONE)
-	tb.pressed.connect(func() -> void:
-		Sfx.play("ui_click")
-		cb.call())
+	ChromeHelper.wire_tex_btn(tb, cb)

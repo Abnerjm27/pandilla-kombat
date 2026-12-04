@@ -2,12 +2,15 @@ class_name Projectile
 extends Node2D
 ## Proyectil genérico: código para Abner, naipes para Juls, fichas para David y burbuja de labia para Miguel.
 
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 var shooter: Fighter
 var atk: AttackData
 var dir: int = 1
 var life: float = 3.0
 var vel: Vector2 = Vector2.ZERO
 var spin_speed: float = 0.0
+var visual_only: bool = false
 var _rot: float = 0.0
 var _anim_t: float = 0.0
 var _card_tex: Texture2D = null
@@ -27,6 +30,8 @@ var _fabian_frames: Array[Texture2D] = []
 var _santiago_frames: Array[Texture2D] = []
 var _borrego_frames: Array[Texture2D] = []
 var _wilson_frames: Array[Texture2D] = []
+var _sergio_frames: Array[Texture2D] = []
+var _miss_english_frames: Array[Texture2D] = []
 var _is_card: bool = false
 var _is_chip: bool = false
 var _is_speech: bool = false
@@ -53,6 +58,10 @@ var _is_borrego: bool = false
 var _is_borrego_angel: bool = false
 var _is_wilson: bool = false
 var _is_wilson_summit: bool = false
+var _is_sergio: bool = false
+var _is_sergio_crescendo: bool = false
+var _is_miss_english: bool = false
+var _is_miss_english_exam: bool = false
 var _glow_col: Color = Color("e63946")
 
 
@@ -62,6 +71,8 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 	dir = d
 	z_index = 12
 	add_to_group("projectiles")
+	if not visual_only:
+		add_to_group("active_projectiles")
 	var rad := deg_to_rad(angle_deg)
 	vel = Vector2(cos(rad) * float(dir), sin(rad)) * a.proj_speed
 	_is_moto = (f != null and f.data.id == "c3" and (a.key == "sb" or card_tex_path == "moto_wheelie"))
@@ -77,165 +88,156 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 	_is_santiago = (f != null and f.data.id == "c11")
 	_is_borrego = (f != null and f.data.id == "c12")
 	_is_wilson = (f != null and f.data.id == "c13")
+	_is_sergio = (f != null and f.data.id == "c14")
+	_is_miss_english = (f != null and f.data.id == "c15")
 	_is_cmd_monster = (f != null and f.data.id == "c1" and a.key == "sb")
-	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
+	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and not _is_sergio and not _is_miss_english and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
 	if _is_getsuga_16:
 		_glow_col = Color("e63946")
 		spin_speed = 0.0
-		for i in 8:
-			var gp := "res://assets/vfx/cards/getsuga16_%02d.png" % i
-			if ResourceLoader.exists(gp):
-				_getsuga_frames.append(load(gp) as Texture2D)
+		_getsuga_frames = VfxCacheClass.get_seq("res://assets/vfx/cards/getsuga16_%02d.png")
 	elif _is_ronald:
 		_is_ronald_disco = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("f472b6") if _is_ronald_disco else Color("22d3ee")
 		spin_speed = 0.0
 		var rpref := "disco_proj" if _is_ronald_disco else "sound_proj"
-		for i in 8:
-			var rp := "res://assets/vfx/ronald/%s_%02d.png" % [rpref, i]
-			if ResourceLoader.exists(rp):
-				_ronald_frames.append(load(rp) as Texture2D)
+		_ronald_frames = VfxCacheClass.get_seq("res://assets/vfx/ronald/%s_%%02d.png" % rpref)
 	elif _is_fabian:
 		_is_fabian_mugetsu = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("e63946") if _is_fabian_mugetsu else Color("2dd4bf")
 		spin_speed = 0.0
 		var fpref := "mugetsu_proj" if _is_fabian_mugetsu else "matrix_proj"
-		for i in 8:
-			var fp_v := "res://assets/vfx/fabian/%s_%02d.png" % [fpref, i]
-			if ResourceLoader.exists(fp_v):
-				_fabian_frames.append(load(fp_v) as Texture2D)
+		_fabian_frames = VfxCacheClass.get_seq("res://assets/vfx/fabian/%s_%%02d.png" % fpref)
 	elif _is_santiago:
 		_is_santiago_titan = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("fb923c") if _is_santiago_titan else Color("f59e0b")
 		spin_speed = 0.0
 		var spref := "titan_proj" if _is_santiago_titan else "plate_proj"
-		for i in 8:
-			var sp_v := "res://assets/vfx/santiago/%s_%02d.png" % [spref, i]
-			if ResourceLoader.exists(sp_v):
-				_santiago_frames.append(load(sp_v) as Texture2D)
+		_santiago_frames = VfxCacheClass.get_seq("res://assets/vfx/santiago/%s_%%02d.png" % spref)
 	elif _is_borrego:
 		_is_borrego_angel = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("fde047") if _is_borrego_angel else Color("38bdf8")
 		spin_speed = 0.0
 		var bpref := "seraph_proj" if _is_borrego_angel else "feather_proj"
-		for i in 8:
-			var bp_v := "res://assets/vfx/borrego/%s_%02d.png" % [bpref, i]
-			if ResourceLoader.exists(bp_v):
-				_borrego_frames.append(load(bp_v) as Texture2D)
+		_borrego_frames = VfxCacheClass.get_seq("res://assets/vfx/borrego/%s_%%02d.png" % bpref)
 	elif _is_wilson:
 		_is_wilson_summit = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("fbbf24") if _is_wilson_summit else Color("10b981")
 		spin_speed = 0.0
 		var wpref := "summit_proj" if _is_wilson_summit else "wind_proj"
-		for i in 8:
-			var wp_v := "res://assets/vfx/wilson/%s_%02d.png" % [wpref, i]
-			if ResourceLoader.exists(wp_v):
-				_wilson_frames.append(load(wp_v) as Texture2D)
+		_wilson_frames = VfxCacheClass.get_seq("res://assets/vfx/wilson/%s_%%02d.png" % wpref)
+	elif _is_sergio:
+		_is_sergio_crescendo = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
+		_glow_col = Color("e2e8f0") if _is_sergio_crescendo else Color("00f0d4")
+		spin_speed = 0.0
+		var srpref := "crescendo_proj" if _is_sergio_crescendo else "freq_proj"
+		_sergio_frames = VfxCacheClass.get_seq("res://assets/vfx/sergio/%s_%%02d.png" % srpref)
+	elif _is_miss_english:
+		_is_miss_english_exam = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
+		_glow_col = Color("ef4444") if _is_miss_english_exam else Color("facc15")
+		spin_speed = 0.0
+		var mepref := "exam_proj" if _is_miss_english_exam else "verb_proj"
+		_miss_english_frames = VfxCacheClass.get_seq("res://assets/vfx/miss_english/%s_%%02d.png" % mepref)
 	elif _is_carito:
 		_is_carito_heavy = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("ff8fab") if _is_carito_heavy else Color("f3c68f")
 		spin_speed = 0.0
 		var cpref := "domain_proj" if _is_carito_heavy else "latte_proj"
-		for i in 8:
-			var cp_c := "res://assets/vfx/carito/%s_%02d.png" % [cpref, i]
-			if ResourceLoader.exists(cp_c):
-				_carito_frames.append(load(cp_c) as Texture2D)
+		_carito_frames = VfxCacheClass.get_seq("res://assets/vfx/carito/%s_%%02d.png" % cpref)
 	elif _is_profe_error:
 		_is_profe_domain = (f != null and (f.domain_on or f.transform_time > 0.0))
 		_glow_col = Color("fbbf24") if _is_profe_domain else Color("ef4444")
 		spin_speed = (0.0 if _is_profe_domain else 16.0) * float(d)
 		var pref := "domain_proj" if _is_profe_domain else "error_proj"
-		for i in 8:
-			var cp_p := "res://assets/vfx/profe/%s_%02d.png" % [pref, i]
-			if ResourceLoader.exists(cp_p):
-				_profe_frames.append(load(cp_p) as Texture2D)
+		_profe_frames = VfxCacheClass.get_seq("res://assets/vfx/profe/%s_%%02d.png" % pref)
 		if _profe_frames.is_empty() and pref == "domain_proj":
-			for i in 8:
-				var cp_fb := "res://assets/vfx/profe/error_proj_%02d.png" % i
-				if ResourceLoader.exists(cp_fb):
-					_profe_frames.append(load(cp_fb) as Texture2D)
+			_profe_frames = VfxCacheClass.get_seq("res://assets/vfx/profe/error_proj_%02d.png")
 	elif _is_cmd_monster:
 		_glow_col = Color("33ff73")
-		for i in 8:
-			var cp_m := "res://assets/vfx/cmd_monster/monster_%02d.png" % i
-			if ResourceLoader.exists(cp_m):
-				_monster_frames.append(load(cp_m) as Texture2D)
+		_monster_frames = VfxCacheClass.get_seq("res://assets/vfx/cmd_monster/monster_%02d.png")
 	elif _is_bottle:
 		_is_bottle_domain = (f != null and (f.domain_on or f.transform_time > 0.0))
 		_glow_col = Color("f59e0b") if _is_bottle_domain else Color("22c55e")
 		if _is_bottle_domain:
-			for i in 8:
-				var bdp := "res://assets/vfx/cetina/domain_proj_%02d.png" % i
-				if ResourceLoader.exists(bdp):
-					_bottle_domain_frames.append(load(bdp) as Texture2D)
-		for i in 8:
-			var bp_c := "res://assets/vfx/cetina/bottle_%02d.png" % i
-			if ResourceLoader.exists(bp_c):
-				_bottle_frames.append(load(bp_c) as Texture2D)
+			_bottle_domain_frames = VfxCacheClass.get_seq("res://assets/vfx/cetina/domain_proj_%02d.png")
+		_bottle_frames = VfxCacheClass.get_seq("res://assets/vfx/cetina/bottle_%02d.png")
 		if _bottle_frames.is_empty():
 			spin_speed = float(dir) * 18.0
 	elif _is_moto:
 		_glow_col = Color("ff5500")
-		for i in 8:
-			var mp := "res://assets/vfx/moto/moto_%02d.png" % i
-			if ResourceLoader.exists(mp):
-				_moto_frames.append(load(mp) as Texture2D)
+		_moto_frames = VfxCacheClass.get_seq("res://assets/vfx/moto/moto_%02d.png")
 	elif _is_chip:
 		spin_speed = float(dir) * 22.0
 		_glow_col = Color("ff4500") if a.key == "sb" else Color("ffaa00")
 		var cp := card_tex_path if not card_tex_path.is_empty() else "res://assets/vfx/cards/casino_chip.png"
-		if ResourceLoader.exists(cp):
-			_card_tex = load(cp) as Texture2D
+		_card_tex = VfxCacheClass.get_tex(cp)
 	elif _is_card:
 		spin_speed = float(dir) * 16.0
 		_glow_col = Color("e63946") if (a.key == "sb" or card_tex_path.find("6h") != -1 or card_tex_path.find("9d") != -1) else Color("4cc9f0")
-		if not card_tex_path.is_empty() and ResourceLoader.exists(card_tex_path):
-			_card_tex = load(card_tex_path) as Texture2D
+		_card_tex = VfxCacheClass.get_tex(card_tex_path)
 	elif _is_speech:
 		_is_speech_domain = (f != null and (f.domain_on or f.transform_time > 0.0))
 		_glow_col = Color("ffd166")
 		if _is_speech_domain:
-			for i in 8:
-				var sdp := "res://assets/vfx/miguel/domain_proj_%02d.png" % i
-				if ResourceLoader.exists(sdp):
-					_speech_domain_frames.append(load(sdp) as Texture2D)
-		for i in 8:
-			var sp_m := "res://assets/vfx/eloquence/speech_proj_%02d.png" % i
-			if ResourceLoader.exists(sp_m):
-				_speech_frames.append(load(sp_m) as Texture2D)
-		if _speech_frames.is_empty() and ResourceLoader.exists("res://assets/vfx/eloquence/speech_wave_proj.png"):
-			_card_tex = load("res://assets/vfx/eloquence/speech_wave_proj.png") as Texture2D
+			_speech_domain_frames = VfxCacheClass.get_seq("res://assets/vfx/miguel/domain_proj_%02d.png")
+		_speech_frames = VfxCacheClass.get_seq("res://assets/vfx/eloquence/speech_proj_%02d.png")
+		if _speech_frames.is_empty():
+			_card_tex = VfxCacheClass.get_tex("res://assets/vfx/eloquence/speech_wave_proj.png")
 	elif _is_ball:
 		_glow_col = Color("a855f7")
 		_is_demon_ball = (f != null and (f.domain_on or f.transform_time > 0.0))
 		if _is_demon_ball:
-			for i in 8:
-				var dbp := "res://assets/vfx/stress/demon_ball_%02d.png" % i
-				if ResourceLoader.exists(dbp):
-					_ball_frames.append(load(dbp) as Texture2D)
+			_ball_frames = VfxCacheClass.get_seq("res://assets/vfx/stress/demon_ball_%02d.png")
 		if _ball_frames.is_empty():
-			for i in 8:
-				var bp := "res://assets/vfx/stress/ball_%02d.png" % i
-				if ResourceLoader.exists(bp):
-					_ball_frames.append(load(bp) as Texture2D)
-		if _ball_frames.is_empty() and ResourceLoader.exists("res://assets/vfx/stress/negro_ball_proj.png"):
-			_card_tex = load("res://assets/vfx/stress/negro_ball_proj.png") as Texture2D
+			_ball_frames = VfxCacheClass.get_seq("res://assets/vfx/stress/ball_%02d.png")
+		if _ball_frames.is_empty():
+			_card_tex = VfxCacheClass.get_tex("res://assets/vfx/stress/negro_ball_proj.png")
 	elif f != null and f.data.id == "c1":
-		_is_abner_404 = (f.domain_on or f.transform_time > 0.0) and ResourceLoader.exists("res://assets/vfx/abner/proj404_00.png")
+		_is_abner_404 = (f.domain_on or f.transform_time > 0.0) and VfxCacheClass.get_tex("res://assets/vfx/abner/proj404_00.png") != null
 		_glow_col = Color("00f0ff") if _is_abner_404 else Color("33ff73")
 		var pat := "res://assets/vfx/abner/proj404_%02d.png" if _is_abner_404 else "res://assets/vfx/abner/code_proj_%02d.png"
-		for i in 8:
-			var ap_c := pat % i
-			if ResourceLoader.exists(ap_c):
-				_abner_frames.append(load(ap_c) as Texture2D)
+		_abner_frames = VfxCacheClass.get_seq(pat)
+
+
+func _ready() -> void:
+	if not visual_only:
+		add_to_group("active_projectiles")
+
+
+func _get_hit_size() -> Vector2:
+	if _is_profe_error and _is_profe_domain:
+		return Vector2(130, 130)
+	if _is_carito and _is_carito_heavy:
+		return Vector2(130, 110)
+	if _is_carito:
+		return Vector2(76, 64)
+	if _is_moto:
+		return Vector2(118, 86)
+	if _is_cmd_monster:
+		return Vector2(104, 88)
+	if _is_bottle:
+		return Vector2(48, 48)
+	if _is_chip:
+		return Vector2(46, 46)
+	if _is_card:
+		return Vector2(44, 56)
+	if _is_ball:
+		return Vector2(54, 54)
+	if _is_profe_error:
+		return Vector2(58, 58)
+	return atk.size if atk != null else Vector2(48, 48)
 
 
 func _physics_process(delta: float) -> void:
 	_anim_t += delta
-	if shooter == null or (not shooter.active and shooter.state != Fighter.S.ATTACK and shooter.state != Fighter.S.SCRIPTED):
+	if not is_instance_valid(shooter) or (not shooter.active and shooter.state != Fighter.S.ATTACK and shooter.state != Fighter.S.SCRIPTED):
+		life -= delta
+		if life <= 0.0:
+			queue_free()
+			return
 		queue_redraw()
 		return
-	if _is_profe_error and not _is_profe_domain and shooter != null:
+	if _is_profe_error and not _is_profe_domain:
 		if shooter.domain_on or shooter.transform_time > 0.0:
 			_is_profe_domain = true
 			_glow_col = Color("fbbf24")
@@ -246,46 +248,30 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var target := shooter.opp
-	if target == null or target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]:
+	if not is_instance_valid(target) or not target.active or target.ghost or target.domain_invuln or target.tag_invuln > 0.0 or target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]:
 		queue_redraw()
 		return
-	var hit_sz := Vector2(210, 210) if (_is_profe_error and _is_profe_domain) else (
-		Vector2(130, 110) if (_is_carito and _is_carito_heavy) else (
-			Vector2(76, 64) if _is_carito else (
-				Vector2(118, 86) if _is_moto else (
-					Vector2(104, 88) if _is_cmd_monster else (
-						Vector2(48, 48) if _is_bottle else (
-							Vector2(46, 46) if _is_chip else (
-								Vector2(44, 56) if _is_card else (
-									Vector2(54, 54) if _is_ball else (
-										Vector2(58, 58) if _is_profe_error else atk.size
-									)
-								)
-							)
-						)
-					)
-				)
-			)
-		)
-	)
+	var hit_sz := _get_hit_size()
 	var hit_rect := Rect2(position - hit_sz * 0.5, hit_sz)
-	for n in get_tree().get_nodes_in_group("projectiles"):
-		if n == self or not is_instance_valid(n) or n.is_queued_for_deletion():
-			continue
-		var other := n as Projectile
-		if other == null or other.shooter == shooter:
-			continue
-		if hit_rect.intersects(Rect2(other.position - Vector2(36, 36), Vector2(72, 72))):
-			var mid := (position + other.position) * 0.5
-			BinaryBurst.spawn(get_parent(), mid, 16, Color("ffd166"))
-			if shooter != null:
-				shooter.spark.emit(mid, "¡CHOQUE!", Color("ffd166"))
-			Sfx.play("block")
-			other.queue_free()
-			queue_free()
-			return
+	if not visual_only:
+		for n in get_tree().get_nodes_in_group("active_projectiles"):
+			if n == self or not is_instance_valid(n) or n.is_queued_for_deletion():
+				continue
+			var other := n as Projectile
+			if other == null or other.shooter == shooter or other.visual_only:
+				continue
+			if hit_rect.intersects(Rect2(other.position - Vector2(36, 36), Vector2(72, 72))):
+				var mid := (position + other.position) * 0.5
+				BinaryBurst.spawn(get_parent(), mid, 16, Color("ffd166"))
+				if is_instance_valid(shooter):
+					shooter.spark.emit(mid, "¡CHOQUE!", Color("ffd166"))
+				Sfx.play("block")
+				other.queue_free()
+				queue_free()
+				return
 	if hit_rect.intersects(target.hurtbox()):
-		target.take_hit(shooter, atk)
+		if not visual_only:
+			target.take_hit(shooter, atk, true)
 		if _is_moto:
 			BinaryBurst.spawn(get_parent(), position, 16, Color("ff5500"))
 			CardBurst.spawn(get_parent(), position, 8, false, true)
@@ -452,6 +438,40 @@ func _physics_process(delta: float) -> void:
 						wburst.texture = w_end)
 				tw_wl.tween_property(wburst, "modulate:a", 0.0, 0.14)
 				tw_wl.tween_callback(wburst.queue_free)
+		elif _is_sergio:
+			BinaryBurst.spawn(get_parent(), position, 18, _glow_col)
+			if _sergio_frames.size() >= 8:
+				var sr_end: Texture2D = _sergio_frames[7]
+				var srburst := Sprite2D.new()
+				srburst.texture = _sergio_frames[6]
+				srburst.position = position
+				srburst.z_index = 14
+				srburst.scale = Vector2(0.55, 0.55) if _is_sergio_crescendo else Vector2(0.50, 0.50)
+				get_parent().add_child(srburst)
+				var tw_sr := srburst.create_tween()
+				tw_sr.tween_interval(0.06)
+				tw_sr.tween_callback(func() -> void:
+					if is_instance_valid(srburst):
+						srburst.texture = sr_end)
+				tw_sr.tween_property(srburst, "modulate:a", 0.0, 0.14)
+				tw_sr.tween_callback(srburst.queue_free)
+		elif _is_miss_english:
+			BinaryBurst.spawn(get_parent(), position, 18, _glow_col)
+			if _miss_english_frames.size() >= 8:
+				var me_end: Texture2D = _miss_english_frames[7]
+				var meburst := Sprite2D.new()
+				meburst.texture = _miss_english_frames[6]
+				meburst.position = position
+				meburst.z_index = 14
+				meburst.scale = Vector2(0.55, 0.55) if _is_miss_english_exam else Vector2(0.50, 0.50)
+				get_parent().add_child(meburst)
+				var tw_me := meburst.create_tween()
+				tw_me.tween_interval(0.06)
+				tw_me.tween_callback(func() -> void:
+					if is_instance_valid(meburst):
+						meburst.texture = me_end)
+				tw_me.tween_property(meburst, "modulate:a", 0.0, 0.14)
+				tw_me.tween_callback(meburst.queue_free)
 		elif _is_ball:
 			BinaryBurst.spawn(get_parent(), position, 18, Color("a855f7"))
 			if _is_demon_ball and _ball_frames.size() >= 8:
@@ -565,6 +585,28 @@ func _draw() -> void:
 			var wsz := 168.0 if _is_wilson_summit else 124.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(wtex, Rect2(-wsz * 0.5, -wsz * 0.5, wsz, wsz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif _is_sergio:
+		var pulse_sr := sin(_anim_t * 14.0)
+		var srr := 68.0 if _is_sergio_crescendo else 46.0
+		draw_circle(Vector2.ZERO, srr + pulse_sr * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
+		if not _sergio_frames.is_empty():
+			var idx_sr := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _sergio_frames.size() - 2)))
+			var srtex: Texture2D = _sergio_frames[idx_sr]
+			var srsz := 168.0 if _is_sergio_crescendo else 124.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
+			draw_texture_rect(srtex, Rect2(-srsz * 0.5, -srsz * 0.5, srsz, srsz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif _is_miss_english:
+		var pulse_me := sin(_anim_t * 14.0)
+		var mer := 68.0 if _is_miss_english_exam else 46.0
+		draw_circle(Vector2.ZERO, mer + pulse_me * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
+		if not _miss_english_frames.is_empty():
+			var idx_me := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _miss_english_frames.size() - 2)))
+			var metex: Texture2D = _miss_english_frames[idx_me]
+			var mesz := 168.0 if _is_miss_english_exam else 124.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
+			draw_texture_rect(metex, Rect2(-mesz * 0.5, -mesz * 0.5, mesz, mesz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_ronald:
 		var pulse_r := sin(_anim_t * 14.0)

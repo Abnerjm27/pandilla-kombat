@@ -10,10 +10,11 @@ extends Control
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	pivot_offset = size * 0.5
+	resized.connect(func() -> void:
+		pivot_offset = size * 0.5)
 
 
 func _process(delta: float) -> void:
-	pivot_offset = size * 0.5
 	rotation_degrees = fmod(rotation_degrees + (360.0 / maxf(0.1, velocidad)) * delta, 360.0)
 
 

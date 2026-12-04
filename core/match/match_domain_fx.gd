@@ -44,23 +44,16 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.6
 		mc.hud.banner("...", Color("e879f9"), "Espere un momento...", 0.5)
 		await mc.get_tree().create_timer(0.58).timeout
-		f.rage_time = float(d.get("duration", 11.5))
-		if f.stress_aura != null:
-			f.stress_aura.demon_mode = true
-			f.stress_aura.active = true
+		f.set_aura_state(true, true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c2":
 		f.pose_text = "¡BANKAI!"
 		f.pose_timer = 0.75
 		mc.hud.banner("¡BANKAI: TENSA ZANGETSU DEL 16!", Color("e63946"), "10 + 6 = 16... ¡sin escapatoria!", 0.7)
-		if f.card_aura != null:
-			f.card_aura.active = true
+		f.set_aura_state(true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c3":
-		f.rage_time = float(d.get("duration", 11.5))
-		if f.fury_aura != null:
-			f.fury_aura.domain_mode = true
-			f.fury_aura.active = true
+		f.set_aura_state(true, true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c1":
 		f.scripted_anim = "espresso"
@@ -68,9 +61,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("¡ERROR 404: MODO INCÓGNITO!", Color("00f0ff"), "Acceso root concedido...", 0.7)
 		await mc.get_tree().create_timer(0.55).timeout
-		if f.saiyan_aura != null:
-			f.saiyan_aura.domain_mode = true
-			f.saiyan_aura.active = true
+		f.set_aura_state(true, true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c6":
 		f.scripted_anim = "espresso"
@@ -78,16 +69,14 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("¿POR QUÉ NO ME QUIEREN?!", Color("f59e0b"), "*Mira el celular y se toma el trago*", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.drunk_aura != null:
-			f.drunk_aura.active = true
+		f.set_aura_state(true)
 	elif f.data.id == "c7":
 		f.scripted_anim = "espresso"
 		f.pose_text = "¡MODO EXIGENTE!"
 		f.pose_timer = 0.75
 		mc.hud.banner("¡MODO EXIGENTE!", Color("fbbf24"), "Abran el editor... hoy sustentan", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.profe_aura != null:
-			f.profe_aura.active = true
+		f.set_aura_state(true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c8":
 		f.scripted_anim = "espresso"
@@ -95,9 +84,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("¡SANTUARIO NEKO-BARISTA!", Color("ff8fab"), "Espresso doble y nueve vidas...", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.carito_aura != null:
-			f.carito_aura.neko_mode = true
-			f.carito_aura.active = true
+		f.set_aura_state(true, true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c9":
 		f.scripted_anim = "espresso"
@@ -105,8 +92,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("¡FIEBRE DISCO 80s!", Color("22d3ee"), "¡Sube el volumen y baila hasta el KO!", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.ronald_aura != null:
-			f.ronald_aura.active = true
+		f.set_aura_state(true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c10":
 		f.scripted_anim = "espresso"
@@ -114,9 +100,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("ARQUITECTURA FINAL: MUGETSU", Color("2dd4bf"), "¡Variables en orden y tajo del vacío!", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.fabian_aura != null:
-			f.fabian_aura.mugetsu_mode = true
-			f.fabian_aura.active = true
+		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
 	elif f.data.id == "c11":
 		f.scripted_anim = "espresso"
@@ -124,9 +108,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("TEMPLO DEL HIERRO", Color("fb923c"), "¡Camisa rasgada · Titán Desatado!", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.santiago_aura != null:
-			f.santiago_aura.titan_mode = true
-			f.santiago_aura.active = true
+		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
 	elif f.data.id == "c12":
 		f.scripted_anim = "espresso"
@@ -134,9 +116,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("SANTUARIO DEL SÉPTIMO DESCANSO", Color("facc15"), "¡Alas serafín y luz sin esfuerzo!", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.borrego_aura != null:
-			f.borrego_aura.angel_mode = true
-			f.borrego_aura.active = true
+		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
 	elif f.data.id == "c13":
 		f.scripted_anim = "espresso"
@@ -144,16 +124,31 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_timer = 0.75
 		mc.hud.banner("CUMBRE SIN CARETAS", Color("10b981"), "¡Cima andina, cero hipocresía y viento dorado!", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
-		if f.wilson_aura != null:
-			f.wilson_aura.summit_mode = true
-			f.wilson_aura.active = true
+		f.set_aura_state(true, true)
+		_apply_domain_transform_frames(f)
+	elif f.data.id == "c14":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡FRECUENCIA 39!"
+		f.pose_timer = 0.75
+		mc.hud.banner("CATEDRAL SINTÉTICA 39", Color("00f0d4"), "¡Gótico Neón, ecualizadores cian y cadenas de plata!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		f.set_aura_state(true, true)
+		_apply_domain_transform_frames(f)
+	elif f.data.id == "c15":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡ONLY ENGLISH!"
+		f.pose_timer = 0.75
+		mc.hud.banner("LONDON CLASSROOM", Color("facc15"), "¡Queen of English · Reglas reales y puro Flow británico!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
 
-	if mc._is_domain_aborted(f):
+	if mc._is_domain_aborted(f) or not is_instance_valid(mc) or not mc.is_inside_tree():
 		if is_instance_valid(f):
 			f.domain_invuln = false
 			f.scripted_anim = ""
-		mc._domain_busy = false
+		if is_instance_valid(mc):
+			mc._domain_busy = false
 		return
 
 	_apply_domain_transform(f)
@@ -162,11 +157,12 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		var dom_fx: Node = mc.MatchIntroClass.new()
 		mc.add_child(dom_fx)
 		await dom_fx.play_domain_video(mc, f, mc.hud)
-	if mc._is_domain_aborted(f):
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
 		if is_instance_valid(f):
 			f.domain_invuln = false
 			f.scripted_anim = ""
-		mc._domain_busy = false
+		if is_instance_valid(mc):
+			mc._domain_busy = false
 		return
 
 	# Reconstruir el escenario de dominio con la paleta del personaje
@@ -191,13 +187,23 @@ static func run(mc: Node2D, f: Fighter) -> void:
 			mc._domain_fade_tween = null)
 	mc.shake_amt = 18.0
 	await mc.get_tree().create_timer(1.2).timeout
-	mc.hud.banner(d.name.to_upper(), f.data.accent, d.tagline, 1.2)
-	await mc.get_tree().create_timer(1.4).timeout
-	if mc._is_domain_aborted(f):
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
 		if is_instance_valid(f):
 			f.domain_invuln = false
 			f.scripted_anim = ""
-		mc._domain_busy = false
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+			mc._on_domain_changed(f, false)
+		return
+	mc.hud.banner(d.name.to_upper(), f.data.accent, d.tagline, 1.2)
+	await mc.get_tree().create_timer(1.4).timeout
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+			mc._on_domain_changed(f, false)
 		return
 	f.scripted_anim = ""
 	var orig_opp: Fighter = f.opp
@@ -212,17 +218,25 @@ static func run(mc: Node2D, f: Fighter) -> void:
 			mc._on_spark(f.opp.position + Vector2(0, -185), skip_combo_reason, Color("70f3ff"))
 		Sfx.play("block")
 		await mc.get_tree().create_timer(0.45).timeout
-	if f.opp.hp <= 0.0 and f.opp.state != Fighter.S.KO:
-		f.opp.state = Fighter.S.KO
-		f.opp.knocked_out.emit(f.opp)
-	while mc._ko_swap_pending or (mc.gauntlet != null and mc.gauntlet._swapping):
-		await mc.get_tree().process_frame
-	if mc.mode != mc.M.DOMAIN or f.opp.state == Fighter.S.KO or mc._is_domain_aborted(f):
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(f) or not is_instance_valid(f.opp):
 		if is_instance_valid(f):
 			f.domain_invuln = false
 			f.scripted_anim = ""
-		mc._domain_busy = false
-		mc._on_domain_changed(f, false)
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+		return
+	if f.opp.hp <= 0.0 and f.opp.state != Fighter.S.KO:
+		f.opp.state = Fighter.S.KO
+		f.opp.knocked_out.emit(f.opp)
+	while is_instance_valid(mc) and mc.is_inside_tree() and (mc._ko_swap_pending or (mc.gauntlet != null and mc.gauntlet._swapping)):
+		await mc.get_tree().process_frame
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc.mode != mc.M.DOMAIN or not is_instance_valid(f.opp) or f.opp.state == Fighter.S.KO or mc._is_domain_aborted(f):
+		if is_instance_valid(f):
+			f.domain_invuln = false
+			f.scripted_anim = ""
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+			mc._on_domain_changed(f, false)
 		return
 	if is_instance_valid(f):
 		f.domain_invuln = false
@@ -240,12 +254,8 @@ static func run(mc: Node2D, f: Fighter) -> void:
 
 
 static func _apply_domain_transform(f: Fighter) -> void:
-	if f.eloquence_aura != null and f.data.id == "c4":
-		f.eloquence_aura.domain_mode = true
-		f.eloquence_aura.active = true
-	if f.drunk_aura != null and f.data.id == "c6":
-		f.drunk_aura.domain_mode = true
-		f.drunk_aura.active = true
+	if f.data != null and f.data.id in ["c4", "c6"]:
+		f.set_aura_state(true, true)
 	_apply_domain_transform_frames(f)
 
 

@@ -3,6 +3,7 @@ extends Control
 ## Todos los nodos estáticos viven en res://scenes/tournament_lan_lobby.tscn.
 
 const GF := preload("res://ui/gamepad_focus.gd")
+const ChromeHelper := preload("res://ui/ui_chrome_helper.gd")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
 
 const GOLD := Color("ffd166")
@@ -41,13 +42,7 @@ func _ready() -> void:
 	GF.attach_glow(self)
 
 	_glow_canvas.draw.connect(_on_glow_draw)
-	for i in 22:
-		_particles.append({
-			"pos": Vector2(randf_range(20.0, 1260.0), randf_range(70.0, 710.0)),
-			"vy": randf_range(-32.0, -14.0),
-			"sc": randf_range(0.10, 0.24),
-			"a": randf_range(0.24, 0.65),
-		})
+	_particles = ChromeHelper.init_glow_particles(22, Vector2(-32.0, -14.0), Vector2(0.24, 0.65))
 
 	_build_toggle_styles()
 
@@ -105,19 +100,12 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_fx_t += delta
-	for p: Dictionary in _particles:
-		p["pos"] = (p["pos"] as Vector2) + Vector2(sin(_fx_t + float(p["sc"]) * 12.0) * 8.0 * delta, float(p["vy"]) * delta)
-		if (p["pos"] as Vector2).y < 64.0:
-			p["pos"] = Vector2(randf_range(20.0, 1260.0), 715.0)
+	ChromeHelper.step_glow_particles(_particles, _fx_t, delta, 64.0)
 	_glow_canvas.queue_redraw()
 
 
 func _on_glow_draw() -> void:
-	for p: Dictionary in _particles:
-		var pos: Vector2 = p["pos"]
-		var sc: float = float(p["sc"])
-		var sz := Vector2(64, 64) * sc
-		_glow_canvas.draw_texture_rect(GLOW_TEX, Rect2(pos - sz * 0.5, sz), false, Color(0.55, 0.85, 1.0, float(p["a"])))
+	ChromeHelper.draw_glow_particles(_glow_canvas, _particles, GLOW_TEX, Color(0.55, 0.85, 1.0, 1.0))
 
 
 func _build_toggle_styles() -> void:
@@ -148,10 +136,10 @@ func _set_spectator_mode(is_tv: bool) -> void:
 	elif not is_tv and (cur.is_empty() or cur == "TV Espectador"):
 		_join_station_input.text = "Cabina 2"
 
-	_btn_role_player.add_theme_stylebox_override("normal", _pill_idle_sb if is_tv else _pill_active_sb)
-	_btn_role_player.add_theme_stylebox_override("hover", _pill_idle_sb if is_tv else _pill_active_sb)
-	_btn_role_tv.add_theme_stylebox_override("normal", _pill_active_sb if is_tv else _pill_idle_sb)
-	_btn_role_tv.add_theme_stylebox_override("hover", _pill_active_sb if is_tv else _pill_idle_sb)
+	ArcadeButtonStyle.apply(_btn_role_player, "slate" if is_tv else "gold", -1, true)
+	ArcadeButtonStyle.apply(_btn_role_tv, "gold" if is_tv else "slate", -1, true)
+	if _btn_conectar is Button:
+		ArcadeButtonStyle.apply(_btn_conectar as Button, "blue")
 
 	if not GameState.can_play_local_2p() and not TournamentLan.is_lan_active() and _status_lbl != null:
 		if is_tv:
@@ -163,6 +151,8 @@ func _set_spectator_mode(is_tv: bool) -> void:
 
 
 func _go_back() -> void:
+	if SceneTransition._busy:
+		return
 	TournamentLan.stop_discovery()
 	if TournamentLan.is_client():
 		TournamentLan.stop_all()
@@ -170,6 +160,8 @@ func _go_back() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.play("ui_click")
 		_go_back()
@@ -177,6 +169,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_create_lan_host() -> void:
+	if SceneTransition._busy:
+		return
 	var r_name := _room_name_input.text.strip_edges()
 	if r_name.is_empty():
 		r_name = "Copa del Parche"
@@ -197,13 +191,36 @@ func _on_create_lan_host() -> void:
 
 
 func _on_connect_manual() -> void:
-	var ip := _ip_input.text.strip_edges()
-	if ip.is_empty():
-		ip = _ip_input.placeholder_text.strip_edges()
-	_connect_to_ip(ip, TournamentLan.TCP_PORT)
+	if SceneTransition._busy:
+		return
+	var raw := _ip_input.text.strip_edges()
+	if raw.is_empty():
+		raw = _ip_input.placeholder_text.strip_edges()
+	var host := raw
+	var port := TournamentLan.TCP_PORT
+	if raw.count(":") == 1:
+		var parts := raw.split(":", false)
+		host = parts[0].strip_edges()
+		var p_str := parts[1].strip_edges()
+		if not p_str.is_valid_int():
+			_status_lbl.text = "Puerto inválido en '%s'. Usa IP o IP:puerto." % raw
+			_status_lbl.add_theme_color_override("font_color", DANGER)
+			return
+		port = int(p_str)
+		if port < 1024 or port > 65535:
+			_status_lbl.text = "Puerto fuera de rango (1024-65535)."
+			_status_lbl.add_theme_color_override("font_color", DANGER)
+			return
+	if host.is_empty() or not host.is_valid_ip_address():
+		_status_lbl.text = "IP inválida: '%s'. Ingresa una IPv4 válida (ej. 192.168.1.10)." % host
+		_status_lbl.add_theme_color_override("font_color", DANGER)
+		return
+	_connect_to_ip(host, port)
 
 
 func _connect_to_ip(ip: String, port: int) -> void:
+	if SceneTransition._busy:
+		return
 	TournamentLan.stop_discovery()
 	var st_name := _join_station_input.text.strip_edges()
 	var err := TournamentLan.connect_to_host(ip, st_name, _spectator_only, port)
@@ -217,6 +234,11 @@ func _on_rooms_updated(rooms: Array) -> void:
 
 
 func _rebuild_room_list(rooms: Array) -> void:
+	var prev_focus_idx := -1
+	for i in _room_btns.size():
+		if is_instance_valid(_room_btns[i]) and _room_btns[i].has_focus():
+			prev_focus_idx = i
+			break
 	for ch in _rooms_vbox.get_children():
 		ch.queue_free()
 	_room_btns.clear()
@@ -258,17 +280,18 @@ func _rebuild_room_list(rooms: Array) -> void:
 		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.text = "  🏆 %s · %s (%s)%s · %d PC(s)\n  %s" % [r_name.to_upper(), host_nm, ip, local_tag, cnt, summ]
-		b.add_theme_font_size_override("font_size", 13)
-		b.add_theme_color_override("font_color", Color.WHITE)
-		b.add_theme_stylebox_override("normal", _pill_idle_sb)
-		b.add_theme_stylebox_override("hover", _pill_active_sb)
-		b.add_theme_stylebox_override("pressed", _pill_active_sb)
+		ArcadeButtonStyle.apply(b, "blue", 13, true)
 		b.pressed.connect(func() -> void:
 			Sfx.play("ui_click")
 			_ip_input.text = ip
 			_connect_to_ip(ip, port))
 		_rooms_vbox.add_child(b)
 		_room_btns.append(b)
+	if prev_focus_idx >= 0:
+		if not _room_btns.is_empty():
+			_room_btns[mini(prev_focus_idx, _room_btns.size() - 1)].grab_focus()
+		else:
+			_ip_input.grab_focus()
 
 
 func _on_connection_status(connected: bool, message: String) -> void:
@@ -279,7 +302,7 @@ func _on_connection_status(connected: bool, message: String) -> void:
 
 
 func _on_state_synced(st: Dictionary) -> void:
-	if not TournamentLan.is_client():
+	if not TournamentLan.is_client() or SceneTransition._busy:
 		return
 	if st.is_empty():
 		_status_lbl.text = "Conectado al Host (%s). Esperando que inicie el torneo..." % TournamentLan.host_ip
@@ -348,23 +371,7 @@ func _wire_focus_chain() -> void:
 
 
 func _wire_tex_btn(tb: TextureButton, cb: Callable) -> void:
-	tb.mouse_entered.connect(func() -> void:
-		if not tb.disabled:
-			Sfx.play("ui_hover", -4.0)
-			if tb.focus_mode != Control.FOCUS_NONE and not tb.has_focus():
-				tb.grab_focus())
-	tb.button_down.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(0.95, 0.95))
-	tb.button_up.connect(func() -> void:
-		if not tb.disabled:
-			tb.scale = Vector2(1.06, 1.06) if tb.has_focus() else Vector2.ONE)
-	tb.focus_exited.connect(func() -> void:
-		tb.scale = Vector2.ONE)
-	tb.pressed.connect(func() -> void:
-		if not tb.disabled:
-			Sfx.play("ui_click")
-			cb.call())
+	ChromeHelper.wire_tex_btn(tb, cb)
 
 
 func _wire_base_btn(btn: BaseButton, cb: Callable) -> void:

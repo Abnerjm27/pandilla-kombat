@@ -12,6 +12,10 @@ const SPRITE_DRAW_H := 208.0
 
 static var _tex_cache: Dictionary = {}
 
+
+static func clear_cache() -> void:
+	_tex_cache.clear()
+
 var _boss_id: String = ""
 var _boss_idx: int = 0
 var _target: Fighter = null
@@ -224,12 +228,12 @@ func _sample_boss_pose() -> Dictionary:
 
 
 func _execute_strike() -> void:
-	if not is_instance_valid(_target) or _target.hp <= 0.0:
+	if not is_instance_valid(_target) or not _target.visible or not _target.active or _target.ghost or _target.domain_invuln or _target.hp <= 0.0:
 		return
 	var p_rect := Rect2(_target.position.x - 32.0, _target.position.y - 125.0, 64.0, 125.0)
 	if not p_rect.intersects(_raid_rect):
 		return
-	if _target.tag_invuln > 0.0 or _target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN]:
+	if _target.tag_invuln > 0.0 or _target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]:
 		return
 	var at := _target.position + Vector2(0, -110)
 	if _target.is_blocking() and _target._parry_window > 0.0:

@@ -1,19 +1,15 @@
 class_name CardTrap
-extends Node2D
+extends FloorTrapBase
 ## Trampa de Baraja (Juls) o Mina de Fichas (David):
 ## Para Juls: Trampa de pentagrama místico de naipes con fichas doradas y cartas giratorias en órbita.
 
-var owner_f: Fighter
-var life: float = 6.0
-var width: float = 190.0
-var triggered: bool = false
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 var is_chip_mine: bool = false
 var _chip_tex: Texture2D = null
 var _vortex_tex: Texture2D = null
 var _card_texs: Array[Texture2D] = []
 var _anim_frames: Array[Texture2D] = []
-var _t: float = 0.0
-var _burst_t: float = 0.0
 
 var col_ruby: Color = Color("e11d48")
 var col_ruby_deep: Color = Color("881337")
@@ -23,24 +19,18 @@ var col_cyan_glow: Color = Color("38bdf8")
 
 
 func setup(f: Fighter, chip_mine: bool = false) -> void:
-	owner_f = f
+	_init_trap(f, 5)
+	life = 6.0
+	width = 190.0
+	_burst_duration = 0.18
 	is_chip_mine = chip_mine
-	z_index = 5
-	add_to_group("projectiles")
 	if is_chip_mine:
-		for i in 8:
-			var mp := "res://assets/vfx/moto/chip_mine_%02d.png" % i
-			if ResourceLoader.exists(mp):
-				_anim_frames.append(load(mp) as Texture2D)
-		if _anim_frames.is_empty() and ResourceLoader.exists("res://assets/vfx/cards/casino_chip.png"):
-			_chip_tex = load("res://assets/vfx/cards/casino_chip.png") as Texture2D
+		_anim_frames = VfxCacheClass.get_seq("res://assets/vfx/moto/chip_mine_%02d.png")
+		if _anim_frames.is_empty():
+			_chip_tex = VfxCacheClass.get_tex("res://assets/vfx/cards/casino_chip.png")
 	else:
-		for i in 8:
-			var jp := "res://assets/vfx/cards/card_trap_%02d.png" % i
-			if ResourceLoader.exists(jp):
-				_anim_frames.append(load(jp) as Texture2D)
-		if ResourceLoader.exists("res://assets/vfx/cards/casino_vortex.png"):
-			_vortex_tex = load("res://assets/vfx/cards/casino_vortex.png") as Texture2D
+		_anim_frames = VfxCacheClass.get_seq("res://assets/vfx/cards/card_trap_%02d.png")
+		_vortex_tex = VfxCacheClass.get_tex("res://assets/vfx/cards/casino_vortex.png")
 		for p in [
 			"res://assets/vfx/cards/card_10s.png",
 			"res://assets/vfx/cards/card_6h.png",
@@ -48,52 +38,32 @@ func setup(f: Fighter, chip_mine: bool = false) -> void:
 			"res://assets/vfx/cards/card_7c.png",
 			"res://assets/vfx/cards/card_as.png",
 		]:
-			if ResourceLoader.exists(p):
-				var tex := load(p) as Texture2D
-				if tex != null:
-					_card_texs.append(tex)
+			var tex := VfxCacheClass.get_tex(p)
+			if tex != null:
+				_card_texs.append(tex)
 
 
-func _physics_process(delta: float) -> void:
-	_t += delta
-	if triggered:
-		_burst_t += delta
-		queue_redraw()
-		if _burst_t >= 0.18:
-			queue_free()
-		return
-	if owner_f == null or not owner_f.active:
-		return
-	life -= delta
-	if life <= 0.0:
+func _on_triggered(target: Fighter) -> void:
+	_apply_trap_hit(
+		target,
+		"card_trap",
+		80.0 if is_chip_mine else 65.0,
+		24,
+		12,
+		280.0 if is_chip_mine else 220.0,
+		440.0 if is_chip_mine else 320.0,
+		1.5 if is_chip_mine else 0.0
+	)
+	Sfx.play("trap_boom")
+	if is_chip_mine:
+		CardBurst.spawn(get_parent(), position + Vector2(0, -30), 18, false, true)
+		BinaryBurst.spawn(get_parent(), position + Vector2(0, -40), 14, Color("ff6b00"))
+		owner_f.spark.emit(position + Vector2(0, -50), "¡BUST!", Color("ffaa00"))
+	else:
+		CardBurst.spawn(get_parent(), position + Vector2(0, -30), 16, false)
+		owner_f.spark.emit(position + Vector2(0, -50), "¡10 + 6 = 16!", Color("e63946"))
+	if _anim_frames.size() < 8:
 		queue_free()
-		return
-	if not triggered:
-		var target := owner_f.opp
-		if target != null and target.grounded() and absf(target.position.x - position.x) < width * 0.5:
-			if not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-				triggered = true
-				var a := AttackData.new()
-				a.key = "card_trap"
-				a.damage = 80.0 if is_chip_mine else 65.0
-				a.hitstun = 24
-				a.blockstun = 12
-				a.knockback = 280.0 if is_chip_mine else 220.0
-				a.launch = 440.0 if is_chip_mine else 320.0
-				target.take_hit(owner_f, a)
-				Sfx.play("trap_boom")
-				if is_chip_mine:
-					target.slow_time = maxf(target.slow_time, 1.5)
-					CardBurst.spawn(get_parent(), position + Vector2(0, -30), 18, false, true)
-					BinaryBurst.spawn(get_parent(), position + Vector2(0, -40), 14, Color("ff6b00"))
-					owner_f.spark.emit(position + Vector2(0, -50), "¡BUST!", Color("ffaa00"))
-				else:
-					CardBurst.spawn(get_parent(), position + Vector2(0, -30), 16, false)
-					owner_f.spark.emit(position + Vector2(0, -50), "¡10 + 6 = 16!", Color("e63946"))
-				if _anim_frames.size() < 8:
-					queue_free()
-				return
-	queue_redraw()
 
 
 func _draw() -> void:

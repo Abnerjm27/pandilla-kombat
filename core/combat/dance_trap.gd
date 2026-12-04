@@ -1,49 +1,22 @@
 class_name DanceTrap
-extends Node2D
+extends FloorTrapBase
 ## Trampa de Ronald ("Pista Electrizante"):
 ## Baldosa iluminada retro de los 80s en el suelo; al pisarla el rival, detona en haces disco cian/magenta.
 
-var owner_f: Fighter
-var life: float = 6.0
-var width: float = 195.0
-var triggered: bool = false
-var _t: float = 0.0
-
 
 func setup(f: Fighter) -> void:
-	owner_f = f
-	z_index = 5
-	add_to_group("projectiles")
+	_init_trap(f, 5)
+	life = 6.0
+	width = 195.0
 
 
-func _physics_process(delta: float) -> void:
-	_t += delta
-	if owner_f == null or not owner_f.active:
-		return
-	life -= delta
-	if life <= 0.0:
-		queue_free()
-		return
-	if not triggered:
-		var target := owner_f.opp
-		if target != null and target.grounded() and absf(target.position.x - position.x) < width * 0.5:
-			if not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-				triggered = true
-				var a := AttackData.new()
-				a.key = "dance_trap"
-				a.damage = 68.0
-				a.hitstun = 26
-				a.blockstun = 14
-				a.knockback = 240.0
-				a.launch = 480.0
-				target.take_hit(owner_f, a)
-				Sfx.play("trap_boom")
-				BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("22d3ee"))
-				BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 14, Color("f472b6"))
-				owner_f.spark.emit(position + Vector2(0, -80), "¡A BAILAR!", Color("22d3ee"))
-				queue_free()
-				return
-	queue_redraw()
+func _on_triggered(target: Fighter) -> void:
+	_apply_trap_hit(target, "dance_trap", 68.0, 26, 14, 240.0, 480.0)
+	Sfx.play("trap_boom")
+	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("22d3ee"))
+	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 14, Color("f472b6"))
+	owner_f.spark.emit(position + Vector2(0, -80), "¡A BAILAR!", Color("22d3ee"))
+	queue_free()
 
 
 func _draw() -> void:

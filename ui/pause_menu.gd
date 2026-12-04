@@ -40,6 +40,8 @@ func _ready() -> void:
 		_show_panel(_combos_panel))
 	_wire_btn(_btn_opciones, func() -> void: _show_panel(_options_panel))
 	_wire_btn(_btn_menu, func() -> void:
+		if SceneTransition._busy:
+			return
 		get_tree().paused = false
 		if GameState.tournament_mode:
 			if TournamentLan.is_host() and GameState.tournament_active_round >= 0:
@@ -88,15 +90,7 @@ func _ready() -> void:
 		_btn_touch_cfg.text = "AJUSTAR CONTROLES TÁCTILES (POSICIÓN / OPACIDAD)"
 		_btn_touch_cfg.custom_minimum_size = Vector2(460, 42)
 		_btn_touch_cfg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("1e3a5f")
-		sb.border_color = Color("38bdf8")
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(10)
-		_btn_touch_cfg.add_theme_stylebox_override("normal", sb)
-		_btn_touch_cfg.add_theme_stylebox_override("hover", sb)
-		_btn_touch_cfg.add_theme_stylebox_override("pressed", sb)
-		_btn_touch_cfg.add_theme_font_size_override("font_size", 15)
+		ArcadeButtonStyle.apply(_btn_touch_cfg, "blue", 15)
 		_btn_touch_cfg.pressed.connect(func() -> void:
 			Sfx.play("ui_click")
 			_open_touch_editor())
@@ -106,7 +100,7 @@ func _ready() -> void:
 		_btn_touch_cfg.visible = GameState.is_mobile()
 
 	GF.wire_vertical([_btn_reanudar, _btn_combos, _btn_opciones, _btn_menu])
-	GF.wire_vertical([_music_slider, _sfx_slider, _btn_opts_volver])
+	_wire_options_focus()
 	_btn_combos_volver.focus_mode = Control.FOCUS_ALL
 
 	_music_slider.value = GameState.music_vol
@@ -149,6 +143,8 @@ func _rebuild_movelists() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	var toggle := false
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		toggle = true
@@ -176,6 +172,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _open_pause() -> void:
+	if SceneTransition._busy:
+		return
 	get_tree().paused = true
 	_rebuild_movelists()
 	_backdrop.visible = true
@@ -201,7 +199,24 @@ func _show_panel(target: Control) -> void:
 			_refresh_touch_preset_btns()
 		if _btn_touch_cfg != null:
 			_btn_touch_cfg.visible = GameState.is_mobile()
+		_wire_options_focus()
 		_music_slider.grab_focus()
+
+
+func _wire_options_focus() -> void:
+	var items: Array[Control] = [_music_slider, _sfx_slider]
+	if GameState.is_mobile():
+		for pb: Button in _touch_preset_btns:
+			if is_instance_valid(pb):
+				pb.focus_mode = Control.FOCUS_ALL
+		if not _touch_preset_btns.is_empty():
+			GF.wire_horizontal(_touch_preset_btns)
+			items.append(_touch_preset_btns[0])
+		if is_instance_valid(_btn_touch_cfg):
+			_btn_touch_cfg.focus_mode = Control.FOCUS_ALL
+			items.append(_btn_touch_cfg)
+	items.append(_btn_opts_volver)
+	GF.wire_vertical(items)
 
 
 func _refresh_touch_preset_btns() -> void:
@@ -210,15 +225,7 @@ func _refresh_touch_preset_btns() -> void:
 		if not is_instance_valid(b):
 			continue
 		var active := (i == GameState.touch_active_preset)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("0e7490") if active else Color("1e293b")
-		sb.border_color = Color("ffd166") if active else Color("475569")
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(8)
-		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", sb)
-		b.add_theme_stylebox_override("pressed", sb)
-		b.add_theme_color_override("font_color", Color("ffd166") if active else Color("cbd5e1"))
+		ArcadeButtonStyle.apply(b, "gold" if active else "slate", 13, true)
 
 
 func _open_touch_editor() -> void:

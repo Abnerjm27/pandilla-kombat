@@ -1,47 +1,15 @@
 extends RefCounted
 ## Submódulo de Expansión de Dominio (inicio, fin y combo cinematográfico) para Fighter.
 
+const MotoGirlStrikerClass = preload("res://core/combat/moto_girl_striker.gd")
+const EloquenceBurstClass = preload("res://core/combat/eloquence_burst.gd")
+
 
 static func start_domain(f: Node2D) -> void:
 	f.domain_on = true
 	f.domain_time = float(f.data.domain.get("duration", 10.0))
 	f.meter = 100.0
-	if f.saiyan_aura != null:
-		f.saiyan_aura.domain_mode = true
-		f.saiyan_aura.active = true
-	if f.card_aura != null:
-		f.card_aura.active = true
-	if f.fury_aura != null:
-		f.fury_aura.domain_mode = true
-		f.fury_aura.active = true
-	if f.eloquence_aura != null:
-		f.eloquence_aura.domain_mode = true
-		f.eloquence_aura.active = true
-	if f.stress_aura != null:
-		f.stress_aura.demon_mode = true
-		f.stress_aura.active = true
-	if f.drunk_aura != null:
-		f.drunk_aura.domain_mode = true
-		f.drunk_aura.active = true
-	if f.profe_aura != null:
-		f.profe_aura.active = true
-	if f.carito_aura != null:
-		f.carito_aura.neko_mode = true
-		f.carito_aura.active = true
-	if f.ronald_aura != null:
-		f.ronald_aura.active = true
-	if f.fabian_aura != null:
-		f.fabian_aura.mugetsu_mode = true
-		f.fabian_aura.active = true
-	if f.santiago_aura != null:
-		f.santiago_aura.titan_mode = true
-		f.santiago_aura.active = true
-	if f.borrego_aura != null:
-		f.borrego_aura.angel_mode = true
-		f.borrego_aura.active = true
-	if f.wilson_aura != null:
-		f.wilson_aura.summit_mode = true
-		f.wilson_aura.active = true
+	f.set_aura_state(true, true)
 	if f.rig != null and f._domain_frames != null:
 		f.rig.sprite_frames = f._domain_frames
 		if f.rig.sprite_frames.has_animation("idle"):
@@ -54,78 +22,16 @@ static func end_domain(f: Node2D) -> void:
 		return
 	f.domain_on = false
 	f.meter = 0.0
-	if f.saiyan_aura != null:
-		f.saiyan_aura.active = false
-	if f.card_aura != null:
-		f.card_aura.active = false
-	if f.fury_aura != null:
-		f.fury_aura.active = false
-	if f.eloquence_aura != null:
-		f.eloquence_aura.active = false
-	if f.stress_aura != null:
-		f.stress_aura.active = false
-	if f.drunk_aura != null:
-		f.drunk_aura.active = false
+	var cfg: Dictionary = FighterAuraRegistry.get_config(f.data.id if f.data != null else "")
+	var keep_after: bool = bool(cfg.get("keep_after_domain", true))
 	if f._domain_frames != null:
 		f.transform_time = 5.0
-		if f.profe_aura != null:
-			f.profe_aura.active = true
-		if f.carito_aura != null:
-			f.carito_aura.neko_mode = true
-			f.carito_aura.active = true
-		if f.ronald_aura != null:
-			f.ronald_aura.active = true
-		if f.fabian_aura != null:
-			f.fabian_aura.mugetsu_mode = true
-			f.fabian_aura.active = true
-		if f.santiago_aura != null:
-			f.santiago_aura.titan_mode = true
-			f.santiago_aura.active = true
-		if f.borrego_aura != null:
-			f.borrego_aura.angel_mode = true
-			f.borrego_aura.active = true
-		if f.wilson_aura != null:
-			f.wilson_aura.summit_mode = true
-			f.wilson_aura.active = true
-		if f.fury_aura != null:
-			f.fury_aura.domain_mode = true
-			f.fury_aura.active = true
-		if f.saiyan_aura != null:
-			f.saiyan_aura.domain_mode = true
-			f.saiyan_aura.active = true
-		if f.stress_aura != null:
-			f.stress_aura.demon_mode = true
-			f.stress_aura.active = true
-		if f.drunk_aura != null:
-			f.drunk_aura.domain_mode = true
-			f.drunk_aura.active = true
-		if f.eloquence_aura != null:
-			f.eloquence_aura.domain_mode = true
-			f.eloquence_aura.active = true
+		if keep_after:
+			f.set_aura_state(true, true)
+		else:
+			f.set_aura_state(false, false)
 	else:
-		if f.eloquence_aura != null:
-			f.eloquence_aura.domain_mode = false
-		if f.drunk_aura != null:
-			f.drunk_aura.domain_mode = false
-		if f.profe_aura != null:
-			f.profe_aura.active = false
-		if f.carito_aura != null:
-			f.carito_aura.neko_mode = false
-			f.carito_aura.active = false
-		if f.ronald_aura != null:
-			f.ronald_aura.active = false
-		if f.fabian_aura != null:
-			f.fabian_aura.mugetsu_mode = false
-			f.fabian_aura.active = false
-		if f.santiago_aura != null:
-			f.santiago_aura.titan_mode = false
-			f.santiago_aura.active = false
-		if f.borrego_aura != null:
-			f.borrego_aura.angel_mode = false
-			f.borrego_aura.active = false
-		if f.wilson_aura != null:
-			f.wilson_aura.summit_mode = false
-			f.wilson_aura.active = false
+		f.set_aura_state(false, false)
 		if f.rig != null and f._base_frames != null:
 			f.rig.sprite_frames = f._base_frames
 			if f.rig.sprite_frames.has_animation("idle"):
@@ -187,6 +93,7 @@ static func run_domain_combo(f: Node2D) -> void:
 			Sfx.play("hit_heavy")
 		if f.data != null and f.data.id == "c1" and i >= 2:
 			var pm_dom := Projectile.new()
+			pm_dom.visual_only = true
 			var raw_sb: AttackData = f.data.moves.get("sb", f.atk)
 			var sb_atk: AttackData = raw_sb.clone_with_guard(4.0) if raw_sb != null else null
 			var mode_m: int = i % 3
@@ -202,9 +109,10 @@ static func run_domain_combo(f: Node2D) -> void:
 			f.get_parent().add_child(pm_dom)
 		elif f.data != null and f.data.id == "c3":
 			if i == hits.size() - 2:
-				f.MotoGirlStrikerClass.spawn(f.get_parent(), Vector2(f.opp.position.x - float(f.facing) * 95.0, float(f.ground_y)), int(f.facing))
+				MotoGirlStrikerClass.spawn(f.get_parent(), Vector2(f.opp.position.x - float(f.facing) * 95.0, float(f.ground_y)), int(f.facing))
 			elif i == hits.size() - 1:
 				var pm := Projectile.new()
+				pm.visual_only = true
 				var ma: AttackData = f.data.moves.get("sb", f.atk)
 				pm.setup(f, ma, int(f.facing), 0.0, "moto_wheelie")
 				pm.position = Vector2(f.position.x + float(f.facing) * 65.0, float(f.ground_y) - 76.0)
@@ -212,10 +120,11 @@ static func run_domain_combo(f: Node2D) -> void:
 				CardBurst.spawn(f.get_parent(), f.opp.position + Vector2(0, -110), 22, false, true)
 				f.shake.emit(16.0)
 		elif f.data != null and f.data.id == "c4" and (i == 2 or i == hits.size() - 1):
-			f.EloquenceBurstClass.spawn(f.get_parent(), f.opp.position + Vector2(0, -100), 22, true)
+			EloquenceBurstClass.spawn(f.get_parent(), f.opp.position + Vector2(0, -100), 22, true)
 			BinaryBurst.spawn(f.get_parent(), f.opp.position + Vector2(0, -100), 14, Color("ffd166"))
 		elif f.data != null and f.data.id == "c5" and i >= 2:
 			var pb := Projectile.new()
+			pb.visual_only = true
 			var raw_ba: AttackData = f.data.moves.get("sa", f.atk)
 			var ba: AttackData = raw_ba.clone_with_guard(4.0) if raw_ba != null else null
 			pb.setup(f, ba, int(f.facing), (float(i % 3) - 1.0) * 8.0)
@@ -223,6 +132,7 @@ static func run_domain_combo(f: Node2D) -> void:
 			f.get_parent().add_child(pb)
 		elif f.data != null and f.data.id == "c6" and i >= 2:
 			var pbot := Projectile.new()
+			pbot.visual_only = true
 			var raw_batk: AttackData = f.data.moves.get("sa", f.atk)
 			var b_atk: AttackData = raw_batk.clone_with_guard(4.0) if raw_batk != null else null
 			pbot.setup(f, b_atk, int(f.facing), randf_range(-10.0, 10.0))

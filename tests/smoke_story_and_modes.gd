@@ -339,7 +339,7 @@ static func run(t: SceneTree) -> void:
 	var arc_sel_1v1: Node = load("res://scenes/arcade_select.tscn").instantiate()
 	t.root.add_child(arc_sel_1v1)
 	await t._frames(4)
-	var arc_hex_ok: bool = (arc_sel_1v1._cards.size() == 13 and arc_sel_1v1._hex_materials.size() == 13)
+	var arc_hex_ok: bool = (arc_sel_1v1._cards.size() == 15 and arc_sel_1v1._hex_materials.size() == 15)
 	var arc_trans_ok: bool = str(arc_sel_1v1._get_preview_sprite_dir(arc_sel_1v1._chars[0])).ends_with("_domain")
 	arc_sel_1v1._confirm_current_slot()
 	t._check(arc_hex_ok and arc_trans_ok and arc_sel_1v1._diff_overlay.visible, "ArcadeSelect 1v1 usa panal hexagonal, forma transformada y abre dificultad al confirmar")
@@ -391,13 +391,44 @@ static func run(t: SceneTree) -> void:
 	await t._frames(2)
 	var wd_ok: bool = m_arc.overlay.color.a <= 0.01
 	t._check(clr_ok and wd_ok, "Overlay blanco de Dominio se limpia por completo tras KO o fin de transición")
+	# Regresión Torre Arcade: timeout compara % de vida y al ganar muestra Siguiente/Ver final (no Revancha)
+	m_arc.wins = [1, 0]
+	m_arc.mode = m_arc.M.FIGHT
+	m_arc.f1.hp = m_arc.f1.data.max_hp * 0.90
+	m_arc.f2.hp = m_arc.f2.data.max_hp * 0.85
+	if m_arc.tag_mode and m_arc.teams.size() >= 2:
+		m_arc.teams[0][1].hp = m_arc.teams[0][1].data.max_hp * 0.90
+		m_arc.teams[1][1].hp = m_arc.teams[1][1].data.max_hp * 0.85
+	m_arc._time_over()
+	await t.create_timer(1.85).timeout
+	t._check(int(m_arc.wins[0]) == 2 and m_arc.hud._btn_story_next.visible and not m_arc.hud._btn_revancha.visible, "Torre Arcade decide timeout por %% de vida y al ganar muestra Siguiente (sin Revancha)")
 	m_arc.queue_free()
 	await t._frames(3)
 
-	# Simular coronación del piso 8 -> medalla y trofeos
+	# Persistencia de progreso activo en Torre Arcade (Continuar vs Nueva Torre)
+	var saved_floor_before: int = gs.arcade_floor_idx
+	var saved_score_before: int = gs.arcade_score
+	gs.p1_id = "c5"
+	gs.p2_id = "c6"
+	gs.arcade_mode = false
+	gs.load_arcade_progress()
+	var arc_persisted_ok: bool = (gs.has_active_arcade_run() and gs.arcade_floor_idx == saved_floor_before and gs.arcade_score == saved_score_before and gs.arcade_p1_id == "c1")
+	var mm_arc_res: Node = load("res://scenes/main_menu.tscn").instantiate()
+	t.root.add_child(mm_arc_res)
+	await t._frames(2)
+	mm_arc_res._open_arcade_modal()
+	var arc_modal_resume_ok: bool = (mm_arc_res._arcade_overlay.visible and mm_arc_res._arcade_resume_box.visible and not mm_arc_res._arcade_mode_box.visible and mm_arc_res._btn_arc_continue.texture_normal != null and mm_arc_res._btn_arc_new.texture_normal != null and not mm_arc_res._arcade_lbl_summary.text.is_empty())
+	mm_arc_res._show_arcade_modes()
+	var arc_modal_new_ok: bool = (not mm_arc_res._arcade_resume_box.visible and mm_arc_res._arcade_mode_box.visible)
+	mm_arc_res.queue_free()
+	await t._frames(2)
+	var arc_resumed_ok: bool = gs.resume_arcade_run() and gs.arcade_mode and gs.p1_id == "c1" and gs.arcade_floor_idx == saved_floor_before
+	t._check(arc_persisted_ok and arc_modal_resume_ok and arc_modal_new_ok and arc_resumed_ok, "Torre Arcade guarda progreso activo en disco y MainMenu ofrece Continuar o Nueva Torre")
+
+	# Simular coronación del piso 8 -> medalla, trofeos y cierre de partida activa
 	gs.arcade_floor_idx = 7
 	var unlocked_tr: Array = gs.record_arcade_floor_win(24000, true, true)
-	t._check(gs.arcade_completed and gs.has_arcade_trophy("tower_champ") and gs.has_arcade_trophy("tag_master") and gs.has_arcade_trophy("perfect_round") and gs.has_arcade_trophy("guard_crusher") and not unlocked_tr.is_empty(), "Coronar Piso 8 registra medalla, récord y desbloquea trofeos permanentes")
+	t._check(gs.arcade_completed and not gs.has_active_arcade_run() and gs.has_arcade_trophy("tower_champ") and gs.has_arcade_trophy("tag_master") and gs.has_arcade_trophy("perfect_round") and gs.has_arcade_trophy("guard_crusher") and not unlocked_tr.is_empty(), "Coronar Piso 8 registra medalla, récord y desbloquea trofeos permanentes")
 	var arc_champ: Node = load("res://scenes/arcade_tower.tscn").instantiate()
 	t.root.add_child(arc_champ)
 	await t._frames(4)
@@ -545,3 +576,52 @@ static func run(t: SceneTree) -> void:
 		if udir != null and udir.file_exists("touch_layout.cfg"):
 			udir.remove("touch_layout.cfg")
 		gs.load_touch_layout()
+
+	# --- Regresión Lote 1: TournamentSetup hexágonos x15 sin solapamiento, HUD Game Over, has_active_arcade_run y multiplicador ---
+	var ts_node: Node = load("res://scenes/tournament_setup.tscn").instantiate()
+	t.root.add_child(ts_node)
+	await t._frames(2)
+	var ts_hex_ok: bool = (ts_node._roster_btns.size() >= 15)
+	if ts_hex_ok:
+		var centers: Array[Vector2] = []
+		for hi in ts_node._roster_btns.size():
+			centers.append(ts_node._hex_center_for(hi))
+		for hi in centers.size():
+			for hj in range(hi + 1, centers.size()):
+				if centers[hi].distance_to(centers[hj]) < 58.0:
+					ts_hex_ok = false
+					break
+	ts_node.queue_free()
+	await t._frames(2)
+
+	var prev_p1: String = str(gs.arcade_p1_id)
+	var prev_fl: Array[Dictionary] = []
+	prev_fl.assign(gs.arcade_floors)
+	var prev_comp: bool = bool(gs.arcade_completed)
+	var prev_cred: int = int(gs.arcade_credits)
+	var test_fl: Array[Dictionary] = [{"rival": "c2"}]
+	gs.arcade_p1_id = "c1"
+	gs.arcade_floors = test_fl
+	gs.arcade_completed = false
+	gs.arcade_credits = 0
+	var zero_cred_active_ok: bool = bool(gs.has_active_arcade_run())
+	gs.arcade_p1_id = prev_p1
+	gs.arcade_floors = prev_fl
+	gs.arcade_completed = prev_comp
+	gs.arcade_credits = prev_cred
+
+	var mult_ok := (
+		is_equal_approx(ArcadeTowerData.score_mult_for_difficulty(1), 1.0)
+		and is_equal_approx(ArcadeTowerData.score_mult_for_difficulty(2), 1.2)
+		and is_equal_approx(ArcadeTowerData.score_mult_for_difficulty(3), 1.5)
+		and is_equal_approx(ArcadeTowerData.score_mult_for_difficulty(4), 2.0)
+	)
+
+	var hud_go: Hud = load("res://scenes/hud.tscn").instantiate()
+	t.root.add_child(hud_go)
+	await t._frames(2)
+	hud_go.show_menu({"Menú principal": func() -> void: pass})
+	var hud_go_ok: bool = (hud_go._btn_menu.visible and not hud_go._btn_revancha.visible)
+	hud_go.queue_free()
+	await t._frames(2)
+	t._check(ts_hex_ok and zero_cred_active_ok and mult_ok and hud_go_ok, "Regresión UI/Torre: 15 hexágonos sin solapamiento, has_active_arcade_run con 0 créditos, multiplicador y Game Over sin Revancha")

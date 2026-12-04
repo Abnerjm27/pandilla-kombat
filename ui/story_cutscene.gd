@@ -43,11 +43,27 @@ func _ready() -> void:
 	_btn_skip.focus_mode = Control.FOCUS_NONE
 	_btn_skip_video.focus_mode = Control.FOCUS_NONE
 	_btn_back_hub.focus_mode = Control.FOCUS_ALL
+	ArcadeButtonStyle.apply(_btn_skip, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_skip_video, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_back_hub, "gold")
+
+	# Permitir tap/clic en cualquier zona de la pantalla móvil para saltar video o diálogo
+	for ctrl: Control in [_video_player, _dialogue_layer]:
+		if ctrl != null:
+			ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for node_path: String in ["VideoLayer/VideoBg", "VideoLayer/VideoTitleBar", "DialogueLayer/DialogueBox", "DialogueLayer/LeftPortrait", "DialogueLayer/RightPortrait"]:
+		var n := get_node_or_null(node_path) as Control
+		if n != null:
+			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_btn_skip.pressed.connect(_finish_dialogue)
-	_btn_skip_video.pressed.connect(_stop_video_and_continue)
+	_btn_skip_video.pressed.connect(func() -> void:
+		Sfx.play("ui_click")
+		_stop_video_and_continue())
 	_video_player.finished.connect(_stop_video_and_continue)
 	_btn_back_hub.pressed.connect(func() -> void:
+		if SceneTransition._busy:
+			return
 		Sfx.play("ui_click")
 		GameState.story_mode = false
 		SceneTransition.change_scene("res://scenes/story_hub.tscn"))
@@ -75,6 +91,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if _ending_layer.visible:
 		if _is_advance_event(event) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B) or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE):
 			_btn_back_hub.pressed.emit()

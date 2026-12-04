@@ -193,14 +193,14 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(floor_px != null and floor_px.has_meta("seamless_applied") and floor_px.repeat_size.x > 2500.0 and dom_floor_px != null and dom_floor_px.has_meta("seamless_applied") and dom_floor_px.repeat_size.x > 2500.0, "Escenarios base y de dominio aplican repetición en espejo sin costuras")
 	gs.selected_stage_layers = ""
 
-	# --- Prueba de selección de personajes Panal Hexagonal (13 luchadores + previews transformados) ---
+	# --- Prueba de selección de personajes Panal Hexagonal (15 luchadores + scroll vertical + previews transformados) ---
 	gs.tag_mode = false
 	gs.vs_cpu = false
 	var cs: Node = load("res://scenes/character_select.tscn").instantiate()
 	t.root.add_child(cs)
 	await t._frames(5)
 	var hex_roster: Control = cs.get_node_or_null("HexRoster") as Control
-	var grid_ok: bool = hex_roster != null and cs._cards.size() == 13
+	var grid_ok: bool = hex_roster != null and cs._hex_scroll != null and cs._cards.size() == 15 and cs.HEX_W >= 100.0
 	var volver_r: Rect2 = (cs.get_node("TopBar/BtnVolver") as Control).get_global_rect()
 	var title_r: Rect2 = (cs.get_node("TopBar/HeaderCenter/TitleLabel") as Control).get_global_rect()
 	var mode_r: Rect2 = (cs.get_node("TopBar/ModeToggleBtn") as Control).get_global_rect()
@@ -240,7 +240,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	gs.test_joy_count_override = -1
 	gs.vs_cpu = false
 	gs.refresh_input_bindings()
-	t._check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal (13 luchadores), previews transformados y avisos adaptables a mandos/móvil")
+	t._check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal grande con scroll vertical (15 luchadores), previews y avisos adaptables")
 	# Selector de escenario estilo Injustice con temporizador y respaldo aleatorio
 	cs._confirm_match()
 	await t._frames(2)
@@ -254,6 +254,25 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	cs._start_battle_background_preload("res://assets/stages/carito_cafe")
 	cs._close_stage_select()
 	t._check(st_ov_ok and st_pick_ok and st_rand_ok and not bool(cs._stage_animating), "Selector de escenario 1v1/2v2 elige mapa específico o aleatorio y precarga en segundo plano")
+	# Cuadros interactivos J1 / CPU en 1v1 para móvil
+	var confirm_r: Rect2 = cs._btn_confirmar.get_global_rect()
+	var slots_1v1_ok: bool = cs._tag_deck.visible and cs._slot_btns.size() == 2
+	for sb1v1 in cs._slot_btns:
+		var sr1: Rect2 = (sb1v1 as Control).get_global_rect()
+		if sr1.intersects(p1_r) or sr1.intersects(p2_r) or sr1.intersects(confirm_r):
+			slots_1v1_ok = false
+	gs.vs_cpu = true
+	cs._p1_locked_slots[0] = false
+	cs._p2_locked_slots[0] = false
+	cs._active_slot_owner = 1
+	var prev_p1_idx: int = cs._p1_idx
+	cs._slot_btns[1].pressed.emit()
+	await t._frames(1)
+	cs._pick(4)
+	await t._frames(1)
+	var pick_cpu_ok: bool = (cs._p2_idx == 4 and cs._p1_idx == prev_p1_idx)
+	gs.vs_cpu = false
+	t._check(slots_1v1_ok and pick_cpu_ok, "Selector 1v1 muestra 2 cuadros J1/CPU centrados y permite cambiar al rival CPU directamente")
 	cs.queue_free()
 	await t._frames(5)
 	gs.tag_mode = true
@@ -285,10 +304,10 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var opp8: Fighter = m_caro.f2
 	p8.position.x = -120.0
 	opp8.position.x = 120.0
-	t._check(p8.rig != null and p8._domain_frames != null and p8.carito_aura != null, "Carito carga sprites base, Transformación Gatuna y CaritoAura")
+	t._check(p8.rig != null and p8._domain_frames != null and p8.active_aura != null, "Carito carga sprites base, Transformación Gatuna y CaritoAura")
 	p8.hp = 850.0
-	p8._coffee_cat()
-	t._check(p8.hp > 850.0 and p8.coffee_time > 0.0 and p8.carito_aura.active, "Carito 'Arte Latte Perfecto' cura, da velocidad y activa CaritoAura")
+	p8.trigger_special_effect("coffee_cat")
+	t._check(p8.hp > 850.0 and p8.coffee_time > 0.0 and bool(p8.active_aura.get("active")), "Carito 'Arte Latte Perfecto' cura, da velocidad y activa CaritoAura")
 	var hp_c8_0 := opp8.hp
 	p8.start_attack("sa")
 	await t._frames(40)
@@ -301,7 +320,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(opp8.hp < hp_c8_1, "Carito '¡Michi al Ataque!' hace que el gatito salte y arañe al rival (%.0f -> %.0f)" % [hp_c8_1, opp8.hp])
 	p8.meter = 100.0
 	p8.start_domain()
-	t._check(p8.domain_on and p8.carito_aura.neko_mode and p8.rig.sprite_frames == p8._domain_frames, "Dominio de Carito 'Santuario Neko-Barista' activa Transformación Gatuna")
+	t._check(p8.domain_on and p8.is_aura_domain_mode() and p8.rig.sprite_frames == p8._domain_frames, "Dominio de Carito 'Santuario Neko-Barista' activa Transformación Gatuna")
 	p8.end_domain()
 	t._check(not p8.domain_on and p8.transform_time > 0.0 and p8.rig.sprite_frames == p8._domain_frames, "Carito mantiene su Transformación Gatuna tras acabar el dominio (%.1fs)" % p8.transform_time)
 	t._check(not MatchIntro.find_intro_video("carito").is_empty() and not MatchIntro.find_domain_video("carito").is_empty() and not MatchIntro.find_fatality_video("carito").is_empty(), "Videos de Carito instalados (intro, domain, fatality .ogv)")
@@ -336,7 +355,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	pj.position.x = -120.0
 	oppj.position.x = 120.0
 	var hp_j0 := oppj.hp
-	pj._curse_16()
+	pj.trigger_special_effect("curse_16")
 	t._check(pj.fusion_16_active and pj.fusion_16_timer > 0.0, "Juls activa convergencia de 10♠ y 6♥")
 	await t._frames(120)
 	t._check(not pj.fusion_16_active and oppj.hp < hp_j0 - 140.0, "Juls fusiona 10 + 6 = 16 y dispara GETSUGA 16 impactando fuerte (%.0f -> %.0f)" % [hp_j0, oppj.hp])
@@ -356,10 +375,10 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var opp9: Fighter = m_ron.f2
 	p9.position.x = -120.0
 	opp9.position.x = 120.0
-	t._check(p9.rig != null and p9._domain_frames != null and p9.ronald_aura != null, "Ronald carga sprites base, Transformación Disco 80s y RonaldAura")
+	t._check(p9.rig != null and p9._domain_frames != null and p9.active_aura != null, "Ronald carga sprites base, Transformación Disco 80s y RonaldAura")
 	p9.hp = 850.0
-	p9._disco_beat()
-	t._check(p9.hp > 850.0 and p9.coffee_time > 0.0 and p9.ronald_aura.active, "Ronald 'Subir el Beat' cura, da velocidad y activa RonaldAura")
+	p9.trigger_special_effect("disco_beat")
+	t._check(p9.hp > 850.0 and p9.coffee_time > 0.0 and bool(p9.active_aura.get("active")), "Ronald 'Subir el Beat' cura, da velocidad y activa RonaldAura")
 	var hp_c9_0 := opp9.hp
 	p9.start_attack("sa")
 	await t._frames(40)
@@ -372,7 +391,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(opp9.hp < hp_c9_1, "Ronald 'Pista Electrizante' detona y lanza al rival (%.0f -> %.0f)" % [hp_c9_1, opp9.hp])
 	p9.meter = 100.0
 	p9.start_domain()
-	t._check(p9.domain_on and p9.ronald_aura.active and p9.rig.sprite_frames == p9._domain_frames, "Dominio de Ronald 'Fiebre Disco 80s' activa Transformación 80s")
+	t._check(p9.domain_on and bool(p9.active_aura.get("active")) and p9.rig.sprite_frames == p9._domain_frames, "Dominio de Ronald 'Fiebre Disco 80s' activa Transformación 80s")
 	p9.end_domain()
 	t._check(not p9.domain_on and p9.transform_time > 0.0 and p9.rig.sprite_frames == p9._domain_frames, "Ronald mantiene su Transformación Disco 80s tras acabar el dominio (%.1fs)" % p9.transform_time)
 	t._check(not MatchIntro.find_intro_video("ronald").is_empty() and not MatchIntro.find_domain_video("ronald").is_empty() and not MatchIntro.find_fatality_video("ronald").is_empty(), "Videos de Ronald instalados (intro, domain, fatality .ogv)")
@@ -472,7 +491,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(not pmig.goddess_rig.visible, "Diosa Amor se oculta cuando Miguel entra en HITSTUN")
 	pmig.state = Fighter.S.IDLE
 	pmig.end_domain()
-	t._check(not pmig.domain_on and pmig.transform_time > 0.0 and pmig.transform_time <= 5.0 and pmig.rig.sprite_frames == pmig._domain_frames and pmig.eloquence_aura.active, "Miguel mantiene Transformación Arcano + Diosa tras acabar el dominio (5.0s)")
+	t._check(not pmig.domain_on and pmig.transform_time > 0.0 and pmig.transform_time <= 5.0 and pmig.rig.sprite_frames == pmig._domain_frames and bool(pmig.active_aura.get("active")), "Miguel mantiene Transformación Arcano + Diosa tras acabar el dominio (5.0s)")
 	t._check(not MatchIntro.find_domain_video("miguel").is_empty() and not MatchIntro.find_fatality_video("miguel", true).is_empty(), "Videos de Miguel transformado instalados (domain, fatality_domain .ogv)")
 	m_mig.queue_free()
 	await t._frames(3)
@@ -489,10 +508,10 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var oppf: Fighter = m_fab.f2
 	pfab.position.x = -120.0
 	oppf.position.x = 120.0
-	t._check(pfab.rig != null and pfab._domain_frames != null and pfab.fabian_aura != null, "Fabian carga sprites base, Transformación Mugetsu y FabianAura separada")
+	t._check(pfab.rig != null and pfab._domain_frames != null and pfab.active_aura != null, "Fabian carga sprites base, Transformación Mugetsu y FabianAura separada")
 	pfab.hp = 850.0
-	pfab._fabian_zen()
-	t._check(pfab.hp > 850.0 and pfab.coffee_time > 0.0 and pfab.fabian_aura.active and not pfab.fabian_aura.mugetsu_mode, "Fabian 'Arquitectura Zen' cura, da velocidad y activa FabianAura base encima")
+	pfab.trigger_special_effect("fabian_zen")
+	t._check(pfab.hp > 850.0 and pfab.coffee_time > 0.0 and bool(pfab.active_aura.get("active")) and not pfab.is_aura_domain_mode(), "Fabian 'Arquitectura Zen' cura, da velocidad y activa FabianAura base encima")
 	var hp_f0 := oppf.hp
 	pfab.start_attack("sa")
 	await t._frames(40)
@@ -505,9 +524,9 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(oppf.hp < hp_f1, "Fabian 'Arquitectura de Variables' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_f1, oppf.hp])
 	pfab.meter = 100.0
 	pfab.start_domain()
-	t._check(pfab.domain_on and pfab.fabian_aura.active and pfab.fabian_aura.mugetsu_mode and pfab.rig.sprite_frames == pfab._domain_frames, "Dominio de Fabian 'Arquitectura Final: Mugetsu' activa Transformación y aura Mugetsu")
+	t._check(pfab.domain_on and bool(pfab.active_aura.get("active")) and pfab.is_aura_domain_mode() and pfab.rig.sprite_frames == pfab._domain_frames, "Dominio de Fabian 'Arquitectura Final: Mugetsu' activa Transformación y aura Mugetsu")
 	pfab.end_domain()
-	t._check(not pfab.domain_on and pfab.transform_time > 0.0 and pfab.rig.sprite_frames == pfab._domain_frames and pfab.fabian_aura.mugetsu_mode, "Fabian mantiene Transformación Mugetsu tras acabar dominio (%.1fs)" % pfab.transform_time)
+	t._check(not pfab.domain_on and pfab.transform_time > 0.0 and pfab.rig.sprite_frames == pfab._domain_frames and pfab.is_aura_domain_mode(), "Fabian mantiene Transformación Mugetsu tras acabar dominio (%.1fs)" % pfab.transform_time)
 	t._check(not MatchIntro.find_intro_video("fabian").is_empty() and not MatchIntro.find_domain_video("fabian").is_empty() and not MatchIntro.find_fatality_video("fabian", false).is_empty() and not MatchIntro.find_fatality_video("fabian", true).is_empty(), "Videos de Fabian instalados (intro, domain, fatality, fatality_domain .ogv)")
 	m_fab.mode = m_fab.M.FINISH
 	oppf.visible = true
@@ -528,10 +547,10 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var oppsan: Fighter = m_san.f2
 	psan.position.x = -120.0
 	oppsan.position.x = 120.0
-	t._check(psan.rig != null and psan._domain_frames != null and psan.santiago_aura != null and psan.santiago_aura.z_index == -1, "Santiago carga sprites base, Transformación Titán y SantiagoAura detrás del sprite")
+	t._check(psan.rig != null and psan._domain_frames != null and psan.active_aura != null and psan.active_aura.z_index == -1, "Santiago carga sprites base, Transformación Titán y SantiagoAura detrás del sprite")
 	psan.hp = 900.0
-	psan._santiago_preworkout()
-	t._check(psan.hp > 900.0 and psan.coffee_time > 0.0 and psan.santiago_aura.active and not psan.santiago_aura.titan_mode, "Santiago 'Pre-Entreno' cura, da velocidad y activa SantiagoAura base detrás")
+	psan.trigger_special_effect("santiago_preworkout")
+	t._check(psan.hp > 900.0 and psan.coffee_time > 0.0 and bool(psan.active_aura.get("active")) and not psan.is_aura_domain_mode(), "Santiago 'Pre-Entreno' cura, da velocidad y activa SantiagoAura base detrás")
 	var hp_s0 := oppsan.hp
 	psan.start_attack("sa")
 	await t._frames(40)
@@ -544,9 +563,9 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(oppsan.hp < hp_s1, "Santiago 'Récord Personal' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_s1, oppsan.hp])
 	psan.meter = 100.0
 	psan.start_domain()
-	t._check(psan.domain_on and psan.santiago_aura.active and psan.santiago_aura.titan_mode and psan.rig.sprite_frames == psan._domain_frames, "Dominio de Santiago 'Templo del Hierro' activa Transformación Toji/Titán y aura")
+	t._check(psan.domain_on and bool(psan.active_aura.get("active")) and psan.is_aura_domain_mode() and psan.rig.sprite_frames == psan._domain_frames, "Dominio de Santiago 'Templo del Hierro' activa Transformación Toji/Titán y aura")
 	psan.end_domain()
-	t._check(not psan.domain_on and psan.transform_time > 0.0 and psan.rig.sprite_frames == psan._domain_frames and psan.santiago_aura.titan_mode, "Santiago mantiene Transformación Titán tras acabar dominio (%.1fs)" % psan.transform_time)
+	t._check(not psan.domain_on and psan.transform_time > 0.0 and psan.rig.sprite_frames == psan._domain_frames and psan.is_aura_domain_mode(), "Santiago mantiene Transformación Titán tras acabar dominio (%.1fs)" % psan.transform_time)
 	t._check(not MatchIntro.find_intro_video("santiago").is_empty() and not MatchIntro.find_domain_video("santiago").is_empty() and not MatchIntro.find_fatality_video("santiago", false).is_empty() and not MatchIntro.find_fatality_video("santiago", true).is_empty(), "Videos de Santiago instalados (intro, domain, fatality, fatality_domain .ogv)")
 	m_san.mode = m_san.M.FINISH
 	oppsan.visible = true
@@ -567,10 +586,10 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var oppbor: Fighter = m_bor.f2
 	pbor.position.x = -120.0
 	oppbor.position.x = 120.0
-	t._check(pbor.rig != null and pbor._domain_frames != null and pbor.borrego_aura != null and pbor.borrego_aura.z_index == -1, "Borrego carga sprites base, Transformación Serafín y BorregoAura detrás del sprite")
+	t._check(pbor.rig != null and pbor._domain_frames != null and pbor.active_aura != null and pbor.active_aura.z_index == -1, "Borrego carga sprites base, Transformación Serafín y BorregoAura detrás del sprite")
 	pbor.hp = 900.0
-	pbor._borrego_siesta()
-	t._check(pbor.hp > 900.0 and pbor.coffee_time > 0.0 and pbor.borrego_aura.active and not pbor.borrego_aura.angel_mode, "Borrego 'Siesta Estratégica' cura, da velocidad y activa BorregoAura base detrás")
+	pbor.trigger_special_effect("borrego_siesta")
+	t._check(pbor.hp > 900.0 and pbor.coffee_time > 0.0 and bool(pbor.active_aura.get("active")) and not pbor.is_aura_domain_mode(), "Borrego 'Siesta Estratégica' cura, da velocidad y activa BorregoAura base detrás")
 	var hp_b0 := oppbor.hp
 	pbor.start_attack("sa")
 	await t._frames(40)
@@ -583,9 +602,9 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(oppbor.hp < hp_b1, "Borrego 'Sello Celestial' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_b1, oppbor.hp])
 	pbor.meter = 100.0
 	pbor.start_domain()
-	t._check(pbor.domain_on and pbor.borrego_aura.active and pbor.borrego_aura.angel_mode and pbor.rig.sprite_frames == pbor._domain_frames, "Dominio de Borrego 'Santuario del Séptimo Descanso' activa Ángel Sereno y alas aura")
+	t._check(pbor.domain_on and bool(pbor.active_aura.get("active")) and pbor.is_aura_domain_mode() and pbor.rig.sprite_frames == pbor._domain_frames, "Dominio de Borrego 'Santuario del Séptimo Descanso' activa Ángel Sereno y alas aura")
 	pbor.end_domain()
-	t._check(not pbor.domain_on and pbor.transform_time > 0.0 and pbor.rig.sprite_frames == pbor._domain_frames and pbor.borrego_aura.angel_mode, "Borrego mantiene Transformación Serafín tras acabar dominio (%.1fs)" % pbor.transform_time)
+	t._check(not pbor.domain_on and pbor.transform_time > 0.0 and pbor.rig.sprite_frames == pbor._domain_frames and pbor.is_aura_domain_mode(), "Borrego mantiene Transformación Serafín tras acabar dominio (%.1fs)" % pbor.transform_time)
 	t._check(not MatchIntro.find_intro_video("borrego").is_empty() and not MatchIntro.find_domain_video("borrego").is_empty() and not MatchIntro.find_fatality_video("borrego", false).is_empty() and not MatchIntro.find_fatality_video("borrego", true).is_empty(), "Videos de Borrego instalados (intro, domain, fatality, fatality_domain .ogv)")
 	pbor.meter = 40.0
 	m_bor._on_domain_requested(pbor)
@@ -627,11 +646,11 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	m_bor.queue_free()
 	await t._frames(3)
 
-	# --- Wilson ("Cumbre Sin Caretas", c13: Versus + Arcade únicamente, excluido de Modo Historia) ---
+	# --- Wilson, Sergio y Miss English (c13-c15: Versus + Arcade únicamente, excluidos de Modo Historia) ---
 	var story_ids := []
 	for sc_c: CharacterData in Roster.get_story_roster():
 		story_ids.append(sc_c.id)
-	t._check(Roster.get_all().size() == 13 and not ("c13" in story_ids), "Wilson (c13) entra en plantel general (13) pero queda excluido de Modo Historia (12)")
+	t._check(Roster.get_all().size() == 15 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids), "Wilson (c13), Sergio (c14) y Miss English (c15) entran en plantel general (15) pero quedan fuera de Modo Historia (12)")
 	gs.p1_id = "c13"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -643,10 +662,10 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var oppwil: Fighter = m_wil.f2
 	pwil.position.x = -120.0
 	oppwil.position.x = 120.0
-	t._check(pwil.rig != null and pwil._domain_frames != null and pwil.wilson_aura != null and pwil.wilson_aura.z_index == -1 and pwil._base_frames.has_animation("intro") and pwil._base_frames.has_animation("throw") and pwil._domain_frames.has_animation("throw"), "Wilson carga sprites base, Transformación Cumbre, throw y WilsonAura detrás del sprite")
+	t._check(pwil.rig != null and pwil._domain_frames != null and pwil.active_aura != null and pwil.active_aura.z_index == -1 and pwil._base_frames.has_animation("intro") and pwil._base_frames.has_animation("throw") and pwil._domain_frames.has_animation("throw"), "Wilson carga sprites base, Transformación Cumbre, throw y WilsonAura detrás del sprite")
 	pwil.hp = 900.0
-	pwil._wilson_segundo_aire()
-	t._check(pwil.hp > 900.0 and pwil.coffee_time > 0.0 and pwil.wilson_aura.active and not pwil.wilson_aura.summit_mode, "Wilson 'Segundo Aire' cura, da velocidad y activa WilsonAura base detrás")
+	pwil.trigger_special_effect("wilson_segundo_aire")
+	t._check(pwil.hp > 900.0 and pwil.coffee_time > 0.0 and bool(pwil.active_aura.get("active")) and not pwil.is_aura_domain_mode(), "Wilson 'Segundo Aire' cura, da velocidad y activa WilsonAura base detrás")
 	var hp_w0 := oppwil.hp
 	pwil.start_attack("sa")
 	await t._frames(40)
@@ -659,13 +678,91 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(oppwil.hp < hp_w1, "Wilson '¡Fuera Caretas!' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_w1, oppwil.hp])
 	pwil.meter = 100.0
 	pwil.start_domain()
-	t._check(pwil.domain_on and pwil.wilson_aura.active and pwil.wilson_aura.summit_mode and pwil.rig.sprite_frames == pwil._domain_frames and ResourceLoader.exists("res://assets/stages/wilson_domain/sky.png") and ResourceLoader.exists("res://assets/stages/wilson_domain/floor.png"), "Dominio de Wilson 'Cumbre Sin Caretas' activa transformación, aura y escenario andino")
+	t._check(pwil.domain_on and bool(pwil.active_aura.get("active")) and pwil.is_aura_domain_mode() and pwil.rig.sprite_frames == pwil._domain_frames and ResourceLoader.exists("res://assets/stages/wilson_domain/sky.png") and ResourceLoader.exists("res://assets/stages/wilson_domain/floor.png"), "Dominio de Wilson 'Cumbre Sin Caretas' activa transformación, aura y escenario andino")
 	pwil.end_domain()
-	t._check(not pwil.domain_on and pwil.transform_time > 0.0 and pwil.rig.sprite_frames == pwil._domain_frames and pwil.wilson_aura.summit_mode, "Wilson mantiene Transformación Cumbre tras acabar dominio (%.1fs)" % pwil.transform_time)
+	t._check(not pwil.domain_on and pwil.transform_time > 0.0 and pwil.rig.sprite_frames == pwil._domain_frames and pwil.is_aura_domain_mode(), "Wilson mantiene Transformación Cumbre tras acabar dominio (%.1fs)" % pwil.transform_time)
 	t._check(not MatchIntro.find_intro_video("wilson").is_empty() and not MatchIntro.find_domain_video("wilson").is_empty() and not MatchIntro.find_fatality_video("wilson", false).is_empty() and not MatchIntro.find_fatality_video("wilson", true).is_empty(), "Videos de Wilson instalados (intro, domain, fatality, fatality_domain .ogv)")
 	m_wil.mode = m_wil.M.FINISH
 	oppwil.visible = true
 	await m_wil._do_fatality(pwil, oppwil)
 	t._check(not oppwil.visible and int(m_wil.mode) == m_wil.M.OVER, "Fatality de Wilson 'Avalancha Sin Filtros' completa")
 	m_wil.queue_free()
+	await t._frames(3)
+
+	# --- Sergio ("Gótico Neón 39", c14) ---
+	gs.p1_id = "c14"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_ser: Node = load("res://scenes/match.tscn").instantiate()
+	m_ser.skip_intro = true
+	t.root.add_child(m_ser)
+	await t._frames(100)
+	var pser: Fighter = m_ser.f1
+	var oppser: Fighter = m_ser.f2
+	pser.position.x = -120.0
+	oppser.position.x = 120.0
+	t._check(pser.rig != null and pser._domain_frames != null and pser.active_aura != null and pser.active_aura.z_index == -1 and pser._base_frames.has_animation("intro") and pser._base_frames.has_animation("throw") and pser._domain_frames.has_animation("throw"), "Sergio carga sprites base, Transformación Gótico Neón 39, intro, throw y SergioAura detrás del sprite")
+	pser.hp = 900.0
+	pser.trigger_special_effect("sergio_playlist")
+	t._check(pser.hp > 900.0 and pser.coffee_time > 0.0 and bool(pser.active_aura.get("active")) and not pser.is_aura_domain_mode(), "Sergio 'Playlist Aesthetic' cura, da velocidad y activa SergioAura base detrás")
+	var hp_sr0 := oppser.hp
+	pser.start_attack("sa")
+	await t._frames(40)
+	t._check(oppser.hp < hp_sr0, "Sergio 'Frecuencia 39' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_sr0, oppser.hp])
+	var hp_sr1 := oppser.hp
+	pser.start_attack("sd")
+	await t._frames(15)
+	oppser.position.x = pser.position.x + 190.0
+	await t._frames(20)
+	t._check(oppser.hp < hp_sr1, "Sergio 'Sello Sintético' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_sr1, oppser.hp])
+	pser.meter = 100.0
+	pser.start_domain()
+	t._check(pser.domain_on and bool(pser.active_aura.get("active")) and pser.is_aura_domain_mode() and pser.rig.sprite_frames == pser._domain_frames and ResourceLoader.exists("res://assets/stages/sergio_domain/sky.png") and ResourceLoader.exists("res://assets/stages/sergio_domain/floor.png"), "Dominio de Sergio 'Catedral Sintética 39' activa transformación, aura y escenario")
+	pser.end_domain()
+	t._check(not pser.domain_on and pser.transform_time > 0.0 and pser.rig.sprite_frames == pser._domain_frames and pser.is_aura_domain_mode(), "Sergio mantiene Transformación Gótico Neón 39 tras acabar dominio (%.1fs)" % pser.transform_time)
+	t._check(not MatchIntro.find_intro_video("sergio").is_empty() and not MatchIntro.find_domain_video("sergio").is_empty() and not MatchIntro.find_fatality_video("sergio", false).is_empty() and not MatchIntro.find_fatality_video("sergio", true).is_empty(), "Videos de Sergio instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_ser.mode = m_ser.M.FINISH
+	oppser.visible = true
+	await m_ser._do_fatality(pser, oppser)
+	t._check(not oppser.visible and int(m_ser.mode) == m_ser.M.OVER, "Fatality de Sergio 'Réquiem 39' completa")
+	m_ser.queue_free()
+	await t._frames(3)
+
+	# --- Miss English ("Queen of English", c15) ---
+	gs.p1_id = "c15"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_me: Node = load("res://scenes/match.tscn").instantiate()
+	m_me.skip_intro = true
+	t.root.add_child(m_me)
+	await t._frames(100)
+	var pme: Fighter = m_me.f1
+	var oppme: Fighter = m_me.f2
+	pme.position.x = -120.0
+	oppme.position.x = 120.0
+	t._check(pme.rig != null and pme._domain_frames != null and pme.active_aura != null and pme.active_aura.z_index == -1 and pme._base_frames.has_animation("intro") and pme._base_frames.has_animation("throw") and pme._domain_frames.has_animation("throw"), "Miss English carga sprites base, Transformación Queen of English, intro, throw y MissEnglishAura detrás")
+	pme.hp = 900.0
+	pme.trigger_special_effect("miss_english_break")
+	t._check(pme.hp > 900.0 and pme.coffee_time > 0.0 and bool(pme.active_aura.get("active")) and not pme.is_aura_domain_mode(), "Miss English 'Break Time!' cura, da velocidad y activa MissEnglishAura base detrás")
+	var hp_me0 := oppme.hp
+	pme.start_attack("sa")
+	await t._frames(40)
+	t._check(oppme.hp < hp_me0, "Miss English '¡Verb To Be!' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_me0, oppme.hp])
+	var hp_me1 := oppme.hp
+	pme.start_attack("sd")
+	await t._frames(15)
+	oppme.position.x = pme.position.x + 190.0
+	await t._frames(20)
+	t._check(oppme.hp < hp_me1, "Miss English 'Pop Quiz!' trampa detona y lanza al rival (%.0f -> %.0f)" % [hp_me1, oppme.hp])
+	pme.meter = 100.0
+	pme.start_domain()
+	t._check(pme.domain_on and bool(pme.active_aura.get("active")) and pme.is_aura_domain_mode() and pme.rig.sprite_frames == pme._domain_frames and ResourceLoader.exists("res://assets/stages/miss_english_domain/sky.png") and ResourceLoader.exists("res://assets/stages/miss_english_domain/floor.png"), "Dominio de Miss English 'London Classroom' activa transformación, aura y escenario")
+	pme.end_domain()
+	t._check(not pme.domain_on and pme.transform_time > 0.0 and pme.rig.sprite_frames == pme._domain_frames and pme.is_aura_domain_mode(), "Miss English mantiene Transformación Queen of English tras acabar dominio (%.1fs)" % pme.transform_time)
+	t._check(not MatchIntro.find_intro_video("miss_english").is_empty() and not MatchIntro.find_domain_video("miss_english").is_empty() and not MatchIntro.find_fatality_video("miss_english", false).is_empty() and not MatchIntro.find_fatality_video("miss_english", true).is_empty(), "Videos de Miss English instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_me.mode = m_me.M.FINISH
+	oppme.visible = true
+	await m_me._do_fatality(pme, oppme)
+	t._check(not oppme.visible and int(m_me.mode) == m_me.M.OVER, "Fatality de Miss English 'Final Oral Exam!' completa")
+	m_me.queue_free()
 	await t._frames(3)

@@ -44,7 +44,7 @@ func _ready() -> void:
 			var path := "res://assets/sfx/%s%s" % [sname, ext]
 			if ResourceLoader.exists(path):
 				var st := load(path) as AudioStream
-				if st is AudioStreamOggVorbis:
+				if st is AudioStreamOggVorbis and sname.begins_with("bgm_"):
 					(st as AudioStreamOggVorbis).loop = true
 				_streams[sname] = st
 				break
@@ -66,9 +66,31 @@ func _ready() -> void:
 	add_child(_bgm_player)
 
 
+func _stop_all_audio() -> void:
+	_current_bgm = ""
+	if _duck_tween != null:
+		_duck_tween.kill()
+		_duck_tween = null
+	if _bgm_player != null:
+		_bgm_player.stop()
+		_bgm_player.stream = null
+	for p in _pool:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_stop_all_audio()
+
+
 func _exit_tree() -> void:
 	if _inst == self:
 		_inst = null
+	_stop_all_audio()
+	_pool.clear()
+	_streams.clear()
 
 
 static func play(sound_name: String, vol_db: float = 0.0, pitch_var: float = 0.06) -> void:
@@ -84,6 +106,8 @@ static func play_bgm(bgm_name: String, vol_db: float = -6.0) -> void:
 
 
 func _play_local(sound_name: String, vol_db: float, pitch_var: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	var stream: AudioStream = _streams.get(sound_name, null)
 	if stream == null or _pool.is_empty():
 		return
@@ -103,6 +127,8 @@ func _play_bgm_local(bgm_name: String, vol_db: float) -> void:
 	if stream == null:
 		return
 	_current_bgm = bgm_name
+	if DisplayServer.get_name() == "headless":
+		return
 	_bgm_player.stream = stream
 	_bgm_player.volume_db = vol_db
 	_bgm_player.play()

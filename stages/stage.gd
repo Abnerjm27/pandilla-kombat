@@ -108,7 +108,7 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 		var s: float = float(d[4]) / maxf(1.0, float(tex.get_height()))
 		var scaled_w := float(tex.get_width()) * s
 		px.repeat_size = Vector2(scaled_w, 0.0)
-		px.repeat_times = 3
+		px.repeat_times = 1
 		var sp := Sprite2D.new()
 		sp.texture = tex
 		sp.scale = Vector2(s, s)
@@ -159,7 +159,7 @@ func _make_seamless_parallax(px: Parallax2D, skip_mirror: bool) -> void:
 		return
 	if skip_mirror:
 		px.repeat_size = Vector2(maxf(w + 260.0, 1720.0), 0.0)
-		px.repeat_times = 3
+		px.repeat_times = 2
 		return
 	for sp in orig_sprites:
 		var sp_m := Sprite2D.new()
@@ -170,7 +170,7 @@ func _make_seamless_parallax(px: Parallax2D, skip_mirror: bool) -> void:
 		sp_m.position = Vector2(sp.position.x + w, sp.position.y)
 		px.add_child(sp_m)
 	px.repeat_size = Vector2(w * 2.0, 0.0)
-	px.repeat_times = 3
+	px.repeat_times = 1
 
 
 func _setup_image_stage(img_path: String, pal: Dictionary) -> void:
@@ -185,7 +185,7 @@ func _setup_image_stage(img_path: String, pal: Dictionary) -> void:
 	var s := 740.0 / maxf(1.0, th)
 	var scaled_w := tw * s
 	px.repeat_size = Vector2(scaled_w * 2.0, 0.0)
-	px.repeat_times = 3
+	px.repeat_times = 1
 	for k in 2:
 		var sp := Sprite2D.new()
 		sp.texture = tex

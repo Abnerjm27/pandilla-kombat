@@ -1,13 +1,11 @@
 class_name VistoTrap
-extends Node2D
+extends FloorTrapBase
 ## Trampa de Cetina ("¡Visto ✓✓ y Charco!"):
 ## Doble visto azul de WhatsApp '✓✓' flotante con pulso cardíaco (latido),
 ## círculo de advertencia y campo de detonación de desamor (heartbreak).
 
-var owner_f: Fighter
-var life: float = 6.5
-var width: float = 195.0
-var triggered: bool = false
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 var _frames: Array[Texture2D] = []
 
 var col_wa_blue: Color = Color("38bdf8")
@@ -20,42 +18,18 @@ var col_amber: Color = Color("f59e0b")
 
 
 func setup(f: Fighter) -> void:
-	owner_f = f
-	z_index = 5
-	add_to_group("projectiles")
-	for i in 8:
-		var p := "res://assets/vfx/cetina/visto_%02d.png" % i
-		if ResourceLoader.exists(p):
-			_frames.append(load(p) as Texture2D)
+	_init_trap(f, 5)
+	life = 6.5
+	width = 195.0
+	_frames = VfxCacheClass.get_seq("res://assets/vfx/cetina/visto_%02d.png")
 
 
-func _physics_process(delta: float) -> void:
-	if owner_f == null or not owner_f.active:
-		return
-	life -= delta
-	if life <= 0.0:
-		queue_free()
-		return
-	if not triggered:
-		var target := owner_f.opp
-		if target != null and target.grounded() and absf(target.position.x - position.x) < width * 0.5:
-			if not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-				triggered = true
-				var a := AttackData.new()
-				a.key = "visto_trap"
-				a.damage = 72.0
-				a.hitstun = 24
-				a.blockstun = 12
-				a.knockback = 240.0
-				a.launch = 360.0
-				target.take_hit(owner_f, a)
-				target.slow_time = maxf(target.slow_time, 2.2)
-				Sfx.play("puddle_splash")
-				BinaryBurst.spawn(get_parent(), position + Vector2(0, -35), 16, Color("38bdf8"))
-				owner_f.spark.emit(position + Vector2(0, -60), "¡IGNORADO ✓✓!", Color("fb7185"))
-				queue_free()
-				return
-	queue_redraw()
+func _on_triggered(target: Fighter) -> void:
+	_apply_trap_hit(target, "visto_trap", 72.0, 24, 12, 240.0, 360.0, 2.2)
+	Sfx.play("puddle_splash")
+	BinaryBurst.spawn(get_parent(), position + Vector2(0, -35), 16, Color("38bdf8"))
+	owner_f.spark.emit(position + Vector2(0, -60), "¡IGNORADO ✓✓!", Color("fb7185"))
+	queue_free()
 
 
 func _draw() -> void:
@@ -67,15 +41,15 @@ func _draw() -> void:
 	var beat := pow(maxf(0.0, sin(beat_phase)), 6.0) + 0.45 * pow(maxf(0.0, sin(beat_phase - 0.4)), 6.0)
 	var pulse := 1.0 + beat * 0.22
 
-	# 1. Campo de detonación de desamor (Heartbreak Detonation Field en el suelo)
-	_draw_heartbreak_field(t, a, pulse)
-
-	# 2. Textura animada de 8 frames si está disponible
+	# 1. Textura animada de 8 frames si está disponible
 	if not _frames.is_empty():
 		var idx_v := int(t * 2.5) % mini(6, _frames.size())
 		var ftex: Texture2D = _frames[idx_v]
 		draw_texture_rect(ftex, Rect2(-95, -140, 190, 155), false, Color(1, 1, 1, 0.92 * a))
 		return
+
+	# 2. Campo de detonación de desamor (Heartbreak Detonation Field en el suelo)
+	_draw_heartbreak_field(t, a, pulse)
 
 	# 3. Círculo de advertencia en perspectiva
 	_draw_warning_circle(t, a, pulse)

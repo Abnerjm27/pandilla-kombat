@@ -111,7 +111,7 @@ static func run(t: SceneTree) -> Dictionary:
 	t._check(int(m.mode) == 2, "se activa la expansión de Abner (modo DOMAIN)")
 	await t.create_timer(5.0).timeout
 	t._check(a.domain_on, "buff de dominio activo en Abner")
-	t._check(a.saiyan_aura != null and a.saiyan_aura.active, "Abner activa BinarySaiyanAura")
+	t._check(a.active_aura != null and bool(a.active_aura.get("active")), "Abner activa BinarySaiyanAura")
 	t._check(b.hp < b.data.max_hp - 100.0, "combo de dominio de Abner hizo daño (%.0f)" % b.hp)
 	a.domain_time = 0.05
 	a.hit_stop = 0
@@ -127,7 +127,7 @@ static func run(t: SceneTree) -> Dictionary:
 	t._check(int(m.mode) == 2, "se activa la expansión de Juls 'Mesa Final' (modo DOMAIN)")
 	await t.create_timer(5.0).timeout
 	t._check(b.domain_on, "buff de dominio activo en Juls")
-	t._check(b.card_aura != null and b.card_aura.active, "Juls activa CardGamblerAura (tormenta de cartas y sumas de 16)")
+	t._check(b.active_aura != null and bool(b.active_aura.get("active")), "Juls activa CardGamblerAura (tormenta de cartas y sumas de 16)")
 	t._check(a.hp < a.data.max_hp - 80.0, "combo de dominio de Juls hizo daño (%.0f)" % a.hp)
 	b.domain_time = 0.05
 	await t._frames(10)
@@ -160,15 +160,15 @@ static func run(t: SceneTree) -> Dictionary:
 	a.meter = 100.0
 	m._on_domain_requested(a)
 	await t.create_timer(4.8).timeout
-	t._check(a.domain_on and a.stress_aura != null and a.stress_aura.active, "Negro activa dominio 'YA ME ESTRESÉ' y StressPurpleAura")
+	t._check(a.domain_on and a.active_aura != null and bool(a.active_aura.get("active")), "Negro activa dominio 'YA ME ESTRESÉ' y StressPurpleAura")
 	t._check(b.hp < opp_hp_before - 80.0, "combo de dominio y balonazos de Negro hizo daño (%.0f -> %.0f)" % [opp_hp_before, b.hp])
 	a.domain_time = 0.05
 	await t._frames(10)
-	t._check(not a.domain_on and a.transform_time > 0.0 and a.transform_time <= 5.0 and a.stress_aura.active, "el dominio de Negro termina pero mantiene Transformación Demonio Morado (5.0s)")
+	t._check(not a.domain_on and a.transform_time > 0.0 and a.transform_time <= 5.0 and bool(a.active_aura.get("active")), "el dominio de Negro termina pero mantiene Transformación Demonio Morado (5.0s)")
 	a.rage_time = 0.0
 	a.transform_time = 0.01
 	await t._frames(10)
-	t._check(not a.domain_on and not a.stress_aura.active, "expira la transformación de Negro y StressPurpleAura se apaga")
+	t._check(not a.domain_on and not bool(a.active_aura.get("active")), "expira la transformación de Negro y StressPurpleAura se apaga")
 	# David: Ráfaga All-In (sa), House Rules (sc), "¿Tienes moto?" (sb), Split the Pot (sd), Dominio y Fatality
 	a.setup(Roster.by_id("c3"), 1, float(m.GROUND_Y), float(m.STAGE_HALF))
 	b.setup(Roster.by_id("c1"), 2, float(m.GROUND_Y), float(m.STAGE_HALF))
@@ -188,7 +188,7 @@ static func run(t: SceneTree) -> Dictionary:
 	a.meter = 20.0
 	a.start_attack("sc")
 	await t._frames(22)
-	t._check(a.hp > 600.0 and a.meter > 20.0 and a.fury_aura != null and a.fury_aura.active, "David 'House Rules' cura, da medidor y activa FuryDealerAura")
+	t._check(a.hp > 600.0 and a.meter > 20.0 and a.active_aura != null and bool(a.active_aura.get("active")), "David 'House Rules' cura, da medidor y activa FuryDealerAura")
 
 	a.rage_time = 0.0
 	a.state = Fighter.S.IDLE
@@ -217,15 +217,15 @@ static func run(t: SceneTree) -> Dictionary:
 	a.meter = 100.0
 	m._on_domain_requested(a)
 	await t.create_timer(4.6).timeout
-	t._check(a.domain_on and a.fury_aura != null and a.fury_aura.active, "David activa dominio 'Fury of the Dealer' y FuryDealerAura")
-	t._check(b.hp < b.data.max_hp - 200.0, "combo de dominio de David + moto en pique hizo daño (%.0f)" % b.hp)
+	t._check(a.domain_on and a.active_aura != null and bool(a.active_aura.get("active")), "David activa dominio 'Fury of the Dealer' y FuryDealerAura")
+	t._check(b.hp <= b.data.max_hp - 170.0, "combo de dominio de David hizo daño equilibrado (%.0f)" % b.hp)
 	a.domain_time = 0.05
 	a.rage_time = 0.0
 	await t._frames(10)
-	t._check(not a.domain_on and a.transform_time > 0.0 and a.transform_time <= 5.0 and a.fury_aura.active, "el dominio de David termina pero mantiene Transformación Piloto Infernal (5.0s)")
+	t._check(not a.domain_on and a.transform_time > 0.0 and a.transform_time <= 5.0 and bool(a.active_aura.get("active")), "el dominio de David termina pero mantiene Transformación Piloto Infernal (5.0s)")
 	a.transform_time = 0.01
 	await t._frames(10)
-	t._check(not a.domain_on and not a.fury_aura.active, "expira la transformación de David y FuryDealerAura se apaga")
+	t._check(not a.domain_on and not bool(a.active_aura.get("active")), "expira la transformación de David y FuryDealerAura se apaga")
 
 	m.mode = m.M.FINISH
 	b.visible = true
@@ -290,7 +290,7 @@ static func run(t: SceneTree) -> Dictionary:
 	a.meter = 10.0
 	a.start_attack("sc")
 	await t._frames(22)
-	t._check(a.hp > 600.0 and a.meter >= 25.0 and a.drunk_aura != null and a.drunk_aura.active, "El Virgen 'Celular y Tusa' recarga barra, cura y activa DrunkHeartbreakAura")
+	t._check(a.hp > 600.0 and a.meter >= 25.0 and a.active_aura != null and bool(a.active_aura.get("active")), "El Virgen 'Celular y Tusa' recarga barra, cura y activa DrunkHeartbreakAura")
 
 	a.rage_time = 0.0
 	a.state = Fighter.S.IDLE
@@ -327,15 +327,15 @@ static func run(t: SceneTree) -> Dictionary:
 	var tank_hp_before := a.hp
 	a.take_hit(b, b.data.moves["heavy"])
 	var tank_dmg := tank_hp_before - a.hp
-	t._check(a.domain_on and a.spd_mult() < 1.0 and a.dmg_mult() > 1.5 and tank_dmg < 70.0, "Dominio de El Virgen: más fuerte (%.2fx), más lento (%.2fx) y recibe menos daño (%.1f)" % [a.dmg_mult(), a.spd_mult(), tank_dmg])
+	t._check(a.domain_on and a.spd_mult() < 1.0 and a.dmg_mult() >= 1.40 and tank_dmg < 70.0, "Dominio de El Virgen: más fuerte (%.2fx), más lento (%.2fx) y recibe menos daño (%.1f)" % [a.dmg_mult(), a.spd_mult(), tank_dmg])
 	a.domain_time = 0.05
 	a.rage_time = 0.0
 	a.hit_stop = 0
 	await t._frames(20)
-	t._check(not a.domain_on and a.transform_time > 0.0 and a.transform_time <= 5.0 and a.rig.sprite_frames == a._domain_frames and a.drunk_aura.active, "el dominio de El Virgen termina pero mantiene Transformación Despecho (5.0s)")
+	t._check(not a.domain_on and a.transform_time > 0.0 and a.transform_time <= 5.0 and a.rig.sprite_frames == a._domain_frames and bool(a.active_aura.get("active")), "el dominio de El Virgen termina pero mantiene Transformación Despecho (5.0s)")
 	a.transform_time = 0.02
 	await t._frames(10)
-	t._check(not a.domain_on and a.transform_time <= 0.0 and not a.drunk_aura.active and a.rig.sprite_frames == a._base_frames, "expira transformación de El Virgen y DrunkHeartbreakAura se apaga")
+	t._check(not a.domain_on and a.transform_time <= 0.0 and not bool(a.active_aura.get("active")) and a.rig.sprite_frames == a._base_frames, "expira transformación de El Virgen y DrunkHeartbreakAura se apaga")
 
 	m.mode = m.M.FINISH
 	b.visible = true
@@ -425,8 +425,8 @@ static func run(t: SceneTree) -> Dictionary:
 	p7.meter = 10.0
 	p7.position.x = -120.0
 	opp7.position.x = 120.0
-	p7._profe_coffee()
-	t._check(p7.hp > 900.0 and p7.meter > 10.0 and p7.profe_aura.active, "Cristian 'Un Sorbo y Sigan' cura, da medidor y activa ProfeBossAura")
+	p7.trigger_special_effect("profe_coffee")
+	t._check(p7.hp > 900.0 and p7.meter > 10.0 and bool(p7.active_aura.get("active")), "Cristian 'Un Sorbo y Sigan' cura, da medidor y activa ProfeBossAura")
 	var hp_p7_0 := opp7.hp
 	p7.start_attack("sa")
 	await t._frames(40)
@@ -434,7 +434,7 @@ static func run(t: SceneTree) -> Dictionary:
 	var hp_p7_1 := opp7.hp
 	p7.position.x = -60.0
 	opp7.position.x = 140.0
-	p7._quiz_trap()
+	p7.trigger_special_effect("quiz_trap")
 	await t._frames(5)
 	t._check(opp7.hp < hp_p7_1 and opp7.slow_time > 0.0, "Cristian '¡Parcial Sorpresa!' detona y ralentiza al rival (%.0f -> %.0f)" % [hp_p7_1, opp7.hp])
 	p7.teleport()
@@ -446,8 +446,8 @@ static func run(t: SceneTree) -> Dictionary:
 	await t._frames(300)
 	t._check(p7.domain_on and p7.dmg_mult() > 1.3 and p7.spd_mult() > 1.15, "Dominio de Cristian 'SUSTENTACIÓN FINAL' activo (%.2fx DMG, %.2fx vel)" % [p7.dmg_mult(), p7.spd_mult()])
 	p7.end_domain()
-	t._check(not p7.domain_on and p7.transform_time > 0.0 and p7.profe_aura.active and p7.rig.sprite_frames == p7._domain_frames, "Cristian mantiene su transformación Gear 5 + SSJ activa tras acabar el dominio (%.1fs)" % p7.transform_time)
-	# Puño Gigante de Cristian Gear 5 (hitbox 420x240 y sacudida 14.0)
+	t._check(not p7.domain_on and p7.transform_time > 0.0 and bool(p7.active_aura.get("active")) and p7.rig.sprite_frames == p7._domain_frames, "Cristian mantiene su transformación Gear 5 + SSJ activa tras acabar el dominio (%.1fs)" % p7.transform_time)
+	# Puño Gigante de Cristian Gear 5 (hitbox 240x150 y sacudida 14.0)
 	p7.active = true
 	opp7.active = true
 	p7.tag_invuln = 0.0
@@ -466,7 +466,7 @@ static func run(t: SceneTree) -> Dictionary:
 	p7.shake.connect(shake_cb)
 	p7.start_attack("heavy")
 	var hb7 := p7.hitbox()
-	t._check(hb7.size == Vector2(420, 240), "Cristian Gear 5 Puño Gigante expande hitbox a 420x240 (%.0fx%.0f)" % [hb7.size.x, hb7.size.y])
+	t._check(hb7.size == Vector2(240, 150), "Cristian Gear 5 Puño Gigante expande hitbox a 240x150 (%.0fx%.0f)" % [hb7.size.x, hb7.size.y])
 	await t._frames(25)
 	t._check(opp7.hp < 1000.0 and last_shake[0] >= 14.0, "Puño Gigante de Cristian impacta a 250px con sacudida fuerte (%.1f)" % last_shake[0])
 	p7.shake.disconnect(shake_cb)
@@ -475,4 +475,51 @@ static func run(t: SceneTree) -> Dictionary:
 	opp7.visible = true
 	await m_profe._do_fatality(p7, opp7)
 	t._check(not opp7.visible and int(m_profe.mode) == m_profe.M.OVER, "Fatality de Cristian '¡Nos Vemos en Habilitación!' completa")
+
+	# --- Regresión Lote 2: sin doble _integrate en HITSTUN, reset_round limpia auras c8-c15/timers, MichiTrap ignora en aire ---
+	p7.active = true
+	p7.state = Fighter.S.HITSTUN
+	p7.hit_stop = 0
+	p7.stun_frames = 20
+	p7.position = Vector2(-100.0, p7.ground_y - 120.0)
+	p7.vel = Vector2.ZERO
+	p7._physics_process(1.0 / 60.0)
+	var single_gravity_ok: bool = (p7.vel.y > 40.0 and p7.vel.y < 60.0)
+
+	opp7.setup(Roster.by_id("c15"), 2, float(m_profe.GROUND_Y), float(m_profe.STAGE_HALF))
+	opp7.opp = p7
+	opp7.active = true
+	opp7.set_aura_state(true)
+	opp7.coffee_time = 3.0
+	opp7.rage_time = 2.0
+	opp7.slow_time = 1.5
+	opp7.ghost = true
+	opp7.guard_breaks_caused = 2
+	opp7.reset_round(260.0, -1)
+	var reset_clean_ok: bool = (
+		(opp7.active_aura == null or not bool(opp7.active_aura.get("active")))
+		and opp7.coffee_time == 0.0 and opp7.rage_time == 0.0 and opp7.slow_time == 0.0
+		and not opp7.ghost and opp7.guard_breaks_caused == 0
+	)
+
+	var mt := MichiTrap.new()
+	mt.setup(p7)
+	mt.position = Vector2(180.0, p7.ground_y)
+	m_profe.add_child(mt)
+	opp7.active = true
+	opp7.state = Fighter.S.JUMP
+	opp7.position = Vector2(180.0, opp7.ground_y - 60.0)
+	await t._frames(2)
+	var michi_air_ok := (is_instance_valid(mt) and not mt.triggered)
+	var trap_base_ok := (mt is FloorTrapBase)
+	var aura_reg_ok := true
+	for cid in range(1, 16):
+		var cfg := FighterAuraRegistry.get_config("c%d" % cid)
+		if cfg.is_empty() or cfg.get("script") == null:
+			aura_reg_ok = false
+			break
+	if is_instance_valid(mt):
+		mt.queue_free()
+	t._check(single_gravity_ok and reset_clean_ok and michi_air_ok, "Regresión Combate: HITSTUN sin doble gravedad, reset_round limpia auras c8-c15/timers y MichiTrap ignora en el aire")
+	t._check(aura_reg_ok and trap_base_ok, "Modularización Fighter: FighterAuraRegistry cubre c1..c15 y trampas heredan FloorTrapBase")
 	return {"m_profe": m_profe, "p7": p7, "opp7": opp7}

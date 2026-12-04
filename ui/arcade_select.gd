@@ -3,6 +3,7 @@ extends Control
 ## Los nodos visuales principales viven en res://scenes/arcade_select.tscn.
 
 const GF := preload("res://ui/gamepad_focus.gd")
+const RosterShared := preload("res://ui/ui_roster_shared.gd")
 const HEX_SHADER := preload("res://shaders/hex_portrait.gdshader")
 const VOLVER_TEX := preload("res://assets/ui/btn_volver.png")
 
@@ -12,7 +13,7 @@ const EMERALD := Color("80ed99")
 const ERR_RED := Color("ff4d6d")
 const HEX_UNSEL := Color(0.38, 0.42, 0.54, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
-const COLS := 7
+const COLS := 8
 const HEX_W := 102.0
 const HEX_H := 114.0
 
@@ -141,7 +142,8 @@ func _process(delta: float) -> void:
 			_sparkle_cd = 0.07
 			_spawn_card_sparkle(_cards[_cursor_idx])
 	GF.step_sparkles(_card_sparkles, delta)
-	_fx_canvas.queue_redraw()
+	if not _diff_open and not _trophy_overlay.visible:
+		_fx_canvas.queue_redraw()
 
 	if not _pending_preview_dir.is_empty():
 		var frames := SpriteRig.poll_preview_frames(_pending_preview_dir)
@@ -162,6 +164,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if _trophy_overlay.visible:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_TAB]):
 			_close_trophies()
@@ -206,13 +210,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _get_preview_sprite_dir(c: CharacterData) -> String:
-	if c == null or c.sprite_dir.is_empty():
-		return ""
-	var dom_dir := "%s_domain" % c.sprite_dir
-	var probe := "res://assets/characters/%s/idle/idle_00.png" % dom_dir
-	if ResourceLoader.exists(probe):
-		return dom_dir
-	return c.sprite_dir
+	return RosterShared.get_preview_sprite_dir(c)
 
 
 func _move_cursor(dx: int, dy: int) -> void:
@@ -348,81 +346,15 @@ func _refresh_mode_copy() -> void:
 
 
 func _build_stat_bars() -> void:
-	for ch in _stats_vbox.get_children():
-		ch.queue_free()
-	_stat_bars.clear()
-
-	for stat_name: String in ["VIDA", "VEL", "PODER"]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-
-		var k_lbl := Label.new()
-		k_lbl.custom_minimum_size = Vector2(54, 18)
-		k_lbl.text = stat_name
-		k_lbl.add_theme_font_size_override("font_size", 11)
-		k_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 1.0, 1.0))
-		row.add_child(k_lbl)
-
-		var bar := ProgressBar.new()
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.custom_minimum_size = Vector2(0, 14)
-		bar.show_percentage = false
-		bar.max_value = 100.0
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0.06, 0.08, 0.16, 0.92)
-		bg.set_corner_radius_all(5)
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = CYAN
-		fill.set_corner_radius_all(5)
-		bar.add_theme_stylebox_override("background", bg)
-		bar.add_theme_stylebox_override("fill", fill)
-		row.add_child(bar)
-
-		var v_lbl := Label.new()
-		v_lbl.custom_minimum_size = Vector2(40, 18)
-		v_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		v_lbl.add_theme_font_size_override("font_size", 11)
-		v_lbl.add_theme_color_override("font_color", Color.WHITE)
-		row.add_child(v_lbl)
-
-		_stats_vbox.add_child(row)
-		_stat_bars[stat_name] = {"bar": bar, "fill": fill, "label": v_lbl}
+	_stat_bars = RosterShared.build_stat_bars(_stats_vbox)
 
 
 func _update_stat_bars(c: CharacterData, animate: bool) -> void:
-	var hp_pct := clampf((c.max_hp - 1100.0) / 600.0 * 100.0, 35.0, 100.0)
-	var vel_pct := clampf((c.walk_speed - 290.0) / 130.0 * 100.0, 35.0, 100.0)
-	var heavy: AttackData = c.moves.get("heavy", null)
-	var dmg_base := (heavy.damage if heavy != null else 75.0) * float(c.domain.get("dmg_mult", 1.4))
-	var pow_pct := clampf((dmg_base - 80.0) / 55.0 * 100.0, 40.0, 100.0)
-
-	var vals := {
-		"VIDA": [hp_pct, "%d" % int(roundf(c.max_hp))],
-		"VEL": [vel_pct, "%d" % int(roundf(vel_pct))],
-		"PODER": [pow_pct, "%d" % int(roundf(pow_pct))],
-	}
-	for k: String in vals:
-		var item: Dictionary = _stat_bars[k]
-		var bar: ProgressBar = item["bar"]
-		var lbl: Label = item["label"]
-		var fill: StyleBoxFlat = item["fill"]
-		fill.bg_color = c.accent
-		lbl.text = vals[k][1]
-		var target_v: float = vals[k][0]
-		if animate and DisplayServer.get_name() != "headless":
-			var tw := bar.create_tween()
-			tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(bar, "value", target_v, 0.22)
-		else:
-			bar.value = target_v
+	RosterShared.update_stat_bars(_stat_bars, c, animate)
 
 
 func _hex_center_for(idx: int) -> Vector2:
-	var row := idx / COLS
-	var col := idx % COLS
-	var base_x := 316.0 if row == 0 else 370.0
-	var y := 80.0 if row == 0 else 173.0
-	return Vector2(base_x + float(col) * 108.0, y)
+	return RosterShared.hex_center_for(idx, COLS, 262.0, 316.0, 80.0, 108.0, 93.0)
 
 
 func _build_roster_grid() -> void:
@@ -589,22 +521,8 @@ func _refresh_card_highlights() -> void:
 
 
 func _spawn_card_sparkle(card: Control) -> void:
-	var r := Rect2(card.global_position - _fx_canvas.global_position, card.size)
-	if r.size.x <= 2.0:
-		return
-	var pos := r.position + Vector2(randf_range(-4.0, r.size.x + 4.0), randf_range(-4.0, r.size.y * 0.72))
 	var palette := [GOLD, EMERALD if _picking_ally else CYAN, Color.WHITE]
-	_card_sparkles.append({
-		"pos": pos,
-		"vel": Vector2(randf_range(-16.0, 16.0), randf_range(-46.0, -20.0)),
-		"age": 0.0,
-		"life": randf_range(0.35, 0.62),
-		"size": randf_range(4.5, 8.5),
-		"rot": randf_range(0.0, PI),
-		"color": palette[randi() % palette.size()],
-	})
-	if _card_sparkles.size() > 28:
-		_card_sparkles.pop_front()
+	RosterShared.spawn_card_sparkle(_card_sparkles, _fx_canvas, card, palette, 28, 0.72)
 
 
 func _refresh_hero_stage(animate: bool) -> void:
@@ -659,17 +577,7 @@ func _refresh_hero_stage(animate: bool) -> void:
 
 
 func _attach_hero_rig(frames: SpriteFrames) -> void:
-	if _hero_rig == null:
-		_hero_rig = SpriteRig.new()
-		_hero_rig.offset = Vector2(0, -232)
-		_hero_rig.scale = Vector2(0.66, 0.66)
-		_sprite_anchor.add_child(_hero_rig)
-	if _hero_portrait != null:
-		_hero_portrait.visible = false
-	_hero_rig.sprite_frames = frames
-	_hero_rig.visible = true
-	_hero_rig.frame = 0
-	_hero_rig.play("idle")
+	_hero_rig = RosterShared.attach_hero_rig(_sprite_anchor, _hero_rig, _hero_portrait, frames)
 
 
 func _build_difficulty_modal() -> void:
@@ -824,7 +732,7 @@ func _close_difficulty_modal() -> void:
 
 
 func _choose_difficulty(diff: int) -> void:
-	if _p1_idx < 0 or _p1_idx >= _chars.size():
+	if SceneTransition._busy or _p1_idx < 0 or _p1_idx >= _chars.size():
 		return
 	Sfx.play("ui_click")
 	var p1_id: String = _chars[_p1_idx].id
@@ -856,6 +764,7 @@ func _open_trophies() -> void:
 		var lbl := Label.new()
 		var status := "DESBLOQUEADO" if unlocked else "BLOQUEADO"
 		lbl.text = "%s  %s — %s  [%s]" % [str(t["icon"]), str(t["name"]), str(t["desc"]), status]
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.add_theme_font_size_override("font_size", 15)
 		lbl.add_theme_color_override("font_color", GOLD if unlocked else Color(0.55, 0.58, 0.68))
 		row.add_child(lbl)
@@ -873,6 +782,8 @@ func _close_trophies() -> void:
 
 
 func _go_back_to_menu() -> void:
+	if SceneTransition._busy:
+		return
 	Sfx.play("ui_click")
 	SceneTransition.change_scene("res://scenes/main_menu.tscn")
 
@@ -910,19 +821,6 @@ func _on_fx_draw() -> void:
 		GF.draw_sparkles(_fx_canvas, _card_sparkles)
 
 
-static func _style_pill_btn(btn: Button, bg: Color, border: Color) -> void:
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	var sb_h := sb.duplicate() as StyleBoxFlat
-	sb_h.bg_color = bg.lightened(0.18)
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", sb_h)
-	btn.add_theme_stylebox_override("focus", sb_h)
-	btn.add_theme_stylebox_override("pressed", sb)
-	btn.add_theme_color_override("font_color", Color.WHITE)
-	btn.add_theme_color_override("font_outline_color", Color.BLACK)
-	btn.add_theme_constant_override("outline_size", 4)
+static func _style_pill_btn(btn: Button, _bg: Color, border: Color) -> void:
+	var variant := "gold" if border == GOLD else "slate"
+	ArcadeButtonStyle.apply(btn, variant, -1, true)

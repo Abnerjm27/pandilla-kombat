@@ -52,6 +52,18 @@ var _menu_cb: Callable
 var _story_next_cb: Callable
 var _tex_siguiente: Texture2D
 var _tex_ver_final: Texture2D
+var _last_time_sec: int = -1
+var _last_combo: Array[int] = [-1, -1]
+var _combat_hud_visible: bool = true
+var _last_tag_label: Array[String] = ["", ""]
+var _last_tag_badge_txt: Array[String] = ["", ""]
+var _last_tag_badge_state: Array[int] = [-1, -1]
+var _last_bar_hp: Array[float] = [-1.0, -1.0]
+var _last_bar_lag: Array[float] = [-1.0, -1.0]
+var _last_bar_mt: Array[float] = [-1.0, -1.0]
+var _last_bar_guard: Array[float] = [-1.0, -1.0]
+var _last_bar_tag_hp: Array[float] = [-1.0, -1.0]
+var _last_bar_full: Array[bool] = [false, false]
 
 
 func _ready() -> void:
@@ -115,12 +127,25 @@ func setup(a: Fighter, b: Fighter) -> void:
 	_load_portrait(_p1_portrait, a.data.sprite_dir)
 	_load_portrait(_p2_portrait, b.data.sprite_dir)
 	_p2_portrait.modulate = Fighter.ALT_PALETTE_MOD if b.alt_palette else Color.WHITE
+	_last_time_sec = -1
+	_last_combo = [-1, -1]
+	_ready_lbl[0].visible = false
+	_ready_lbl[1].visible = false
+	_last_bar_hp = [-1.0, -1.0]
+	_last_bar_lag = [-1.0, -1.0]
+	_last_bar_mt = [-1.0, -1.0]
+	_last_bar_guard = [-1.0, -1.0]
+	_last_bar_full = [false, false]
 
 
 func setup_tag(p1_partner: Fighter, p2_partner: Fighter) -> void:
 	_tag_enabled = (p1_partner != null and p2_partner != null)
 	_partners = [p1_partner, p2_partner]
 	_tag_cds = [0.0, 0.0]
+	_last_tag_label = ["", ""]
+	_last_tag_badge_txt = ["", ""]
+	_last_tag_badge_state = [-1, -1]
+	_last_bar_tag_hp = [-1.0, -1.0]
 	if _tag_enabled:
 		_ensure_tag_widgets()
 		for i in 2:
@@ -157,6 +182,14 @@ func update_tag_state(side: int, active_f: Fighter, partner_f: Fighter, cd: floa
 	_lag_val[side] = clampf(active_f.hp / active_f.data.max_hp, 0.0, 1.0)
 	_partners[side] = partner_f
 	_tag_cds[side] = cd
+	_last_bar_hp[side] = -1.0
+	_last_bar_lag[side] = -1.0
+	_last_bar_mt[side] = -1.0
+	_last_bar_guard[side] = -1.0
+	_last_bar_tag_hp[side] = -1.0
+	_last_tag_label[side] = ""
+	_last_tag_badge_txt[side] = ""
+	_last_tag_badge_state[side] = -1
 	_sync_tag_thumb(side, partner_f)
 
 
@@ -296,70 +329,113 @@ func _set_panel_color(p: Panel, bg: Color) -> void:
 		sb.bg_color = bg
 
 
+var _full_pulse_accum: float = 0.0
+
+
 func _process(delta: float) -> void:
-	if f1 == null:
+	if f1 == null or f2 == null:
 		return
-	var fs := [f1, f2]
+	_full_pulse_accum += delta
+	var pulse_tick := _full_pulse_accum >= 0.05
+	if pulse_tick:
+		_full_pulse_accum = 0.0
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01)
+	var bars_dirty := false
 	for i in 2:
-		var f: Fighter = fs[i]
+		var f: Fighter = f1 if i == 0 else f2
+		var other: Fighter = f2 if i == 0 else f1
 		var ratio := clampf(f.hp / f.data.max_hp, 0.0, 1.0)
 		_lag_val[i] = move_toward(_lag_val[i], ratio, delta * 0.45) if _lag_val[i] > ratio else ratio
-		var w := BAR_W * ratio
-		var lw: float = BAR_W * float(_lag_val[i])
-		var mw := MT_W * clampf(f.meter / 100.0, 0.0, 1.0)
-		_hp[i].size.x = w
-		_hp_lag[i].size.x = lw
-		_meter[i].size.x = mw
-		if i == 1:
-			_hp[i].position.x = P2_RIGHT_EDGE - w
-			_hp_lag[i].position.x = P2_RIGHT_EDGE - lw
-			_meter[i].position.x = (P2_RIGHT_EDGE - 3.0) - mw
-		var hp_col := Color("ff4d4d") if ratio < 0.25 else Color("ffb703")
-		_set_panel_color(_hp[i], hp_col)
+		var lag_v: float = float(_lag_val[i])
+		var mt_ratio := clampf(f.meter / 100.0, 0.0, 1.0)
+		var guard_ratio := clampf(f.guard / Fighter.MAX_GUARD, 0.0, 1.0)
 		var full := f.meter >= 100.0
-		_set_panel_color(_meter[i], Color("33ff73").lerp(Color.WHITE, pulse * 0.35) if full else Color("00e5ff"))
-		_ready_lbl[i].visible = full and not f.domain_on
-		if _bars_canvas != null:
+		if _bars_canvas == null:
+			var w := BAR_W * ratio
+			var lw := BAR_W * lag_v
+			var mw := MT_W * mt_ratio
+			_hp[i].size.x = w
+			_hp_lag[i].size.x = lw
+			_meter[i].size.x = mw
+			if i == 1:
+				_hp[i].position.x = P2_RIGHT_EDGE - w
+				_hp_lag[i].position.x = P2_RIGHT_EDGE - lw
+				_meter[i].position.x = (P2_RIGHT_EDGE - 3.0) - mw
+			var hp_col := Color("ff4d4d") if ratio < 0.25 else Color("ffb703")
+			_set_panel_color(_hp[i], hp_col)
+			_set_panel_color(_meter[i], Color("33ff73").lerp(Color.WHITE, pulse * 0.35) if full else Color("00e5ff"))
+		else:
+			if absf(ratio - _last_bar_hp[i]) > 0.0005 or absf(lag_v - _last_bar_lag[i]) > 0.0005 or absf(mt_ratio - _last_bar_mt[i]) > 0.0005 or absf(guard_ratio - _last_bar_guard[i]) > 0.0005 or full != _last_bar_full[i] or (full and pulse_tick):
+				_last_bar_hp[i] = ratio
+				_last_bar_lag[i] = lag_v
+				_last_bar_mt[i] = mt_ratio
+				_last_bar_guard[i] = guard_ratio
+				_last_bar_full[i] = full
+				bars_dirty = true
 			_bars_canvas.hp[i] = ratio
-			_bars_canvas.lag[i] = float(_lag_val[i])
-			_bars_canvas.mt[i] = clampf(f.meter / 100.0, 0.0, 1.0)
-			_bars_canvas.guard[i] = clampf(f.guard / Fighter.MAX_GUARD, 0.0, 1.0)
+			_bars_canvas.lag[i] = lag_v
+			_bars_canvas.mt[i] = mt_ratio
+			_bars_canvas.guard[i] = guard_ratio
 			_bars_canvas.full[i] = full
 			_bars_canvas.pulse = pulse
-			_bars_canvas.queue_redraw()
-		var other: Fighter = fs[1 - i]
-		_combo[i].text = ("%d HIT!" % other.combo_taken) if other.combo_taken >= 2 else ""
+		var want_ready := _combat_hud_visible and full and not f.domain_on
+		if _ready_lbl[i].visible != want_ready:
+			_ready_lbl[i].visible = want_ready
+		if other.combo_taken != _last_combo[i]:
+			_last_combo[i] = other.combo_taken
+			_combo[i].text = ("%d HIT!" % other.combo_taken) if other.combo_taken >= 2 else ""
 		if _tag_enabled and i < _tag_boxes.size() and _partners[i] != null:
 			var p: Fighter = _partners[i]
 			var pratio := clampf(p.hp / p.data.max_hp, 0.0, 1.0)
 			if _bars_canvas != null:
+				if absf(pratio - _last_bar_tag_hp[i]) > 0.0005:
+					_last_bar_tag_hp[i] = pratio
+					bars_dirty = true
 				_bars_canvas.tag_hp[i] = pratio
 			var bench_pre_tag := ("[J1] " if p.pre == "p1_" else "[J2] ") if (i == 0 and _coop_enabled and _tag_enabled) else ""
-			_tag_labels[i].text = bench_pre_tag + p.data.display_name.to_upper()
+			var next_tag_lbl := bench_pre_tag + p.data.display_name.to_upper()
+			if next_tag_lbl != _last_tag_label[i]:
+				_last_tag_label[i] = next_tag_lbl
+				_tag_labels[i].text = next_tag_lbl
 			var bdg := _tag_badges[i]
-			var bdg_st := bdg.get_theme_stylebox("normal") as StyleBoxFlat
-			var key_hint := ("RB" if (i == 0 and _coop_enabled) else ("Q" if i == 0 else ("IA" if fs[i].is_cpu else "U")))
+			var key_hint := ("RB" if (i == 0 and _coop_enabled) else ("Q" if i == 0 else ("IA" if f.is_cpu else "U")))
+			var next_state := 0
+			var next_txt := key_hint
 			if p.hp <= 0.0:
-				bdg.text = "K.O."
-				bdg.add_theme_color_override("font_color", Color("ff4d4d"))
-				if bdg_st != null:
-					bdg_st.border_color = Color("ff4d4d")
-				_tag_thumbs[i].modulate = Color(0.4, 0.4, 0.45, 0.7)
+				next_state = 2
+				next_txt = "K.O."
 			elif _tag_cds[i] > 0.0:
-				bdg.text = "%.1fs" % _tag_cds[i]
-				bdg.add_theme_color_override("font_color", Color("ffb703"))
-				if bdg_st != null:
-					bdg_st.border_color = Color("ffb703")
-			else:
-				bdg.text = key_hint
-				bdg.add_theme_color_override("font_color", Color("33ff73"))
-				if bdg_st != null:
-					bdg_st.border_color = Color("33ff73")
+				next_state = 1
+				next_txt = "%.1fs" % _tag_cds[i]
+			if next_txt != _last_tag_badge_txt[i]:
+				_last_tag_badge_txt[i] = next_txt
+				bdg.text = next_txt
+			if next_state != _last_tag_badge_state[i]:
+				_last_tag_badge_state[i] = next_state
+				var bdg_st := bdg.get_theme_stylebox("normal") as StyleBoxFlat
+				if next_state == 2:
+					bdg.add_theme_color_override("font_color", Color("ff4d4d"))
+					if bdg_st != null:
+						bdg_st.border_color = Color("ff4d4d")
+					_tag_thumbs[i].modulate = Color(0.4, 0.4, 0.45, 0.7)
+				elif next_state == 1:
+					bdg.add_theme_color_override("font_color", Color("ffb703"))
+					if bdg_st != null:
+						bdg_st.border_color = Color("ffb703")
+				else:
+					bdg.add_theme_color_override("font_color", Color("33ff73"))
+					if bdg_st != null:
+						bdg_st.border_color = Color("33ff73")
+					_tag_thumbs[i].modulate = Fighter.ALT_PALETTE_MOD if p.alt_palette else Color.WHITE
+	if bars_dirty and _bars_canvas != null:
+		_bars_canvas.queue_redraw()
 
 
 func set_time(t: float) -> void:
-	_timer_lbl.text = str(maxi(0, ceili(t)))
+	var sec := maxi(0, ceili(t))
+	if sec != _last_time_sec:
+		_last_time_sec = sec
+		_timer_lbl.text = str(sec)
 
 
 func set_arcade_badge(txt: String) -> void:
@@ -450,13 +526,18 @@ func clear_banner() -> void:
 
 func _wire_btn(tb: TextureButton, cb: Callable) -> void:
 	tb.focus_mode = Control.FOCUS_ALL
+	if tb.size != Vector2.ZERO:
+		tb.pivot_offset = tb.size * 0.5
+	elif tb.custom_minimum_size != Vector2.ZERO:
+		tb.pivot_offset = tb.custom_minimum_size * 0.5
 	tb.mouse_entered.connect(func() -> void:
 		Sfx.play("ui_hover", -4.0)
 		tb.scale = Vector2(1.07, 1.07)
 		tb.modulate = Color(1.12, 1.12, 1.12, 1.0))
 	tb.mouse_exited.connect(func() -> void:
-		tb.scale = Vector2.ONE
-		tb.modulate = Color.WHITE)
+		if not tb.has_focus():
+			tb.scale = Vector2.ONE
+			tb.modulate = Color.WHITE)
 	tb.focus_entered.connect(func() -> void:
 		tb.scale = Vector2(1.07, 1.07)
 		tb.modulate = Color(1.12, 1.12, 1.12, 1.0))
@@ -465,8 +546,11 @@ func _wire_btn(tb: TextureButton, cb: Callable) -> void:
 		tb.modulate = Color.WHITE)
 	tb.button_down.connect(func() -> void: tb.scale = Vector2(0.95, 0.95))
 	tb.button_up.connect(func() -> void:
-		tb.scale = Vector2(1.07, 1.07) if tb.is_hovered() else Vector2.ONE)
+		tb.scale = Vector2(1.07, 1.07) if (tb.is_hovered() or tb.has_focus()) else Vector2.ONE)
 	tb.pressed.connect(func() -> void:
+		var st := get_node_or_null("/root/SceneTransition")
+		if st != null and bool(st.get("_busy")):
+			return
 		Sfx.play("ui_click")
 		cb.call())
 
@@ -492,7 +576,8 @@ func show_menu(items: Dictionary) -> void:
 	else:
 		_btn_story_next.visible = false
 		_story_next_cb = Callable()
-		_revancha_cb = items.get("Revancha", vals[0] if vals.size() > 0 else Callable())
+		var retry_key := "Revancha" if items.has("Revancha") else ("Reintentar capítulo" if items.has("Reintentar capítulo") else "")
+		_revancha_cb = items.get(retry_key, Callable()) if not retry_key.is_empty() else (vals[0] if (not items.has("Menú principal") and vals.size() > 0) else Callable())
 		_btn_revancha.visible = _revancha_cb.is_valid()
 	_btn_menu.visible = _menu_cb.is_valid()
 	_menu.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -512,14 +597,21 @@ func show_menu(items: Dictionary) -> void:
 
 
 func set_combat_hud_visible(show_hud: bool) -> void:
+	_combat_hud_visible = show_hud
 	var legacy := ["P1HpBg", "P1HpLag", "P1HpBar", "P1HpFrame", "P1MeterBg", "P1MeterBar",
 		"P2HpBg", "P2HpLag", "P2HpBar", "P2HpFrame", "P2MeterBg", "P2MeterBar"]
 	for child in get_children():
 		if child is CanvasItem and child != _banner and child != _sub and child != _menu:
 			if child.name in legacy:
 				child.visible = false
+			elif child == _ready_lbl[0] or child == _ready_lbl[1]:
+				continue
 			else:
 				child.visible = show_hud
+	_ready_lbl[0].visible = show_hud and f1 != null and f1.meter >= 100.0 and not f1.domain_on
+	_ready_lbl[1].visible = show_hud and f2 != null and f2.meter >= 100.0 and not f2.domain_on
+	if show_hud and _arcade_badge != null and _arcade_badge.text.is_empty():
+		_arcade_badge.visible = false
 	if show_hud and not _tag_enabled:
 		for box in _tag_boxes:
 			box.visible = false

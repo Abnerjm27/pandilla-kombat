@@ -1,8 +1,127 @@
 extends RefCounted
 ## Submódulo de ataques especiales, trampas, buffs y teletransporte para Fighter.
 
+const MotoGirlStrikerClass = preload("res://core/combat/moto_girl_striker.gd")
+const BlackoutTeleportClass = preload("res://core/combat/blackout_teleport.gd")
+const EloquenceBurstClass = preload("res://core/combat/eloquence_burst.gd")
+const RedCardTrapClass = preload("res://core/combat/red_card_trap.gd")
+const CardTrapClass = preload("res://core/combat/card_trap.gd")
+const AmorTrapClass = preload("res://core/combat/amor_trap.gd")
+const VistoTrapClass = preload("res://core/combat/visto_trap.gd")
+const QuizTrapClass = preload("res://core/combat/quiz_trap.gd")
+const MichiTrapClass = preload("res://core/combat/michi_trap.gd")
+const DanceTrapClass = preload("res://core/combat/dance_trap.gd")
+const VarTrapClass = preload("res://core/combat/var_trap.gd")
+const GymTrapClass = preload("res://core/combat/gym_trap.gd")
+const HaloTrapClass = preload("res://core/combat/halo_trap.gd")
+const TrailTrapClass = preload("res://core/combat/trail_trap.gd")
+const SynthTrapClass = preload("res://core/combat/synth_trap.gd")
+const EnglishQuizTrapClass = preload("res://core/combat/english_quiz_trap.gd")
+
+
+static func dispatch_effect(f: Node2D, effect: String) -> bool:
+	## Despacha `atk.effect` por tabla única; marca `lunged = true` salvo en `amor_combo`.
+	match effect:
+		"coffee":
+			f.lunged = true
+			drink(f)
+		"coldbrew":
+			f.lunged = true
+			pour(f)
+		"curse_16":
+			f.lunged = true
+			curse_16(f)
+		"card_trap":
+			f.lunged = true
+			card_trap(f)
+		"rage_buff":
+			f.lunged = true
+			rage_buff(f)
+		"chip_mine":
+			f.lunged = true
+			chip_mine(f)
+		"amor_combo":
+			amor_combo(f)
+		"eloquence_buff":
+			f.lunged = true
+			eloquence_buff(f)
+		"amor_trap":
+			f.lunged = true
+			amor_trap(f)
+		"stress_buff":
+			f.lunged = true
+			stress_buff(f)
+		"redcard_trap":
+			f.lunged = true
+			redcard_trap(f)
+		"phone_recharge":
+			f.lunged = true
+			phone_recharge(f)
+		"visto_trap":
+			f.lunged = true
+			visto_trap(f)
+		"profe_coffee":
+			f.lunged = true
+			profe_coffee(f)
+		"quiz_trap":
+			f.lunged = true
+			quiz_trap(f)
+		"coffee_cat":
+			f.lunged = true
+			coffee_cat(f)
+		"michi_trap":
+			f.lunged = true
+			michi_trap(f)
+		"disco_beat":
+			f.lunged = true
+			disco_beat(f)
+		"dance_trap":
+			f.lunged = true
+			dance_trap(f)
+		"fabian_zen":
+			f.lunged = true
+			fabian_zen(f)
+		"var_trap":
+			f.lunged = true
+			var_trap(f)
+		"santiago_preworkout":
+			f.lunged = true
+			santiago_preworkout(f)
+		"gym_trap":
+			f.lunged = true
+			gym_trap(f)
+		"borrego_siesta":
+			f.lunged = true
+			borrego_siesta(f)
+		"halo_trap":
+			f.lunged = true
+			halo_trap(f)
+		"wilson_segundo_aire":
+			f.lunged = true
+			wilson_segundo_aire(f)
+		"trail_trap":
+			f.lunged = true
+			trail_trap(f)
+		"sergio_playlist":
+			f.lunged = true
+			sergio_playlist(f)
+		"synth_trap":
+			f.lunged = true
+			synth_trap(f)
+		"miss_english_break":
+			f.lunged = true
+			miss_english_break(f)
+		"english_quiz_trap":
+			f.lunged = true
+			english_quiz_trap(f)
+		_:
+			return false
+	return true
+
 
 static func fire(f: Node2D) -> void:
+	if not is_instance_valid(f) or f.get_parent() == null:
+		return
 	Sfx.play("proj_card" if (f.data != null and f.data.id in ["c2", "c3"]) else "proj_code")
 	var atk: AttackData = f.atk
 	var face: int = int(f.facing)
@@ -29,14 +148,15 @@ static func fire(f: Node2D) -> void:
 
 	if f.data != null and f.data.id == "c3":
 		if atk.key == "sb":
-			f.MotoGirlStrikerClass.spawn(f.get_parent(), Vector2(f.position.x + float(face) * 42.0, float(f.ground_y)), face)
+			MotoGirlStrikerClass.spawn(f.get_parent(), Vector2(f.position.x + float(face) * 42.0, float(f.ground_y)), face)
+			var moto_atk: AttackData = atk.clone_with_damage(68.0) if bool(f.domain_on) else atk
 			var p_moto := Projectile.new()
-			p_moto.setup(f, atk, face, 0.0, "moto_wheelie")
+			p_moto.setup(f, moto_atk, face, 0.0, "moto_wheelie")
 			p_moto.position = Vector2(f.position.x + float(face) * 74.0, float(f.ground_y) - 76.0)
 			f.get_parent().add_child(p_moto)
 			if bool(f.domain_on):
 				var p_moto2 := Projectile.new()
-				p_moto2.setup(f, atk, face, -4.0, "moto_wheelie")
+				p_moto2.setup(f, moto_atk, face, -4.0, "moto_wheelie")
 				p_moto2.position = Vector2(f.position.x + float(face) * 12.0, float(f.ground_y) - 94.0)
 				f.get_parent().add_child(p_moto2)
 				f.spark.emit(f.position + Vector2(0, -195), "¡PIQUE TURBO!", Color("ff4500"))
@@ -112,20 +232,16 @@ static func fire(f: Node2D) -> void:
 		return
 
 	if f.data != null and f.data.id == "c1" and atk.key == "sb":
+		var cmd_atk: AttackData = atk.clone_with_damage(68.0 if bool(f.domain_on) else 58.0)
 		var pm1 := Projectile.new()
-		pm1.setup(f, atk, face, 0.0)
+		pm1.setup(f, cmd_atk, face, 0.0)
 		pm1.position = Vector2(f.position.x + float(face) * 66.0, float(f.ground_y) - 74.0)
 		f.get_parent().add_child(pm1)
 		var opp_x: float = f.opp.position.x if f.opp != null else (f.position.x + float(face) * 220.0)
 		var pm2 := Projectile.new()
-		pm2.setup(f, atk, -face, 0.0)
+		pm2.setup(f, cmd_atk, -face, 0.0)
 		pm2.position = Vector2(clampf(opp_x + float(face) * 250.0, -float(f.stage_half), float(f.stage_half)), float(f.ground_y) - 82.0)
 		f.get_parent().add_child(pm2)
-		if bool(f.domain_on):
-			var pm3 := Projectile.new()
-			pm3.setup(f, atk, face, 32.0)
-			pm3.position = Vector2(clampf(opp_x - float(face) * 190.0, -float(f.stage_half), float(f.stage_half)), float(f.ground_y) - 245.0)
-			f.get_parent().add_child(pm3)
 		f.spark.emit(f.position + Vector2(0, -195), "¡SUDO FORK BOMB!", Color("33ff73"))
 		return
 
@@ -136,6 +252,8 @@ static func fire(f: Node2D) -> void:
 
 
 static func _spawn_trap(f: Node2D, trap_cls: GDScript, min_d: float, max_d: float, def_d: float, text: String, col: Color, chip_flag: bool = false) -> void:
+	if not is_instance_valid(f) or f.get_parent() == null:
+		return
 	var t: Node2D = trap_cls.new()
 	if chip_flag:
 		t.setup(f, true)
@@ -150,6 +268,8 @@ static func _spawn_trap(f: Node2D, trap_cls: GDScript, min_d: float, max_d: floa
 
 
 static func pour(f: Node2D) -> void:
+	if not is_instance_valid(f) or f.get_parent() == null:
+		return
 	var p := CoffeePuddle.new()
 	p.setup(f)
 	var dist := clampf(absf(f.opp.position.x - f.position.x), 110.0, 260.0) if f.opp != null else 200.0
@@ -182,7 +302,7 @@ static func fire_getsuga_16(f: Node2D) -> void:
 		return
 	var ga := AttackData.new()
 	ga.key = "getsuga_16"
-	ga.damage = 165.0
+	ga.damage = 105.0
 	ga.hitstun = 34
 	ga.blockstun = 18
 	ga.knockback = 540.0
@@ -203,7 +323,9 @@ static func fire_getsuga_16(f: Node2D) -> void:
 
 
 static func card_trap(f: Node2D) -> void:
-	var t: Node2D = f.CardTrapClass.new()
+	if not is_instance_valid(f) or f.get_parent() == null:
+		return
+	var t: Node2D = CardTrapClass.new()
 	t.setup(f)
 	var x := clampf(f.position.x + float(f.facing) * 240.0, -float(f.stage_half), float(f.stage_half))
 	t.position = Vector2(x, float(f.ground_y))
@@ -216,21 +338,21 @@ static func rage_buff(f: Node2D) -> void:
 	f.rage_time = 6.5
 	f.hp = minf(f.data.max_hp, float(f.hp) + 40.0)
 	f.meter = minf(100.0, float(f.meter) + 18.0)
-	if f.fury_aura != null:
-		f.fury_aura.domain_mode = true
-		f.fury_aura.active = true
+	f.set_aura_state(true, true)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -200), "¡HOUSE RULES! (+35% DMG)", Color("ff6b00"))
 	f.shake.emit(6.0)
 
 
 static func chip_mine(f: Node2D) -> void:
-	_spawn_trap(f, f.CardTrapClass, 110.0, 250.0, 200.0, "¡SPLIT THE POT!", Color("ffaa00"), true)
+	_spawn_trap(f, CardTrapClass, 110.0, 250.0, 200.0, "¡SPLIT THE POT!", Color("ffaa00"), true)
 
 
 static func amor_combo(f: Node2D) -> void:
+	if not is_instance_valid(f) or f.get_parent() == null:
+		return
 	if bool(f.domain_on) or float(f.transform_time) > 0.0:
-		f.EloquenceBurstClass.spawn(f.get_parent(), f.position + Vector2(float(f.facing) * 75.0, -90.0), 22, true)
+		EloquenceBurstClass.spawn(f.get_parent(), f.position + Vector2(float(f.facing) * 75.0, -90.0), 22, true)
 		f.spark.emit(f.position + Vector2(0, -205), "¡JUICIO DIVINO!", Color("ffd166"))
 	else:
 		var target_x := clampf(f.position.x + float(f.facing) * 95.0, -float(f.stage_half), float(f.stage_half))
@@ -248,159 +370,150 @@ static func eloquence_buff(f: Node2D) -> void:
 
 
 static func amor_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.AmorTrapClass, 110.0, 240.0, 200.0, "¡EMBOSCADA DE PAREJA!", Color("ffd166"))
+	_spawn_trap(f, AmorTrapClass, 110.0, 240.0, 200.0, "¡EMBOSCADA DE PAREJA!", Color("ffd166"))
 
 
 static func stress_buff(f: Node2D) -> void:
 	f.rage_time = 6.5
 	f.hp = minf(f.data.max_hp, float(f.hp) + 45.0)
 	f.meter = minf(100.0, float(f.meter) + 20.0)
-	if f.saiyan_aura != null:
-		f.saiyan_aura.domain_mode = (bool(f.domain_on) or float(f.transform_time) > 0.0)
-		if bool(f.saiyan_aura.active) and not bool(f.domain_on) and float(f.coffee_time) <= 0.0 and float(f.transform_time) <= 0.0:
-			f.saiyan_aura.active = false
-	if f.stress_aura != null:
-		f.stress_aura.active = true
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡YA ME ESTRESÉ! (+35% DMG)", Color("e879f9"))
 	f.shake.emit(6.0)
 
 
 static func redcard_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.RedCardTrapClass, 110.0, 240.0, 200.0, "¡TARJETA ROJA!", Color("ef4444"))
+	_spawn_trap(f, RedCardTrapClass, 110.0, 240.0, 200.0, "¡TARJETA ROJA!", Color("ef4444"))
 
 
 static func phone_recharge(f: Node2D) -> void:
 	f.rage_time = 6.5
 	f.hp = minf(f.data.max_hp, float(f.hp) + 30.0)
 	f.meter = minf(100.0, float(f.meter) + 16.0)
-	if f.drunk_aura != null:
-		f.drunk_aura.domain_mode = true
-		f.drunk_aura.active = true
+	f.set_aura_state(true, true)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡QUÉ LINDAS... POR QUÉ NO ME AMAN! 💔", Color("fb7185"))
 	f.shake.emit(5.0)
 
 
 static func visto_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.VistoTrapClass, 110.0, 240.0, 200.0, "¡VISTO ✓✓!", Color("38bdf8"))
+	_spawn_trap(f, VistoTrapClass, 110.0, 240.0, 200.0, "¡VISTO ✓✓!", Color("38bdf8"))
 
 
 static func profe_coffee(f: Node2D) -> void:
 	f.rage_time = 6.0
 	f.hp = minf(f.data.max_hp, float(f.hp) + 85.0)
 	f.meter = minf(100.0, float(f.meter) + 12.0)
-	if f.profe_aura != null:
-		f.profe_aura.active = true
-	if f.carito_aura != null:
-		f.carito_aura.neko_mode = true
-		f.carito_aura.active = true
-	if f.ronald_aura != null:
-		f.ronald_aura.active = true
-	if f.fabian_aura != null:
-		f.fabian_aura.mugetsu_mode = true
-		f.fabian_aura.active = true
-	if f.santiago_aura != null:
-		f.santiago_aura.titan_mode = true
-		f.santiago_aura.active = true
+	f.set_aura_state(true)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡UN SORBO Y SIGAN! 🤙", Color("fbbf24"))
 	f.shake.emit(5.0)
 
 
 static func quiz_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.QuizTrapClass, 110.0, 240.0, 200.0, "¡PARCIAL SORPRESA!", Color("fbbf24"))
+	_spawn_trap(f, QuizTrapClass, 110.0, 240.0, 200.0, "¡PARCIAL SORPRESA!", Color("fbbf24"))
 
 
 static func coffee_cat(f: Node2D) -> void:
 	f.coffee_time = 6.0
 	f.hp = minf(f.data.max_hp, float(f.hp) + 70.0)
-	if f.carito_aura != null:
-		f.carito_aura.active = true
+	f.set_aura_state(true)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡ARTE LATTE PERFECTO!", Color("f3c68f"))
 
 
 static func michi_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.MichiTrapClass, 100.0, 230.0, 190.0, "¡MICHI AL ATAQUE!", Color("ff8fab"))
+	_spawn_trap(f, MichiTrapClass, 100.0, 230.0, 190.0, "¡MICHI AL ATAQUE!", Color("ff8fab"))
 
 
 static func disco_beat(f: Node2D) -> void:
 	f.coffee_time = 6.0
 	f.hp = minf(f.data.max_hp, float(f.hp) + 65.0)
-	if f.ronald_aura != null:
-		f.ronald_aura.active = true
-	if f.fabian_aura != null:
-		f.fabian_aura.mugetsu_mode = true
-		f.fabian_aura.active = true
-	if f.santiago_aura != null:
-		f.santiago_aura.titan_mode = true
-		f.santiago_aura.active = true
+	f.set_aura_state(true)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡SUBIR EL BEAT!", Color("22d3ee"))
 
 
 static func dance_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.DanceTrapClass, 100.0, 230.0, 190.0, "¡PISTA ELECTRIZANTE!", Color("f472b6"))
+	_spawn_trap(f, DanceTrapClass, 100.0, 230.0, 190.0, "¡PISTA ELECTRIZANTE!", Color("f472b6"))
 
 
 static func fabian_zen(f: Node2D) -> void:
 	f.coffee_time = 7.0
 	f.hp = minf(f.data.max_hp, float(f.hp) + 80.0)
-	if f.fabian_aura != null:
-		f.fabian_aura.mugetsu_mode = (bool(f.domain_on) or float(f.transform_time) > 0.0)
-		f.fabian_aura.active = true
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡ARQUITECTURA ZEN!", Color("2dd4bf"))
 
 
 static func var_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.VarTrapClass, 100.0, 230.0, 190.0, "¡ARQUITECTURA DE VARIABLES!", Color("2dd4bf"))
+	_spawn_trap(f, VarTrapClass, 100.0, 230.0, 190.0, "¡ARQUITECTURA DE VARIABLES!", Color("2dd4bf"))
 
 
 static func santiago_preworkout(f: Node2D) -> void:
 	f.coffee_time = 6.0
 	f.hp = minf(f.data.max_hp, float(f.hp) + 65.0)
-	if f.santiago_aura != null:
-		f.santiago_aura.titan_mode = (bool(f.domain_on) or float(f.transform_time) > 0.0)
-		f.santiago_aura.active = true
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡PRE-ENTRENO ACTIVO!", Color("fb923c"))
 
 
 static func gym_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.GymTrapClass, 100.0, 230.0, 190.0, "¡RÉCORD PERSONAL!", Color("fb923c"))
+	_spawn_trap(f, GymTrapClass, 100.0, 230.0, 190.0, "¡RÉCORD PERSONAL!", Color("fb923c"))
 
 
 static func borrego_siesta(f: Node2D) -> void:
 	f.coffee_time = 6.0
 	f.hp = minf(f.data.max_hp, float(f.hp) + 65.0)
-	if f.borrego_aura != null:
-		f.borrego_aura.angel_mode = (bool(f.domain_on) or float(f.transform_time) > 0.0)
-		f.borrego_aura.active = true
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡SIESTA ESTRATÉGICA!", Color("38bdf8"))
 
 
 static func halo_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.HaloTrapClass, 100.0, 230.0, 190.0, "¡SELLO CELESTIAL!", Color("facc15"))
+	_spawn_trap(f, HaloTrapClass, 100.0, 230.0, 190.0, "¡SELLO CELESTIAL!", Color("facc15"))
 
 
 static func wilson_segundo_aire(f: Node2D) -> void:
 	f.coffee_time = 6.0
 	f.hp = minf(f.data.max_hp, float(f.hp) + 65.0)
-	if f.wilson_aura != null:
-		f.wilson_aura.summit_mode = (bool(f.domain_on) or float(f.transform_time) > 0.0)
-		f.wilson_aura.active = true
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
 	Sfx.play("powerup")
 	f.spark.emit(f.position + Vector2(0, -205), "¡SEGUNDO AIRE!", Color("10b981"))
 
 
 static func trail_trap(f: Node2D) -> void:
-	_spawn_trap(f, f.TrailTrapClass, 100.0, 230.0, 190.0, "¡FUERA CARETAS!", Color("10b981"))
+	_spawn_trap(f, TrailTrapClass, 100.0, 230.0, 190.0, "¡FUERA CARETAS!", Color("10b981"))
+
+
+static func sergio_playlist(f: Node2D) -> void:
+	f.coffee_time = 6.0
+	f.hp = minf(f.data.max_hp, float(f.hp) + 65.0)
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
+	Sfx.play("powerup")
+	f.spark.emit(f.position + Vector2(0, -205), "¡PLAYLIST AESTHETIC!", Color("00f0d4"))
+
+
+static func synth_trap(f: Node2D) -> void:
+	_spawn_trap(f, SynthTrapClass, 100.0, 230.0, 190.0, "¡SELLO SINTÉTICO!", Color("00f0d4"))
+
+
+static func miss_english_break(f: Node2D) -> void:
+	f.coffee_time = 6.0
+	f.hp = minf(f.data.max_hp, float(f.hp) + 65.0)
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
+	Sfx.play("powerup")
+	f.spark.emit(f.position + Vector2(0, -205), "¡BREAK TIME!", Color("facc15"))
+
+
+static func english_quiz_trap(f: Node2D) -> void:
+	_spawn_trap(f, EnglishQuizTrapClass, 100.0, 230.0, 190.0, "¡POP QUIZ!", Color("facc15"))
 
 
 static func teleport(f: Node2D) -> void:
+	if not is_instance_valid(f) or f.get_parent() == null:
+		return
 	f.tp_cd = 1.6
 	f.tp_evade_win = 0.42
 	f.ib.clear()
@@ -421,10 +534,10 @@ static func teleport(f: Node2D) -> void:
 	elif is_cards:
 		CardBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, false)
 	elif is_eloquence:
-		f.EloquenceBurstClass.spawn(f.get_parent(), f.position + Vector2(0, -90), 20, false)
+		EloquenceBurstClass.spawn(f.get_parent(), f.position + Vector2(0, -90), 20, false)
 		f.shake.emit(4.0)
 	elif is_blackout:
-		bo = f.BlackoutTeleportClass.start(f.get_parent(), f.position)
+		bo = BlackoutTeleportClass.start(f.get_parent(), f.position)
 		f.shake.emit(4.0)
 	elif is_drunk:
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 22, Color("f59e0b"))
@@ -433,6 +546,11 @@ static func teleport(f: Node2D) -> void:
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)
 	await f.get_tree().create_timer(0.18).timeout
 	if not is_instance_valid(f) or not is_instance_valid(f.opp) or f.get_parent() == null:
+		if is_instance_valid(f):
+			f.ghost = false
+			if int(f.state) == f.S.SCRIPTED:
+				f.state = f.S.IDLE
+				f.sf = 0.0
 		return
 	var dest: float = f.opp.position.x - float(f.opp.facing) * 110.0
 	if absf(dest) > float(f.stage_half):
@@ -444,7 +562,7 @@ static func teleport(f: Node2D) -> void:
 	elif is_cards:
 		CardBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, true)
 	elif is_eloquence:
-		f.EloquenceBurstClass.spawn(f.get_parent(), f.position + Vector2(0, -90), 22, true)
+		EloquenceBurstClass.spawn(f.get_parent(), f.position + Vector2(0, -90), 22, true)
 		f.shake.emit(5.0)
 	elif is_blackout:
 		if bo != null and is_instance_valid(bo):

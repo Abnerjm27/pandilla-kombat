@@ -1,15 +1,12 @@
 class_name RedCardTrap
-extends Node2D
+extends FloorTrapBase
 ## Trampa de Tarjeta Roja & Cono (Negro):
 ## Tarjeta roja de árbitro flotante con anillo de advertencia amarillo en el suelo y pulsos de sirena.
 
-var owner_f: Fighter
-var life: float = 6.5
-var width: float = 195.0
-var triggered: bool = false
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 var _tex: Texture2D = null
 var _frames: Array[Texture2D] = []
-var _t: float = 0.0
 
 var col_ref_red: Color = Color("ef4444")
 var col_ref_deep: Color = Color("991b1b")
@@ -20,44 +17,19 @@ var col_hazard_dark: Color = Color("18181b")
 
 
 func setup(f: Fighter) -> void:
-	owner_f = f
-	z_index = 5
-	add_to_group("projectiles")
-	for i in 8:
-		var rp := "res://assets/vfx/stress/redcard_trap_%02d.png" % i
-		if ResourceLoader.exists(rp):
-			_frames.append(load(rp) as Texture2D)
-	if _frames.is_empty() and ResourceLoader.exists("res://assets/vfx/stress/negro_redcard_trap.png"):
-		_tex = load("res://assets/vfx/stress/negro_redcard_trap.png") as Texture2D
+	_init_trap(f, 5)
+	life = 6.5
+	width = 195.0
+	_frames = VfxCacheClass.get_seq("res://assets/vfx/stress/redcard_trap_%02d.png")
+	if _frames.is_empty():
+		_tex = VfxCacheClass.get_tex("res://assets/vfx/stress/negro_redcard_trap.png")
 
 
-func _physics_process(delta: float) -> void:
-	_t += delta
-	if owner_f == null or not owner_f.active:
-		return
-	life -= delta
-	if life <= 0.0:
-		queue_free()
-		return
-	if not triggered:
-		var target := owner_f.opp
-		if target != null and target.grounded() and absf(target.position.x - position.x) < width * 0.5:
-			if not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-				triggered = true
-				var a := AttackData.new()
-				a.key = "redcard_trap"
-				a.damage = 62.0
-				a.hitstun = 26
-				a.blockstun = 14
-				a.knockback = 210.0
-				a.launch = 540.0
-				target.slow_time = 2.2
-				target.take_hit(owner_f, a)
-				Sfx.play("trap_boom")
-				owner_f.spark.emit(position + Vector2(0, -85), "¡TARJETA ROJA! ¡EXPULSADO!", Color("ef4444"))
-				queue_free()
-				return
-	queue_redraw()
+func _on_triggered(target: Fighter) -> void:
+	_apply_trap_hit(target, "redcard_trap", 62.0, 26, 14, 210.0, 540.0, 2.2)
+	Sfx.play("trap_boom")
+	owner_f.spark.emit(position + Vector2(0, -85), "¡TARJETA ROJA! ¡EXPULSADO!", Color("ef4444"))
+	queue_free()
 
 
 func _draw() -> void:

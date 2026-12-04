@@ -5,6 +5,11 @@ extends Node2D
 static var _cache: Array[Texture2D] = []
 static var _checked: bool = false
 
+
+static func clear_cache() -> void:
+	_cache.clear()
+	_checked = false
+
 var s: float = 1.0
 var phase: float = 0.0
 var max_life: float = 0.0

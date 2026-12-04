@@ -19,7 +19,9 @@ func _ready() -> void:
 	for i in 8:
 		var p := "res://assets/vfx/wilson/aura_%02d.png" % i
 		if ResourceLoader.exists(p):
-			_frames.append(load(p) as Texture2D)
+			var tex := load(p) as Texture2D
+			if tex != null:
+				_frames.append(tex)
 
 
 func _process(_delta: float) -> void:
@@ -33,6 +35,8 @@ func _draw() -> void:
 	var t := float(Time.get_ticks_msec()) * 0.001
 	var idx := int(t * 12.0) % _frames.size()
 	var tex: Texture2D = _frames[idx]
+	if tex == null or tex.get_width() <= 0 or tex.get_height() <= 0:
+		return
 	var w := 335.0 if summit_mode else 295.0
 	var h := 345.0 if summit_mode else 315.0
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h + 18.0, w, h), false, Color(1, 1, 1, 0.92))

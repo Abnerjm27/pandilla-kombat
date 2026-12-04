@@ -3,6 +3,7 @@ extends Control
 ## Los nodos visuales viven en res://scenes/story_books.tscn.
 
 const GF := preload("res://ui/gamepad_focus.gd")
+const RosterShared := preload("res://ui/ui_roster_shared.gd")
 const PAGE_TURN_SHADER := preload("res://shaders/page_turn.gdshader")
 const LOCK_TEX := preload("res://assets/ui/icono_candado.png")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
@@ -74,10 +75,18 @@ func _ready() -> void:
 	_chars = Roster.get_story_roster()
 	_btn_volver.focus_mode = Control.FOCUS_NONE
 	_btn_volver.pressed.connect(_on_back_pressed)
+	ArcadeButtonStyle.apply(_btn_open, "gold")
+	ArcadeButtonStyle.apply(_btn_close_book, "red", -1, true)
+	ArcadeButtonStyle.apply(_btn_prev, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_next, "blue", -1, true)
 	_btn_open.pressed.connect(_try_open_selected_book)
 	_btn_close_book.pressed.connect(_close_book)
-	_btn_prev.pressed.connect(func() -> void: _turn_page(-1))
-	_btn_next.pressed.connect(func() -> void: _turn_page(1))
+	_btn_prev.pressed.connect(func() -> void:
+		Sfx.play("ui_click")
+		_turn_page(-1))
+	_btn_next.pressed.connect(func() -> void:
+		Sfx.play("ui_click")
+		_turn_page(1))
 	_fx_canvas.draw.connect(_on_fx_draw)
 
 	_flip_mat = ShaderMaterial.new()
@@ -114,11 +123,12 @@ func _process(delta: float) -> void:
 			_sparkle_cd = 0.075
 			_spawn_card_sparkle(_cards[_cursor_idx])
 	GF.step_sparkles(_sparkles, delta)
-	_fx_canvas.queue_redraw()
+	if not _book_open:
+		_fx_canvas.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _animating:
+	if _animating or SceneTransition._busy:
 		get_viewport().set_input_as_handled()
 		return
 
@@ -174,6 +184,8 @@ func _on_back_pressed() -> void:
 
 
 func _go_back_to_menu() -> void:
+	if SceneTransition._busy:
+		return
 	Sfx.play("ui_click")
 	SceneTransition.change_scene("res://scenes/main_menu.tscn")
 
@@ -365,24 +377,10 @@ func _refresh_shelf_selection(play_pop: bool) -> void:
 
 
 func _spawn_card_sparkle(card: Control) -> void:
-	var r := Rect2(card.global_position - _fx_canvas.global_position, card.size)
-	if r.size.x <= 2.0:
-		return
-	var pos := r.position + Vector2(randf_range(-4.0, r.size.x + 4.0), randf_range(-4.0, r.size.y * 0.75))
 	var c: CharacterData = _chars[_cursor_idx]
 	var unlocked := StoryBooks.is_unlocked(c.id, GameState)
 	var palette := [GOLD, CYAN, Color.WHITE] if unlocked else [LOCKED_RED, Color(1.0, 0.8, 0.85, 1.0)]
-	_sparkles.append({
-		"pos": pos,
-		"vel": Vector2(randf_range(-16.0, 16.0), randf_range(-46.0, -20.0)),
-		"age": 0.0,
-		"life": randf_range(0.35, 0.62),
-		"size": randf_range(4.5, 8.5),
-		"rot": randf_range(0.0, PI),
-		"color": palette[randi() % palette.size()],
-	})
-	if _sparkles.size() > 26:
-		_sparkles.pop_front()
+	RosterShared.spawn_card_sparkle(_sparkles, _fx_canvas, card, palette, 26, 0.75)
 
 
 func _try_open_selected_book() -> void:
@@ -621,6 +619,8 @@ func _snapshot_page(vp: SubViewport, source_panel: Control) -> ImageTexture:
 	var img := vp.get_texture().get_image()
 	for child in vp.get_children():
 		child.queue_free()
+	if img == null or img.is_empty():
+		return null
 	return ImageTexture.create_from_image(img)
 
 
@@ -641,8 +641,13 @@ func _apply_left_only(idx: int) -> void:
 	_left_num.text = "Lámina %d" % (idx + 1)
 
 	var sdir := str(sp.get("stage_dir", ""))
-	_sky_tex.texture = load(sdir + "/sky.jpg") as Texture2D if ResourceLoader.exists(sdir + "/sky.jpg") else null
-	_mid_tex.texture = load(sdir + "/mid.png") as Texture2D if ResourceLoader.exists(sdir + "/mid.png") else null
+	if not sdir.is_empty():
+		var sky_path := sdir + "/sky.jpg" if ResourceLoader.exists(sdir + "/sky.jpg") else (sdir + "/sky.png" if ResourceLoader.exists(sdir + "/sky.png") else "")
+		_sky_tex.texture = load(sky_path) as Texture2D if not sky_path.is_empty() else null
+		_mid_tex.texture = load(sdir + "/mid.png") as Texture2D if ResourceLoader.exists(sdir + "/mid.png") else null
+	else:
+		_sky_tex.texture = null
+		_mid_tex.texture = null
 
 	var rid := str(sp.get("rival_id", ""))
 	var rc := Roster.by_id(rid) if not rid.is_empty() else null

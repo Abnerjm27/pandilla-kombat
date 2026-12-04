@@ -132,9 +132,9 @@ func handle_boss_ko(mc: Node2D, f2: Fighter) -> bool:
 		Roster.by_id(next_id).accent, "Jefe %d / %d" % [current_idx + 1, queue.size()], 1.3)
 	Sfx.play("ko")
 	await get_tree().create_timer(0.8).timeout
-	if not is_instance_valid(mc) or not is_instance_valid(f2) or (mc.mode != mc.M.FIGHT and mc.mode != mc.M.DOMAIN):
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._lan_aborted or not is_instance_valid(f2) or not is_instance_valid(mc.f1) or (mc.mode != mc.M.FIGHT and mc.mode != mc.M.DOMAIN):
 		_swapping = false
-		return false
+		return true
 
 	var was_domain: bool = (mc.mode == mc.M.DOMAIN)
 	if f2.domain_on:

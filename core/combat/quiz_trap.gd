@@ -1,14 +1,8 @@
 class_name QuizTrap
-extends Node2D
+extends FloorTrapBase
 ## Trampa de Cristian ("¡Parcial Sorpresa!"):
 ## Hoja de examen flotante con nota roja '0.0 / 5.0', 'PARCIAL SORPRESA', sello de alerta roja y signos de interrogación.
 
-var owner_f: Fighter
-var life: float = 6.5
-var width: float = 190.0
-var triggered: bool = false
-var _t: float = 0.0
-var _burst_t: float = 0.0
 var _frames: Array[Texture2D] = []
 
 var col_alert_red: Color = Color("dc2626")
@@ -21,50 +15,23 @@ var col_paper_shadow: Color = Color(0.05, 0.08, 0.12, 0.5)
 
 
 func setup(f: Fighter) -> void:
-	owner_f = f
-	z_index = 5
-	add_to_group("projectiles")
+	_init_trap(f, 5)
+	life = 6.5
+	width = 190.0
+	_burst_duration = 0.16
 	for i in 8:
 		var p := "res://assets/vfx/profe/quiz_trap_%02d.png" % i
 		if ResourceLoader.exists(p):
 			_frames.append(load(p) as Texture2D)
 
 
-func _physics_process(delta: float) -> void:
-	_t += delta
-	if triggered:
-		_burst_t += delta
-		queue_redraw()
-		if _burst_t >= 0.16:
-			queue_free()
-		return
-	if owner_f == null or not owner_f.active:
-		return
-	life -= delta
-	if life <= 0.0:
+func _on_triggered(target: Fighter) -> void:
+	_apply_trap_hit(target, "quiz_trap", 68.0, 24, 12, 250.0, 340.0, 3.0)
+	Sfx.play("trap_boom")
+	BinaryBurst.spawn(get_parent(), position + Vector2(0, -35), 18, Color("fbbf24"))
+	owner_f.spark.emit(position + Vector2(0, -65), "¡PARCIAL SORPRESA!", Color("fbbf24"))
+	if _frames.size() < 8:
 		queue_free()
-		return
-	if not triggered:
-		var target := owner_f.opp
-		if target != null and target.grounded() and absf(target.position.x - position.x) < width * 0.5:
-			if not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-				triggered = true
-				var a := AttackData.new()
-				a.key = "quiz_trap"
-				a.damage = 68.0
-				a.hitstun = 24
-				a.blockstun = 12
-				a.knockback = 250.0
-				a.launch = 340.0
-				target.take_hit(owner_f, a)
-				target.slow_time = maxf(target.slow_time, 3.0)
-				Sfx.play("trap_boom")
-				BinaryBurst.spawn(get_parent(), position + Vector2(0, -35), 18, Color("fbbf24"))
-				owner_f.spark.emit(position + Vector2(0, -65), "¡PARCIAL SORPRESA!", Color("fbbf24"))
-				if _frames.size() < 8:
-					queue_free()
-				return
-	queue_redraw()
 
 
 func _draw() -> void:

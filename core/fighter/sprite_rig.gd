@@ -39,10 +39,13 @@ const MOVE_TO_ANIM := {
 
 
 static var _frames_cache: Dictionary = {}
+static var _frames_cache_order: Array[String] = []
 static var _preview_frames_cache: Dictionary = {}
 static var _preview_pending: Dictionary = {}
 static var _portrait_cache: Dictionary = {}
 static var _dir_anim_paths: Dictionary = {}
+
+const MAX_CACHED_FULL_DIRS := 8
 
 
 static func get_portrait_texture(sprite_dir: String) -> Texture2D:
@@ -68,7 +71,7 @@ static func request_preview_threaded(sprite_dir: String) -> void:
 		return
 	for path in files:
 		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			ResourceLoader.load_threaded_request(path, "Texture2D", true)
+			ResourceLoader.load_threaded_request(path, "Texture2D", false)
 	_preview_pending[sprite_dir] = files
 
 
@@ -161,6 +164,38 @@ static func _get_anim_paths(sprite_dir: String) -> Dictionary:
 	return map
 
 
+static func _touch_frames_cache(sprite_dir: String) -> void:
+	var idx := _frames_cache_order.find(sprite_dir)
+	if idx >= 0:
+		_frames_cache_order.remove_at(idx)
+	_frames_cache_order.append(sprite_dir)
+
+
+static func prune_frames_cache(keep_dirs: Array[String] = []) -> void:
+	for k in _frames_cache.keys():
+		var dir_key := str(k)
+		if not (dir_key in keep_dirs):
+			_frames_cache.erase(dir_key)
+	var next_order: Array[String] = []
+	for dir_key in _frames_cache_order:
+		if _frames_cache.has(dir_key):
+			next_order.append(dir_key)
+	_frames_cache_order = next_order
+
+
+static func clear_menu_caches() -> void:
+	_preview_frames_cache.clear()
+	_preview_pending.clear()
+	_portrait_cache.clear()
+
+
+static func clear_all_caches() -> void:
+	clear_menu_caches()
+	_frames_cache.clear()
+	_frames_cache_order.clear()
+	_dir_anim_paths.clear()
+
+
 static func request_threaded_dir(sprite_dir: String) -> Array[String]:
 	var requested: Array[String] = []
 	if sprite_dir.is_empty() or _frames_cache.has(sprite_dir):
@@ -171,7 +206,7 @@ static func request_threaded_dir(sprite_dir: String) -> Array[String]:
 		for path in files:
 			var status := ResourceLoader.load_threaded_get_status(path)
 			if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				ResourceLoader.load_threaded_request(path, "Texture2D", true)
+				ResourceLoader.load_threaded_request(path, "Texture2D", false)
 			requested.append(path)
 	return requested
 
@@ -181,6 +216,7 @@ static func get_or_build_frames(sprite_dir: String) -> SpriteFrames:
 		return null
 	var cached: SpriteFrames = _frames_cache.get(sprite_dir, null)
 	if cached != null:
+		_touch_frames_cache(sprite_dir)
 		return cached
 	var map := _get_anim_paths(sprite_dir)
 	if map.is_empty():
@@ -205,6 +241,11 @@ static func get_or_build_frames(sprite_dir: String) -> SpriteFrames:
 	if loaded == 0:
 		return null
 	_frames_cache[sprite_dir] = frames
+	_touch_frames_cache(sprite_dir)
+	while _frames_cache.size() > MAX_CACHED_FULL_DIRS and not _frames_cache_order.is_empty():
+		var evict_dir: String = _frames_cache_order.pop_front()
+		if evict_dir != sprite_dir:
+			_frames_cache.erase(evict_dir)
 	return frames
 
 

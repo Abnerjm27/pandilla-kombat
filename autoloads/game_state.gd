@@ -26,6 +26,9 @@ var story_difficulty: int = 2
 
 var arcade_mode: bool = false
 var arcade_tag_mode: bool = false
+var arcade_coop_mode: bool = false
+var arcade_p1_id: String = "c1"
+var arcade_p1_partner_id: String = "c8"
 var arcade_difficulty: int = 2
 var arcade_floors: Array[Dictionary] = []
 var arcade_floor_idx: int = 0
@@ -537,6 +540,9 @@ func start_story_chapter(char_id: String, chapter_idx: int) -> bool:
 	var ch: StoryChapterData = StoryRoutes.get_chapter(char_id, chapter_idx)
 	if ch == null:
 		return false
+	arcade_mode = false
+	tournament_mode = false
+	coop_mode = false
 	story_mode = true
 	story_route_id = char_id
 	story_chapter_idx = chapter_idx
@@ -559,6 +565,8 @@ func reset_story_progress() -> void:
 	story_stage = 0
 	story_unlocked = ["c1", "c2"]
 	story_mode = false
+	story_route_id = "c1"
+	story_difficulty = 2
 	story_chapter_idx = 0
 	story_cutscene_phase = "intro"
 	story_stage_layers = ""
@@ -568,6 +576,28 @@ func reset_story_progress() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(STORY_SAVE_PATH))
 
 
+func reset_mode_flags() -> void:
+	story_mode = false
+	arcade_mode = false
+	tournament_mode = false
+	coop_mode = false
+	vs_cpu = false
+	cpu_level = 2
+	selected_stage_layers = ""
+	story_stage_layers = ""
+	story_gauntlet_ids.clear()
+	arcade_active_mod = "none"
+	arcade_boss_hp_mult = 1.0
+
+
+func reset_all_progress() -> void:
+	reset_story_progress()
+	reset_arcade_progress()
+	clear_tournament_hall_of_fame()
+	reset_tournament()
+	reset_mode_flags()
+
+
 func _arcade_record_key(char_id: String, is_tag: bool) -> String:
 	return "%s_%s" % [char_id, "tag" if is_tag else "solo"]
 
@@ -575,6 +605,18 @@ func _arcade_record_key(char_id: String, is_tag: bool) -> String:
 func load_arcade_progress() -> void:
 	arcade_records.clear()
 	arcade_trophies.clear()
+	arcade_floors.clear()
+	arcade_floor_idx = 0
+	arcade_score = 0
+	arcade_credits = 3
+	arcade_used_continue = false
+	arcade_just_advanced = false
+	arcade_completed = false
+	arcade_active_mod = "none"
+	arcade_boss_hp_mult = 1.0
+	arcade_coop_mode = false
+	arcade_p1_id = "c1"
+	arcade_p1_partner_id = "c8"
 	var cfg := ConfigFile.new()
 	if cfg.load(ARCADE_SAVE_PATH) != OK:
 		return
@@ -590,6 +632,23 @@ func load_arcade_progress() -> void:
 				var s := str(tid)
 				if not s.is_empty() and not (s in arcade_trophies):
 					arcade_trophies.append(s)
+	if cfg.has_section("active_run") and bool(cfg.get_value("active_run", "active", false)):
+		var saved_floors = cfg.get_value("active_run", "floors", [])
+		if saved_floors is Array and not saved_floors.is_empty():
+			for fl in saved_floors:
+				if fl is Dictionary:
+					arcade_floors.append(fl)
+			if not arcade_floors.is_empty():
+				arcade_p1_id = str(cfg.get_value("active_run", "p1_id", "c1"))
+				arcade_p1_partner_id = str(cfg.get_value("active_run", "p1_partner_id", "c8"))
+				arcade_tag_mode = bool(cfg.get_value("active_run", "tag_mode", false))
+				arcade_coop_mode = bool(cfg.get_value("active_run", "coop_mode", false))
+				arcade_difficulty = clampi(int(cfg.get_value("active_run", "difficulty", 2)), 1, 4)
+				arcade_floor_idx = clampi(int(cfg.get_value("active_run", "floor_idx", 0)), 0, arcade_floors.size() - 1)
+				arcade_score = maxi(0, int(cfg.get_value("active_run", "score", 0)))
+				arcade_credits = clampi(int(cfg.get_value("active_run", "credits", 3)), 0, 3)
+				arcade_used_continue = bool(cfg.get_value("active_run", "used_continue", false))
+				arcade_completed = false
 
 
 func save_arcade_progress() -> void:
@@ -597,14 +656,81 @@ func save_arcade_progress() -> void:
 	for k: String in arcade_records.keys():
 		cfg.set_value("records", k, arcade_records[k])
 	cfg.set_value("trophies", "unlocked", arcade_trophies)
+	var active := has_active_arcade_run()
+	cfg.set_value("active_run", "active", active)
+	if active:
+		cfg.set_value("active_run", "p1_id", arcade_p1_id)
+		cfg.set_value("active_run", "p1_partner_id", arcade_p1_partner_id)
+		cfg.set_value("active_run", "tag_mode", arcade_tag_mode)
+		cfg.set_value("active_run", "coop_mode", arcade_coop_mode)
+		cfg.set_value("active_run", "difficulty", arcade_difficulty)
+		cfg.set_value("active_run", "floor_idx", arcade_floor_idx)
+		cfg.set_value("active_run", "score", arcade_score)
+		cfg.set_value("active_run", "credits", arcade_credits)
+		cfg.set_value("active_run", "used_continue", arcade_used_continue)
+		cfg.set_value("active_run", "floors", arcade_floors)
 	cfg.save(ARCADE_SAVE_PATH)
 
 
 func reset_arcade_progress() -> void:
 	arcade_records.clear()
 	arcade_trophies.clear()
+	arcade_floors.clear()
+	arcade_floor_idx = 0
+	arcade_score = 0
+	arcade_credits = 3
+	arcade_used_continue = false
+	arcade_just_advanced = false
+	arcade_completed = false
+	arcade_mode = false
+	arcade_coop_mode = false
 	if FileAccess.file_exists(ARCADE_SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ARCADE_SAVE_PATH))
+
+
+func has_active_arcade_run() -> bool:
+	return not arcade_floors.is_empty() and not arcade_completed and arcade_credits >= 0
+
+
+func get_active_arcade_summary() -> String:
+	if not has_active_arcade_run():
+		return ""
+	var c1 := Roster.by_id(arcade_p1_id)
+	var fighters_txt := c1.display_name.to_upper()
+	if arcade_tag_mode:
+		var c2 := Roster.by_id(arcade_p1_partner_id)
+		fighters_txt = "%s + %s" % [c1.display_name.to_upper(), c2.display_name.to_upper()]
+	var mtxt := ("2v2 Co-op" if arcade_coop_mode else "2v2") if arcade_tag_mode else "1v1"
+	return "Piso %d/%d · %s · %s · %s · %d pts · %d♥" % [
+		arcade_floor_idx + 1, ArcadeTowerData.TOTAL_FLOORS,
+		fighters_txt, mtxt, get_difficulty_name(arcade_difficulty), arcade_score, arcade_credits
+	]
+
+
+func clear_active_arcade_run() -> void:
+	arcade_floors.clear()
+	arcade_floor_idx = 0
+	arcade_score = 0
+	arcade_credits = 3
+	arcade_used_continue = false
+	arcade_just_advanced = false
+	arcade_completed = false
+	arcade_mode = false
+	arcade_coop_mode = false
+	save_arcade_progress()
+
+
+func resume_arcade_run() -> bool:
+	if not has_active_arcade_run():
+		return false
+	p1_id = arcade_p1_id
+	p1_partner_id = arcade_p1_partner_id
+	tag_mode = arcade_tag_mode
+	coop_mode = arcade_coop_mode and arcade_tag_mode and can_play_local_2p()
+	vs_cpu = true
+	story_mode = false
+	arcade_just_advanced = false
+	return prepare_arcade_floor(arcade_floor_idx)
 
 
 func has_arcade_trophy(trophy_id: String) -> bool:
@@ -621,6 +747,7 @@ func start_arcade_run(p1: String, p1_partner: String, is_tag: bool, diff: int) -
 	story_gauntlet_ids.clear()
 	arcade_mode = true
 	arcade_tag_mode = is_tag
+	arcade_coop_mode = is_tag and coop_mode
 	arcade_difficulty = clampi(diff, 1, 4)
 	arcade_floors = ArcadeTowerData.build_tower(p1, p1_partner, is_tag, arcade_difficulty)
 	arcade_floor_idx = 0
@@ -631,16 +758,20 @@ func start_arcade_run(p1: String, p1_partner: String, is_tag: bool, diff: int) -
 	arcade_completed = false
 	p1_id = p1
 	p1_partner_id = p1_partner if (is_tag and not p1_partner.is_empty() and p1_partner != p1) else ("c8" if p1 != "c8" else "c2")
+	arcade_p1_id = p1_id
+	arcade_p1_partner_id = p1_partner_id
 	tag_mode = is_tag
 	if not is_tag:
 		coop_mode = false
 	vs_cpu = true
 	prepare_arcade_floor(0)
+	save_arcade_progress()
 
 
 func prepare_arcade_floor(idx: int) -> bool:
 	if idx < 0 or idx >= arcade_floors.size():
 		return false
+	arcade_mode = true
 	arcade_floor_idx = idx
 	var fl: Dictionary = arcade_floors[idx]
 	p2_id = str(fl.get("rival_id", "c2"))
@@ -695,8 +826,7 @@ func record_arcade_floor_win(points: int, had_perfect: bool, had_guard_break: bo
 		arcade_floor_idx += 1
 		arcade_just_advanced = true
 		prepare_arcade_floor(arcade_floor_idx)
-		if not unlocked.is_empty():
-			save_arcade_progress()
+		save_arcade_progress()
 	return unlocked
 
 
@@ -904,16 +1034,24 @@ func load_active_tournament() -> void:
 		return
 	var st: Variant = cfg.get_value("active", "state", {})
 	if st is Dictionary and not st.is_empty() and not bool(st.get("completed", false)):
-		var rounds: Array = st.get("rounds", [])
-		for r_arr: Variant in rounds:
-			if r_arr is Array:
-				for md: Variant in r_arr:
-					if md is Dictionary and str(md.get("status", "pending")) == "in_progress" and not bool(md.get("played", false)):
-						md["status"] = "pending"
-						md["station"] = ""
-						md["started_at_ms"] = 0
 		tournament_state = st
+		release_in_progress_tournament_matches()
 		tournament_wins_needed = clampi(int(st.get("wins_needed", 2)), 1, 2)
+
+
+func release_in_progress_tournament_matches() -> void:
+	if tournament_state.is_empty():
+		return
+	var rounds: Variant = tournament_state.get("rounds", [])
+	if not (rounds is Array):
+		return
+	for r_arr: Variant in rounds:
+		if r_arr is Array:
+			for md: Variant in r_arr:
+				if md is Dictionary and str(md.get("status", "pending")) == "in_progress" and not bool(md.get("played", false)):
+					md["status"] = "pending"
+					md["station"] = ""
+					md["started_at_ms"] = 0
 
 
 func clear_active_tournament_save() -> void:
@@ -923,6 +1061,8 @@ func clear_active_tournament_save() -> void:
 
 func leave_tournament_keep_progress() -> void:
 	tournament_mode = false
+	release_in_progress_tournament_matches()
+	save_active_tournament()
 
 
 func leave_lan_client_tournament() -> void:
@@ -956,8 +1096,16 @@ func _apply_bus_vol(bus_name: String, lin: float) -> void:
 	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(0.001, lin)))
 
 
+func _exit_tree() -> void:
+	SpriteRig.clear_all_caches()
+	ArcadeButtonStyle.clear_cache()
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		SpriteRig.clear_all_caches()
+		ArcadeButtonStyle.clear_cache()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		var ev_down := InputEventKey.new()
 		ev_down.keycode = KEY_ESCAPE
 		ev_down.pressed = true

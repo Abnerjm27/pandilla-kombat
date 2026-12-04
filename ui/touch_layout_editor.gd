@@ -18,6 +18,7 @@ var _working_move_mode: String = "dpad"
 var _working_pos: Dictionary = {}
 var _drag_key: String = ""
 var _drag_offset: Vector2 = Vector2.ZERO
+var _drag_touch_idx: int = -1
 
 var _nodes: Dictionary = {}
 var _preset_btns: Array[Button] = []
@@ -251,20 +252,15 @@ func _build_ui() -> void:
 func _make_action_btn(txt: String, col: Color) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.border_color = Color("ffd166")
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", sb)
-	b.add_theme_stylebox_override("pressed", sb)
-	b.add_theme_font_size_override("font_size", 14)
+	b.custom_minimum_size = Vector2(0, 34)
+	var variant := "blue"
+	if col == Color("15803d"):
+		variant = "green"
+	elif col == Color("7f1d1d"):
+		variant = "red"
+	elif col == Color("334155"):
+		variant = "slate"
+	ArcadeButtonStyle.apply(b, variant, 13, true)
 	return b
 
 
@@ -356,19 +352,7 @@ func _refresh_previews() -> void:
 		if b == null:
 			continue
 		var active := (i == _active_idx)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("0e7490") if active else Color("1e293b")
-		sb.border_color = Color("ffd166") if active else Color("475569")
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 3
-		sb.content_margin_bottom = 3
-		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", sb)
-		b.add_theme_stylebox_override("pressed", sb)
-		b.add_theme_color_override("font_color", Color("ffd166") if active else Color("cbd5e1"))
+		ArcadeButtonStyle.apply(b, "gold" if active else "slate", 12, true)
 	var gs := _gs()
 	for k in _nodes.keys():
 		var nd := _nodes[k] as Node2D
@@ -409,6 +393,14 @@ func _draw_guides() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B):
+		var sfx := get_node_or_null("/root/Sfx")
+		if sfx != null:
+			sfx.call("play", "ui_click")
+		get_viewport().set_input_as_handled()
+		closed.emit()
+		queue_free()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_begin_drag(event.position)
@@ -418,11 +410,14 @@ func _input(event: InputEvent) -> void:
 		_move_drag(event.position)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenTouch:
-		if event.pressed:
+		if event.pressed and _drag_touch_idx == -1:
 			_begin_drag(event.position)
-		else:
+			if not _drag_key.is_empty():
+				_drag_touch_idx = event.index
+		elif not event.pressed and event.index == _drag_touch_idx:
+			_drag_touch_idx = -1
 			_end_drag()
-	elif event is InputEventScreenDrag and not _drag_key.is_empty():
+	elif event is InputEventScreenDrag and not _drag_key.is_empty() and event.index == _drag_touch_idx:
 		_move_drag(event.position)
 		get_viewport().set_input_as_handled()
 

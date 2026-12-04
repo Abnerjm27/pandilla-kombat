@@ -74,6 +74,7 @@ func inject(action: String) -> void:
 func clear() -> void:
 	_presses.clear()
 	_dir_hist.clear()
+	_last_dir = 5
 	_prev_both_triggers = false
 
 

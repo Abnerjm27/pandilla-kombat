@@ -23,14 +23,14 @@ static func spawn(parent: Node, pos: Vector2, count: int = 24, c: Color = Color(
 
 
 func _process(delta: float) -> void:
-	var alive: Array = []
-	for q in _p:
-		var n: Dictionary = q.duplicate()
-		n.p = q.p + q.v * delta
-		n.life = q.life - delta
-		if n.life > 0.0:
-			alive.append(n)
-	_p = alive
+	for idx in range(_p.size() - 1, -1, -1):
+		var q: Dictionary = _p[idx]
+		var life := float(q["life"]) - delta
+		if life <= 0.0:
+			_p.remove_at(idx)
+		else:
+			q["p"] = (q["p"] as Vector2) + (q["v"] as Vector2) * delta
+			q["life"] = life
 	if _p.is_empty():
 		queue_free()
 		return

@@ -3,6 +3,8 @@ extends Node2D
 ## Charco de Cold Brew / Café de Abner:
 ## Remolino oscuro de café con crema, volutas de vapor burbujeante, anillos dorados de aroma y ondas de ralentización.
 
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 var owner_f: Fighter
 var life: float = 5.5
 var width: float = 250.0
@@ -25,31 +27,35 @@ func setup(f: Fighter) -> void:
 	owner_f = f
 	z_index = 5
 	add_to_group("projectiles")
+	add_to_group("floor_hazards")
 	_is_miguel_spill = (f != null and f.data.id == "c4")
-	if _is_miguel_spill and ResourceLoader.exists("res://assets/vfx/eloquence/coldbrew_spill.png"):
-		_tex = load("res://assets/vfx/eloquence/coldbrew_spill.png") as Texture2D
+	if _is_miguel_spill:
+		_tex = VfxCacheClass.get_tex("res://assets/vfx/eloquence/coldbrew_spill.png")
 	else:
-		for i in 8:
-			var cp := "res://assets/vfx/abner/coldbrew_%02d.png" % i
-			if ResourceLoader.exists(cp):
-				_frames.append(load(cp) as Texture2D)
-		if _frames.is_empty() and ResourceLoader.exists("res://assets/vfx/coldbrew_puddle.png"):
-			_tex = load("res://assets/vfx/coldbrew_puddle.png") as Texture2D
+		_frames = VfxCacheClass.get_seq("res://assets/vfx/abner/coldbrew_%02d.png")
+		if _frames.is_empty():
+			_tex = VfxCacheClass.get_tex("res://assets/vfx/coldbrew_puddle.png")
+
+
+func _ready() -> void:
+	add_to_group("floor_hazards")
 
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	if owner_f == null or not owner_f.active:
-		return
 	life -= delta
 	if life <= 0.0:
 		queue_free()
 		return
+	if not is_instance_valid(owner_f) or not owner_f.active:
+		queue_redraw()
+		return
 	_tick_cd = maxf(0.0, _tick_cd - delta)
 	var target := owner_f.opp
-	if target != null and not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-		if target.position.y >= owner_f.ground_y - 35.0 and absf(target.position.x - position.x) < width * 0.5:
-			target.slow_time = 0.55
+	if is_instance_valid(target) and target.active and not target.ghost and not target.domain_invuln and target.tag_invuln <= 0.0 and not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
+		if target.grounded() and absf(target.position.x - position.x) < width * 0.5:
+			if not target.is_blocking():
+				target.slow_time = maxf(target.slow_time, 0.55)
 			if not _entered:
 				_entered = true
 				_tick_cd = 0.6

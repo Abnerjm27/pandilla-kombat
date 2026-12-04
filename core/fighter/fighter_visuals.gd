@@ -3,41 +3,26 @@ extends RefCounted
 
 
 static func setup_auras_and_domain(f: Node2D, d: CharacterData) -> void:
-	for aura_prop: String in [
-		"saiyan_aura", "card_aura", "fury_aura", "eloquence_aura",
-		"stress_aura", "drunk_aura", "profe_aura", "carito_aura",
-		"ronald_aura", "fabian_aura", "santiago_aura", "borrego_aura", "wilson_aura"
-	]:
-		var existing: Variant = f.get(aura_prop)
-		if existing != null and is_instance_valid(existing):
-			(existing as Node).queue_free()
-			f.set(aura_prop, null)
+	if f.active_aura != null and is_instance_valid(f.active_aura):
+		(f.active_aura as Node).queue_free()
+	f.active_aura = null
+	f._aura_mode_prop = ""
+	f._aura_buff_timer = ""
 
 	f._base_frames = f.rig.sprite_frames if f.rig != null else null
 	f._domain_frames = null
 
-	var configs := {
-		"c1": ["saiyan_aura", f.BinarySaiyanAuraClass, "abner_domain", true],
-		"c2": ["card_aura", f.CardGamblerAuraClass, "juls_domain", true],
-		"c3": ["fury_aura", f.FuryDealerAuraClass, "david_domain", true],
-		"c4": ["eloquence_aura", f.EloquenceAuraClass, "miguel_domain", true],
-		"c5": ["stress_aura", f.StressPurpleAuraClass, "negro_domain", true],
-		"c6": ["drunk_aura", f.DrunkHeartbreakAuraClass, "cetina_domain", true],
-		"c7": ["profe_aura", f.ProfeBossAuraClass, "profe_domain", false],
-		"c8": ["carito_aura", f.CaritoAuraClass, "carito_domain", true],
-		"c9": ["ronald_aura", f.RonaldAuraClass, "ronald_domain", true],
-		"c10": ["fabian_aura", f.FabianAuraClass, "fabian_domain", true],
-		"c11": ["santiago_aura", f.SantiagoAuraClass, "santiago_domain", true],
-		"c12": ["borrego_aura", f.BorregoAuraClass, "borrego_domain", true],
-		"c13": ["wilson_aura", f.WilsonAuraClass, "wilson_domain", true],
-	}
-	if configs.has(d.id):
-		var cfg: Array = configs[d.id]
-		var aura_node: Node2D = (cfg[1] as GDScript).new()
-		aura_node.z_index = -1
-		f.add_child(aura_node)
-		f.set(str(cfg[0]), aura_node)
-		_load_domain_frames(f, str(cfg[2]), bool(cfg[3]))
+	var cfg: Dictionary = FighterAuraRegistry.get_config(d.id)
+	if not cfg.is_empty():
+		var aura_script: GDScript = cfg.get("script") as GDScript
+		if aura_script != null:
+			var aura_node: Node2D = aura_script.new()
+			aura_node.z_index = -1
+			f.add_child(aura_node)
+			f.active_aura = aura_node
+		f._aura_mode_prop = str(cfg.get("mode_prop", ""))
+		f._aura_buff_timer = str(cfg.get("buff_timer", ""))
+		_load_domain_frames(f, str(cfg.get("domain_dir", "")), bool(cfg.get("merge_base", true)))
 	if d.id == "c4":
 		setup_goddess_rig(f)
 
@@ -46,10 +31,13 @@ static func _load_domain_frames(f: Node2D, dir_name: String, merge_base: bool) -
 	var dom_rig := SpriteRig.try_create(dir_name)
 	if dom_rig == null:
 		return
-	var df: SpriteFrames = dom_rig.sprite_frames
+	var df: SpriteFrames = dom_rig.sprite_frames.duplicate() as SpriteFrames if dom_rig.sprite_frames != null else null
+	dom_rig.queue_free()
+	if df == null:
+		return
 	f._domain_frames = df
 	var base_sf: SpriteFrames = f._base_frames
-	if merge_base and base_sf != null and df != null:
+	if merge_base and base_sf != null:
 		for anim_name in base_sf.get_animation_names():
 			if not df.has_animation(anim_name):
 				df.add_animation(anim_name)
@@ -57,7 +45,6 @@ static func _load_domain_frames(f: Node2D, dir_name: String, merge_base: bool) -
 				df.set_animation_loop(anim_name, base_sf.get_animation_loop(anim_name))
 				for fi in base_sf.get_frame_count(anim_name):
 					df.add_frame(anim_name, base_sf.get_frame_texture(anim_name, fi))
-	dom_rig.queue_free()
 
 
 static func sync_rig(f: Node2D) -> void:
@@ -94,6 +81,9 @@ static func sync_rig(f: Node2D) -> void:
 
 
 static func setup_goddess_rig(f: Node2D) -> void:
+	if f.goddess_rig != null and is_instance_valid(f.goddess_rig):
+		(f.goddess_rig as Node).queue_free()
+		f.goddess_rig = null
 	if not ResourceLoader.exists("res://assets/vfx/miguel/goddess/idle/idle_00.png"):
 		return
 	var sf_g := SpriteFrames.new()
@@ -146,8 +136,23 @@ static func sync_goddess_rig(f: Node2D, blocking_now: bool) -> void:
 		gr.play("idle")
 
 
-static func draw_fighter(f: Node2D) -> void:
+static func needs_canvas_draw(f: Node2D) -> bool:
 	if f.data == null:
+		return false
+	if f.rig == null or float(f.pose_timer) > 0.0:
+		return true
+	if bool(f.fusion_16_active) and float(f.fusion_16_timer) > 0.0:
+		return true
+	if float(f.curse_16_time) > 0.0:
+		return true
+	if bool(f.domain_on) and f.active_aura == null:
+		return true
+	var gs: Node = f._get_gs()
+	return gs != null and bool(gs.debug_boxes)
+
+
+static func draw_fighter(f: Node2D) -> void:
+	if f.data == null or not needs_canvas_draw(f):
 		return
 	var base_draw_col: Color = f.data.color.lerp(Color("4cc9f0"), 0.45) if bool(f.alt_palette) else f.data.color
 	var col: Color = base_draw_col.lerp(Color.WHITE, float(f.flash))
@@ -164,7 +169,7 @@ static func draw_fighter(f: Node2D) -> void:
 	var rot := 0.0
 	if int(f.state) == f.S.KO:
 		rot = -PI * 0.5 * float(f.facing)
-	if bool(f.domain_on) and f.saiyan_aura == null and f.card_aura == null and f.fury_aura == null and f.eloquence_aura == null and f.fabian_aura == null and f.santiago_aura == null and f.borrego_aura == null and f.wilson_aura == null:
+	if bool(f.domain_on) and f.active_aura == null:
 		var pulse := sin(Time.get_ticks_msec() * 0.012) * 8.0
 		f.draw_arc(Vector2(0, -95), 105.0 + pulse, 0.0, TAU, 48, f.data.accent, 4.0)
 	if bool(f.fusion_16_active) and float(f.fusion_16_timer) > 0.0:
@@ -220,7 +225,7 @@ static func draw_fighter(f: Node2D) -> void:
 	var font := ThemeDB.fallback_font
 	if float(f.pose_timer) > 0.0:
 		f.draw_string(font, Vector2(-100, -255), str(f.pose_text), HORIZONTAL_ALIGNMENT_CENTER, 200, 30, f.data.accent)
-	var gs: Node = f.get_node_or_null("/root/GameState")
+	var gs: Node = f._get_gs()
 	if gs != null and bool(gs.debug_boxes):
 		var hb_hurt: Rect2 = f.hurtbox()
 		f.draw_rect(Rect2(hb_hurt.position - f.position, hb_hurt.size), Color(0, 1, 0, 0.35))

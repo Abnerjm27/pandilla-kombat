@@ -93,6 +93,20 @@ static func get_modifier_info(mod_id: String) -> Dictionary:
 	return MODIFIERS.get(mod_id, MODIFIERS["none"])
 
 
+static func score_mult_for_difficulty(diff: int) -> float:
+	match clampi(diff, 1, 4):
+		1:
+			return 1.0
+		2:
+			return 1.2
+		3:
+			return 1.5
+		4:
+			return 2.0
+		_:
+			return 1.0
+
+
 static func medal_for_score(score: int) -> String:
 	if score >= 28000:
 		return "S+"

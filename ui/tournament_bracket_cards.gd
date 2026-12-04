@@ -211,27 +211,7 @@ static func create_match_card(tb: Control, md: Dictionary, round_idx: int, match
 			var rel_btn := Button.new()
 			rel_btn.text = "LIBERAR"
 			rel_btn.focus_mode = Control.FOCUS_ALL
-			rel_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			rel_btn.add_theme_font_size_override("font_size", 9)
-			rel_btn.add_theme_color_override("font_color", Color("ff8fa3"))
-			var rel_norm := StyleBoxFlat.new()
-			rel_norm.bg_color = Color(0.24, 0.06, 0.12, 0.9)
-			rel_norm.border_color = Color(0.85, 0.32, 0.45, 0.8)
-			rel_norm.set_border_width_all(1)
-			rel_norm.set_corner_radius_all(5)
-			rel_norm.content_margin_left = 5
-			rel_norm.content_margin_right = 5
-			var rel_focus := StyleBoxFlat.new()
-			rel_focus.bg_color = Color(0.45, 0.10, 0.18, 0.98)
-			rel_focus.border_color = tb.GOLD
-			rel_focus.set_border_width_all(2)
-			rel_focus.set_corner_radius_all(5)
-			rel_focus.content_margin_left = 5
-			rel_focus.content_margin_right = 5
-			rel_btn.add_theme_stylebox_override("normal", rel_norm)
-			rel_btn.add_theme_stylebox_override("hover", rel_focus)
-			rel_btn.add_theme_stylebox_override("pressed", rel_focus)
-			rel_btn.add_theme_stylebox_override("focus", rel_focus)
+			ArcadeButtonStyle.apply(rel_btn, "red", 9, true)
 			rel_btn.pressed.connect(func() -> void:
 				Sfx.play("ui_click")
 				TournamentLan.host_release_match(round_idx, match_idx))

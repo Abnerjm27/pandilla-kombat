@@ -18,20 +18,26 @@ static func build_cached_styles(cs: Control) -> void:
 			var st := StyleBoxTexture.new()
 			st.texture = pill_tex
 			st.modulate_color = tint
-			st.texture_margin_left = 38.0
-			st.texture_margin_right = 38.0
-			st.texture_margin_top = 16.0
-			st.texture_margin_bottom = 16.0
-			st.content_margin_left = 14.0
-			st.content_margin_right = 14.0
+			st.texture_margin_left = 18.0
+			st.texture_margin_right = 18.0
+			st.texture_margin_top = 12.0
+			st.texture_margin_bottom = 12.0
+			st.content_margin_left = 10.0
+			st.content_margin_right = 10.0
+			st.content_margin_top = 4.0
+			st.content_margin_bottom = 4.0
 			return st
 		cs._btn_styles["normal"] = make_pill.call(Color(1.0, 1.0, 1.0, 1.0))
 		cs._btn_styles["hover"] = make_pill.call(Color(1.16, 1.16, 1.22, 1.0))
+		cs._btn_styles["focus"] = cs._btn_styles["hover"]
 		cs._btn_styles["pressed"] = make_pill.call(Color(0.86, 0.88, 0.96, 1.0))
+		cs._btn_styles["disabled"] = make_pill.call(Color(0.55, 0.58, 0.68, 0.65))
 	else:
 		cs._btn_styles["normal"] = make_flat.call(Color(0.067, 0.106, 0.216, 0.92), Color(0, 0.898, 1, 0.52), 2, 3, 10)
 		cs._btn_styles["hover"] = make_flat.call(Color(0.105, 0.17, 0.33, 0.98), Color(0, 0.94, 1, 0.95), 2, 3, 10)
+		cs._btn_styles["focus"] = cs._btn_styles["hover"]
 		cs._btn_styles["pressed"] = make_flat.call(Color(0.04, 0.065, 0.14, 0.98), cs.GOLD, 2, 2, 10)
+		cs._btn_styles["disabled"] = make_flat.call(Color(0.05, 0.06, 0.12, 0.60), Color(0.25, 0.3, 0.4, 0.4), 2, 2, 10)
 
 	for state_name: String in ["p1_act", "p1_idle", "p1_lock", "p2_act", "p2_idle", "p2_lock"]:
 		var is_p1: bool = state_name.begins_with("p1")
@@ -66,12 +72,12 @@ static func draw_fx(cs: Control) -> void:
 	draw_chain(cs, Vector2(756.0, 62.0), Vector2(742.0, 78.0))
 
 	var crest := PackedVector2Array([
-		Vector2(468.0, 76.0), Vector2(812.0, 76.0),
-		Vector2(886.0, 210.0),
-		Vector2(812.0, 344.0),
-		Vector2(726.0, 368.0), Vector2(554.0, 368.0),
-		Vector2(468.0, 344.0),
-		Vector2(394.0, 210.0),
+		Vector2(430.0, 74.0), Vector2(850.0, 74.0),
+		Vector2(924.0, 210.0),
+		Vector2(850.0, 344.0),
+		Vector2(746.0, 368.0), Vector2(534.0, 368.0),
+		Vector2(430.0, 344.0),
+		Vector2(356.0, 210.0),
 	])
 	cs._fx_canvas.draw_colored_polygon(crest, Color(0.035, 0.045, 0.095, 0.86))
 	var crest_loop := crest.duplicate()
@@ -79,11 +85,15 @@ static func draw_fx(cs: Control) -> void:
 	cs._fx_canvas.draw_polyline(crest_loop, Color(cs.GOLD, 0.55), 3.0)
 	cs._fx_canvas.draw_polyline(crest_loop, Color(cs.CYAN, 0.25), 1.5)
 
-	var oval_y := 524.0 if GameState.tag_mode else 492.0
+	var oval_y := 524.0
 	draw_crest_medallion(cs, Vector2(640.0, oval_y))
 
-	draw_pedestal_halo(cs, Vector2(176.0, 420.0), p1_col, not p1_locked)
-	draw_pedestal_halo(cs, Vector2(1104.0, 420.0), p2_col, not p2_locked and (p1_locked or not GameState.vs_cpu))
+	var active_owner := int(cs._active_slot_owner)
+	var show_p1_cursor := (not p1_locked) and (not GameState.vs_cpu or active_owner == 1 or p2_locked)
+	var show_p2_cursor := (not p2_locked) and (not GameState.vs_cpu or p1_locked or active_owner == 2)
+
+	draw_pedestal_halo(cs, Vector2(176.0, 420.0), p1_col, show_p1_cursor)
+	draw_pedestal_halo(cs, Vector2(1104.0, 420.0), p2_col, show_p2_cursor)
 
 	draw_nameplate_slash(cs, Vector2(176.0, 469.0), p1_col, 1.0)
 	draw_nameplate_slash(cs, Vector2(1104.0, 469.0), p2_col, -1.0)
@@ -92,26 +102,29 @@ static func draw_fx(cs: Control) -> void:
 	var nav_zone := int(cs._nav_zone)
 	var focus_sb: StyleBoxFlat = cs._focus_sb
 	if nav_zone == cs.NavZone.HEX:
-		if not p1_locked:
+		var scroll_y := float(cs._hex_scroll.scroll_vertical) if cs._hex_scroll != null else 0.0
+		if show_p1_cursor:
 			if bool(cs._p1_on_random) and cs._center_hex_btn != null:
 				focus_sb.set_corner_radius_all(12)
 				focus_sb.border_color = cs.GOLD
 				focus_sb.bg_color = Color(1.0, 0.82, 0.20, 0.14)
 				cs._fx_canvas.draw_style_box(focus_sb, cs._center_hex_btn.get_global_rect().grow(4.0))
-			else:
+			elif not cs._hex_positions.is_empty():
 				var c1 := int(cs._get_player_cursor(1))
-				var pos1: Vector2 = cs.HEX_POSITIONS[c1] if c1 < cs.HEX_POSITIONS.size() else cs.HEX_POSITIONS[0]
-				draw_hex_glow(cs, cs._hex_roster.position + pos1, cs.CYAN)
-		if not p2_locked and (not GameState.vs_cpu or p1_locked):
+				var pos1: Vector2 = (cs._hex_positions[c1] if c1 < cs._hex_positions.size() else cs._hex_positions[0]) - Vector2(0.0, scroll_y)
+				if pos1.y >= 16.0 and pos1.y <= cs.HEX_SCROLL_H - 16.0:
+					draw_hex_glow(cs, cs._hex_roster.position + pos1, cs.CYAN)
+		if show_p2_cursor:
 			if bool(cs._p2_on_random) and cs._center_hex_btn != null:
 				focus_sb.set_corner_radius_all(12)
 				focus_sb.border_color = cs.GOLD
 				focus_sb.bg_color = Color(1.0, 0.82, 0.20, 0.14)
 				cs._fx_canvas.draw_style_box(focus_sb, cs._center_hex_btn.get_global_rect().grow(4.0))
-			else:
+			elif not cs._hex_positions.is_empty():
 				var c2 := int(cs._get_player_cursor(2))
-				var pos2: Vector2 = cs.HEX_POSITIONS[c2] if c2 < cs.HEX_POSITIONS.size() else cs.HEX_POSITIONS[0]
-				draw_hex_glow(cs, cs._hex_roster.position + pos2, cs.CRIMSON)
+				var pos2: Vector2 = (cs._hex_positions[c2] if c2 < cs._hex_positions.size() else cs._hex_positions[0]) - Vector2(0.0, scroll_y)
+				if pos2.y >= 16.0 and pos2.y <= cs.HEX_SCROLL_H - 16.0:
+					draw_hex_glow(cs, cs._hex_roster.position + pos2, cs.CRIMSON)
 	elif nav_zone == cs.NavZone.TAG_SLOTS and int(cs._tag_slot_cursor) >= 0 and int(cs._tag_slot_cursor) < cs._slot_btns.size():
 		var pulse := 0.5 + 0.5 * sin(fx_time * 5.2)
 		focus_sb.set_corner_radius_all(12)
@@ -129,7 +142,7 @@ static func draw_fx(cs: Control) -> void:
 static func draw_hex_glow(cs: Control, center: Vector2, col: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(float(cs._fx_time) * 5.2)
 	for pass_i in 2:
-		var r_v := (53.0 + float(pass_i) * 4.5) + pulse * 2.2
+		var r_v := (63.0 + float(pass_i) * 4.5) + pulse * 2.2
 		var r_h := r_v * 0.8660254
 		var pts := PackedVector2Array([
 			center + Vector2(0.0, -r_v),

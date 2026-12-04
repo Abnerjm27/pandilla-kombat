@@ -13,24 +13,15 @@ const P2_LOCKED := Color("ff9e00")
 const BOTH_LOCKED := Color("ffe066")
 const HEX_UNSEL := Color(0.50, 0.47, 0.44, 0.96)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
-const HEX_W := 86.0
-const HEX_H := 98.0
-const HEX_POSITIONS: Array[Vector2] = [
-	Vector2(156.0, 62.0), Vector2(244.0, 62.0), Vector2(332.0, 62.0), Vector2(420.0, 62.0),
-	Vector2(112.0, 136.0), Vector2(200.0, 136.0), Vector2(288.0, 136.0), Vector2(376.0, 136.0), Vector2(464.0, 136.0),
-	Vector2(156.0, 210.0), Vector2(244.0, 210.0), Vector2(332.0, 210.0), Vector2(420.0, 210.0),
-]
-const HEX_CENTER_POS := Vector2(288.0, 276.0)
-const HEX_ROW_MAP := [
-	[0, 1, 2, 3],
-	[4, 5, 6, 7, 8],
-	[9, 10, 11, 12],
-	[-1],
-]
+const HEX_W := 104.0
+const HEX_H := 118.0
+const HEX_SCROLL_H := 256.0
+const HEX_CENTER_POS := Vector2(288.0, 277.0)
 const HEX_SHADER := preload("res://shaders/hex_portrait.gdshader")
 const SelectStage := preload("res://ui/character_select_stage.gd")
 const SelectFx := preload("res://ui/character_select_fx.gd")
 const SelectUi := preload("res://ui/character_select_ui.gd")
+const RosterShared := preload("res://ui/ui_roster_shared.gd")
 
 var _nav_zone: int = NavZone.HEX
 var _top_cursor: int = 1
@@ -43,6 +34,10 @@ var _p1_on_random: bool = false
 var _p2_on_random: bool = false
 
 var _roster: Array = []
+var _hex_positions: Array[Vector2] = []
+var _hex_row_map: Array = []
+var _hex_scroll: ScrollContainer = null
+var _hex_content: Control = null
 var _cards: Array[Button] = []
 var _card_tags: Array[Label] = []
 var _hex_materials: Array[ShaderMaterial] = []
@@ -61,6 +56,8 @@ var _prewarm_queue: Array[String] = []
 var _slot_btns: Array[Button] = []
 var _slot_thumbs: Array[TextureRect] = []
 var _slot_names: Array[Label] = []
+var _slot_roles: Array[Label] = []
+var _active_slot_owner: int = 1
 var _ctrl_tweens: Dictionary = {}
 var _fx_time: float = 0.0
 var _p1_bars: Dictionary = {}
@@ -135,7 +132,8 @@ func _ready() -> void:
 		btn.set_meta("base_scale", btn.scale)
 
 	_wire_cyber_btn(_btn_volver, func() -> void:
-		SceneTransition.change_scene("res://scenes/main_menu.tscn"))
+		if not SceneTransition._busy:
+			SceneTransition.change_scene("res://scenes/main_menu.tscn"))
 	_wire_cyber_btn(_btn_confirmar, _confirm_match, 1.06)
 	_wire_cyber_btn(_p1_prev, func() -> void: _shift_player(1, -1), 1.08)
 	_wire_cyber_btn(_p1_next, func() -> void: _shift_player(1, 1), 1.08)
@@ -201,6 +199,7 @@ func _all_locked() -> bool:
 
 func _unlock_player(player: int) -> void:
 	_nav_zone = NavZone.HEX
+	_active_slot_owner = player
 	if player == 1:
 		_p1_locked_slots[0] = false
 		if GameState.tag_mode:
@@ -219,13 +218,7 @@ func _unlock_player(player: int) -> void:
 
 
 func _get_preview_sprite_dir(c: CharacterData) -> String:
-	if c == null or c.sprite_dir.is_empty():
-		return ""
-	var dom_dir := "%s_domain" % c.sprite_dir
-	var probe := "res://assets/characters/%s/idle/idle_00.png" % dom_dir
-	if ResourceLoader.exists(probe):
-		return dom_dir
-	return c.sprite_dir
+	return RosterShared.get_preview_sprite_dir(c)
 
 
 func _build_cached_styles() -> void:
@@ -253,6 +246,7 @@ func _build_tag_slot_buttons() -> void:
 
 
 func _edit_tag_slot(owner_p: int, slot_idx: int) -> void:
+	_active_slot_owner = owner_p
 	if owner_p == 1:
 		_p1_locked_slots[slot_idx] = false
 		_p1_edit_slot = slot_idx
@@ -262,13 +256,16 @@ func _edit_tag_slot(owner_p: int, slot_idx: int) -> void:
 		_p2_edit_slot = slot_idx
 		_p2_on_random = false
 	_nav_zone = NavZone.HEX
-	_apply_player(owner_p, _get_player_cursor(owner_p))
+	var cur := _get_player_cursor(owner_p)
+	_scroll_hex_into_view(cur)
+	_apply_player(owner_p, cur)
 	_refresh()
 
 
 func _process(delta: float) -> void:
 	_fx_time += delta
-	_fx_canvas.queue_redraw()
+	if _stage_overlay == null or not _stage_overlay.visible:
+		_fx_canvas.queue_redraw()
 
 	if not _p1_preview_dir.is_empty():
 		var f1 := SpriteRig.poll_preview_frames(_p1_preview_dir)
@@ -280,9 +277,16 @@ func _process(delta: float) -> void:
 		if f2 != null:
 			_attach_animated_rig(2, f2)
 			_p2_preview_dir = ""
-	if not _prewarm_queue.is_empty():
-		var dir: String = _prewarm_queue.pop_front()
-		SpriteRig.request_preview_threaded(dir)
+	if not _prewarm_queue.is_empty() and DisplayServer.get_name() != "headless":
+		var next_dir: String = _prewarm_queue[0]
+		if SpriteRig.has_preview_cache(next_dir):
+			_prewarm_queue.pop_front()
+		else:
+			var pf := SpriteRig.poll_preview_frames(next_dir)
+			if pf != null:
+				_prewarm_queue.pop_front()
+			else:
+				SpriteRig.request_preview_threaded(next_dir)
 
 	if _stage_overlay != null and _stage_overlay.visible and not _stage_animating:
 		_stage_timer = maxf(0.0, _stage_timer - delta)
@@ -315,6 +319,8 @@ func _cycle_versus_mode() -> void:
 		_p2_locked_slots = [false, false]
 		_p1_edit_slot = 0
 		_p2_edit_slot = 0
+	else:
+		_active_slot_owner = 1
 	_refresh()
 
 
@@ -329,6 +335,8 @@ func _resolve_move_target(from_p1_input: bool) -> int:
 			return 2
 		return 0
 	if GameState.vs_cpu:
+		if _active_slot_owner == 2 and not _is_p2_locked():
+			return 2
 		if not _is_p1_locked():
 			return 1
 		if not _is_p2_locked():
@@ -340,6 +348,8 @@ func _resolve_move_target(from_p1_input: bool) -> int:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if SceneTransition._busy:
+		return
 	if _stage_overlay != null and _stage_overlay.visible:
 		_handle_stage_overlay_input(event)
 		return
@@ -461,7 +471,7 @@ func _handle_zone_move(from_p1: bool, dx: int, dy: int) -> void:
 		return
 	if _nav_zone == NavZone.FIGHT_BTN:
 		if dy < 0:
-			_nav_zone = NavZone.TAG_SLOTS if GameState.tag_mode else NavZone.HEX
+			_nav_zone = NavZone.TAG_SLOTS if not _slot_btns.is_empty() else NavZone.HEX
 			if _nav_zone == NavZone.HEX:
 				_ensure_editable_for_hex()
 			Sfx.play("ui_hover", -4.0)
@@ -479,7 +489,7 @@ func _handle_zone_move(from_p1: bool, dx: int, dy: int) -> void:
 		Sfx.play("ui_hover", -4.0)
 		_refresh()
 	elif dy > 0:
-		_nav_zone = NavZone.TAG_SLOTS if GameState.tag_mode else NavZone.FIGHT_BTN
+		_nav_zone = NavZone.TAG_SLOTS if not _slot_btns.is_empty() else NavZone.FIGHT_BTN
 		Sfx.play("ui_hover", -4.0)
 		_refresh()
 
@@ -502,7 +512,8 @@ func _handle_zone_accept(dev_id: int, _from_kb: bool) -> void:
 			var tb := top_btns[_top_cursor]
 			Sfx.play("ui_click")
 			if tb == _btn_volver:
-				SceneTransition.change_scene("res://scenes/main_menu.tscn")
+				if not SceneTransition._busy:
+					SceneTransition.change_scene("res://scenes/main_menu.tscn")
 			elif tb == _mode_btn:
 				_cycle_versus_mode()
 			elif tb == _cpu_diff_btn:
@@ -531,7 +542,14 @@ func _handle_zone_accept(dev_id: int, _from_kb: bool) -> void:
 		else:
 			owner_p = 0
 	elif GameState.vs_cpu:
-		owner_p = 1 if not _is_p1_locked() else (2 if not _is_p2_locked() else 0)
+		if _active_slot_owner == 2 and not _is_p2_locked():
+			owner_p = 2
+		elif not _is_p1_locked():
+			owner_p = 1
+		elif not _is_p2_locked():
+			owner_p = 2
+		else:
+			owner_p = 0
 	if owner_p == 0:
 		_nav_zone = NavZone.FIGHT_BTN
 		_refresh()
@@ -554,7 +572,7 @@ func _handle_zone_back(dev_id: int) -> void:
 		_refresh()
 		return
 	if _nav_zone == NavZone.FIGHT_BTN:
-		if GameState.tag_mode:
+		if not _slot_btns.is_empty():
 			_nav_zone = NavZone.TAG_SLOTS
 			_refresh()
 			return
@@ -578,7 +596,8 @@ func _handle_zone_back(dev_id: int) -> void:
 		if _p1_locked_slots[0]:
 			_edit_tag_slot(1, 0)
 			return
-		SceneTransition.change_scene("res://scenes/main_menu.tscn")
+		if not SceneTransition._busy:
+			SceneTransition.change_scene("res://scenes/main_menu.tscn")
 		return
 
 	var owner_p := 1 if dev_id == 0 else 2
@@ -588,14 +607,16 @@ func _handle_zone_back(dev_id: int) -> void:
 		elif _p1_locked_slots[0]:
 			_edit_tag_slot(1, 0)
 		else:
-			SceneTransition.change_scene("res://scenes/main_menu.tscn")
+			if not SceneTransition._busy:
+				SceneTransition.change_scene("res://scenes/main_menu.tscn")
 	else:
 		if GameState.tag_mode and _p2_locked_slots[1]:
 			_edit_tag_slot(2, 1)
 		elif _p2_locked_slots[0]:
 			_edit_tag_slot(2, 0)
 		else:
-			SceneTransition.change_scene("res://scenes/main_menu.tscn")
+			if not SceneTransition._busy:
+				SceneTransition.change_scene("res://scenes/main_menu.tscn")
 
 
 func _confirm_player_pick(player: int) -> void:
@@ -622,6 +643,10 @@ func _confirm_player_pick(player: int) -> void:
 
 	if _all_locked():
 		_nav_zone = NavZone.FIGHT_BTN
+	elif player == 1 and _is_p1_locked() and not _is_p2_locked():
+		_active_slot_owner = 2
+	elif player == 2 and _is_p2_locked() and not _is_p1_locked():
+		_active_slot_owner = 1
 	_refresh()
 
 
@@ -651,19 +676,23 @@ func _shift_player(player: int, delta: int) -> void:
 		_p2_on_random = false
 	_nav_zone = NavZone.HEX
 	var cur := _get_player_cursor(player)
-	_apply_index_to_player(player, posmod(cur + delta, _roster.size()))
+	var next_idx := posmod(cur + delta, _roster.size())
+	_scroll_hex_into_view(next_idx)
+	_apply_index_to_player(player, next_idx)
 
 
 func _hex_x_for_cell(cell_id: int) -> float:
 	if cell_id < 0:
 		return HEX_CENTER_POS.x
-	if cell_id < HEX_POSITIONS.size():
-		return HEX_POSITIONS[cell_id].x
+	if cell_id < _hex_positions.size():
+		return _hex_positions[cell_id].x
 	return HEX_CENTER_POS.x
 
 
 func _nearest_cell_in_row(from_x: float, row_idx: int) -> int:
-	var row_arr: Array = HEX_ROW_MAP[row_idx]
+	if row_idx < 0 or row_idx >= _hex_row_map.size():
+		return 0
+	var row_arr: Array = _hex_row_map[row_idx]
 	var best_id: int = int(row_arr[0])
 	var best_d := 99999.0
 	for cid in row_arr:
@@ -677,29 +706,44 @@ func _nearest_cell_in_row(from_x: float, row_idx: int) -> int:
 	return best_id
 
 
+func _scroll_hex_into_view(cell_id: int) -> void:
+	if _hex_scroll == null or cell_id < 0 or cell_id >= _hex_positions.size():
+		return
+	var cy := _hex_positions[cell_id].y
+	var top_pad := cy - (HEX_H * 0.5 + 8.0)
+	var bot_pad := cy + (HEX_H * 0.5 + 8.0)
+	var cur_s := float(_hex_scroll.scroll_vertical)
+	if top_pad < cur_s:
+		_hex_scroll.scroll_vertical = maxi(0, int(floorf(top_pad)))
+	elif bot_pad > cur_s + HEX_SCROLL_H:
+		_hex_scroll.scroll_vertical = maxi(0, int(ceilf(bot_pad - HEX_SCROLL_H)))
+
+
 func _shift_player_2d(player: int, dx: int, dy: int) -> void:
-	if _roster.is_empty():
+	if _roster.is_empty() or _hex_row_map.is_empty():
 		return
 	var on_rand := _p1_on_random if player == 1 else _p2_on_random
 	var cur := -1 if on_rand else _get_player_cursor(player)
-	var row := 3 if cur == -1 else 0
+	var row := _hex_row_map.size() - 1 if cur == -1 else 0
 	var col := 0
 	if cur != -1:
-		for r in HEX_ROW_MAP.size():
-			var found_c: int = HEX_ROW_MAP[r].find(cur)
+		for r in _hex_row_map.size():
+			var found_c: int = _hex_row_map[r].find(cur)
 			if found_c >= 0:
 				row = r
 				col = found_c
 				break
 	if dx != 0:
-		var row_arr: Array = HEX_ROW_MAP[row]
+		var row_arr: Array = _hex_row_map[row]
 		var next_col := posmod(col + dx, row_arr.size())
 		var target := int(row_arr[next_col])
 		if target == -1:
 			_set_on_random(player, true)
 		else:
 			_set_on_random(player, false)
-			_apply_index_to_player(player, mini(target, _roster.size() - 1))
+			var clamped := mini(target, _roster.size() - 1)
+			_scroll_hex_into_view(clamped)
+			_apply_index_to_player(player, clamped)
 		return
 	if dy != 0:
 		if dy < 0 and row == 0:
@@ -711,19 +755,21 @@ func _shift_player_2d(player: int, dx: int, dy: int) -> void:
 			Sfx.play("ui_hover", -4.0)
 			_refresh()
 			return
-		if dy > 0 and row == HEX_ROW_MAP.size() - 1:
+		if dy > 0 and row == _hex_row_map.size() - 1:
 			_set_on_random(player, false)
-			_nav_zone = NavZone.TAG_SLOTS if GameState.tag_mode else NavZone.FIGHT_BTN
+			_nav_zone = NavZone.TAG_SLOTS if not _slot_btns.is_empty() else NavZone.FIGHT_BTN
 			Sfx.play("ui_hover", -4.0)
 			_refresh()
 			return
-		var next_row := posmod(row + dy, HEX_ROW_MAP.size())
+		var next_row := posmod(row + dy, _hex_row_map.size())
 		var target := _nearest_cell_in_row(_hex_x_for_cell(cur), next_row)
 		if target == -1:
 			_set_on_random(player, true)
 		else:
 			_set_on_random(player, false)
-			_apply_index_to_player(player, mini(target, _roster.size() - 1))
+			var clamped := mini(target, _roster.size() - 1)
+			_scroll_hex_into_view(clamped)
+			_apply_index_to_player(player, clamped)
 
 
 func _set_on_random(player: int, on_rand: bool) -> void:
@@ -977,9 +1023,10 @@ func _refresh() -> void:
 		_p1_badge.text = "✓ J1 · SELECCIONADO" if _is_p1_locked() else "J1 · ELIGIENDO %s" % k1
 		_p2_badge.text = ("✓ %s · SELECCIONADO" % p2_word) if _is_p2_locked() else ("%s · RIVAL %s" % [p2_word, k1] if GameState.vs_cpu else "J2 · ELIGIENDO %s" % k2)
 		if _all_locked():
-			_title.text = "¡LISTO! PULSA %s EN ¡A PELEAR! O DESHAZ PARA CAMBIAR" % k1
+			_title.text = "¡LISTO! PULSA %s EN ¡A PELEAR! O TOCA J1/%s PARA CAMBIAR" % [k1, p2_word]
 		elif GameState.vs_cpu:
-			_title.text = ("ELIGE RIVAL CPU %s" % k1) if _is_p1_locked() else ("ELIGE TU LUCHADOR %s" % k1)
+			var editing_p2 := (_active_slot_owner == 2 and not _is_p2_locked()) or (_is_p1_locked() and not _is_p2_locked())
+			_title.text = ("ELIGE RIVAL CPU %s" % k1) if editing_p2 else ("ELIGE TU LUCHADOR %s" % k1)
 		else:
 			_title.text = "J1 %s Y J2 %s · ELIJAN LUCHADOR" % [k1, k2]
 	_refresh_input_hints(s1, s2)
@@ -987,7 +1034,8 @@ func _refresh() -> void:
 	_p1_badge.add_theme_color_override("font_color", P1_LOCKED if _is_p1_locked() else CYAN)
 	_p2_badge.add_theme_color_override("font_color", P2_LOCKED if _is_p2_locked() else CRIMSON)
 	_p1_panel.modulate = Color.WHITE
-	_p2_panel.modulate = Color.WHITE if (not GameState.vs_cpu or _is_p1_locked()) else Color(0.88, 0.90, 0.96, 0.96)
+	var p2_focus_ok := (not GameState.vs_cpu) or _is_p1_locked() or (_active_slot_owner == 2)
+	_p2_panel.modulate = Color.WHITE if p2_focus_ok else Color(0.88, 0.90, 0.96, 0.96)
 
 	if _p2_rig != null and _p2_rig.visible:
 		_p2_rig.modulate = Fighter.ALT_PALETTE_MOD if (_p1_idx == _p2_idx) else Color.WHITE
@@ -998,9 +1046,17 @@ func _refresh() -> void:
 
 
 func _pick(idx: int) -> void:
-	var target_p := 1 if not _is_p1_locked() else (2 if not _is_p2_locked() else 1)
-	if target_p == 1 and _is_p1_locked():
-		_p1_locked_slots[_p1_edit_slot] = false
+	var target_p := 1
+	if _active_slot_owner == 2 and not _is_p2_locked():
+		target_p = 2
+	elif _active_slot_owner == 1 and not _is_p1_locked():
+		target_p = 1
+	elif not _is_p1_locked():
+		target_p = 1
+	elif not _is_p2_locked():
+		target_p = 2
+	else:
+		target_p = _active_slot_owner
 	_pick_for_player(target_p, idx)
 
 

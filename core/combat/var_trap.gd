@@ -1,59 +1,26 @@
 class_name VarTrap
-extends Node2D
+extends FloorTrapBase
 ## Trampa de Fabian ("Arquitectura de Variables"):
 ## Sigilo holográfico matemático de 3 fases en assets/vfx/fabian/var_trap_00..07.png.
 
-var owner_f: Fighter
-var life: float = 7.5
-var width: float = 225.0
-var triggered: bool = false
-var _t: float = 0.0
-var _det_t: float = 0.0
+const VfxCacheClass = preload("res://core/combat/vfx_cache.gd")
+
 var _frames: Array[Texture2D] = []
 
 
 func setup(f: Fighter) -> void:
-	owner_f = f
-	z_index = 5
-	add_to_group("projectiles")
-	for i in 8:
-		var p := "res://assets/vfx/fabian/var_trap_%02d.png" % i
-		if ResourceLoader.exists(p):
-			_frames.append(load(p) as Texture2D)
+	_init_trap(f, 5)
+	life = 7.5
+	width = 225.0
+	_burst_duration = 0.22
+	_frames = VfxCacheClass.get_seq("res://assets/vfx/fabian/var_trap_%02d.png")
 
 
-func _physics_process(delta: float) -> void:
-	_t += delta
-	if owner_f == null or not owner_f.active:
-		return
-	if triggered:
-		_det_t += delta
-		if _det_t >= 0.22:
-			queue_free()
-		else:
-			queue_redraw()
-		return
-	life -= delta
-	if life <= 0.0:
-		queue_free()
-		return
-	var target := owner_f.opp
-	if target != null and target.grounded() and absf(target.position.x - position.x) < width * 0.5:
-		if not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
-			triggered = true
-			_det_t = 0.0
-			var a := AttackData.new()
-			a.key = "var_trap"
-			a.damage = 78.0
-			a.hitstun = 26
-			a.blockstun = 14
-			a.knockback = 240.0
-			a.launch = 490.0
-			target.take_hit(owner_f, a)
-			Sfx.play("trap_boom")
-			BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("2dd4bf"))
-			owner_f.spark.emit(position + Vector2(0, -85), "¡VARIABLE DETONADA!", Color("2dd4bf"))
-	queue_redraw()
+func _on_triggered(target: Fighter) -> void:
+	_apply_trap_hit(target, "var_trap", 78.0, 26, 14, 240.0, 490.0)
+	Sfx.play("trap_boom")
+	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("2dd4bf"))
+	owner_f.spark.emit(position + Vector2(0, -85), "¡VARIABLE DETONADA!", Color("2dd4bf"))
 
 
 func _draw() -> void:
@@ -61,7 +28,7 @@ func _draw() -> void:
 		return
 	var idx := 0
 	if triggered:
-		idx = 6 if _det_t < 0.11 else mini(7, _frames.size() - 1)
+		idx = 6 if _burst_t < 0.11 else mini(7, _frames.size() - 1)
 	elif _t < 0.14:
 		idx = mini(1, int(_t / 0.07))
 	else:

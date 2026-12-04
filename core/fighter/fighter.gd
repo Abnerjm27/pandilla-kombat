@@ -18,7 +18,6 @@ const HURT_W := 80.0
 const MAX_GUARD := 100.0
 const GUARD_REGEN_DELAY := 0.60
 const GUARD_REGEN_RATE := 28.0
-const MotoGirlStrikerClass = preload("res://core/combat/moto_girl_striker.gd")
 const FighterSpecials := preload("res://core/fighter/fighter_specials.gd")
 const FighterDomain := preload("res://core/fighter/fighter_domain.gd")
 const FighterVisuals := preload("res://core/fighter/fighter_visuals.gd")
@@ -70,34 +69,8 @@ var rage_time: float = 0.0
 var slow_time: float = 0.0
 var tag_invuln: float = 0.0
 var ghost: bool = false
-const BinarySaiyanAuraClass = preload("res://core/combat/binary_saiyan_aura.gd")
-const CardGamblerAuraClass = preload("res://core/combat/card_gambler_aura.gd")
-const FuryDealerAuraClass = preload("res://core/combat/fury_dealer_aura.gd")
-const EloquenceAuraClass = preload("res://core/combat/eloquence_aura.gd")
-const EloquenceBurstClass = preload("res://core/combat/eloquence_burst.gd")
 const TEX_CARD_10S: Texture2D = preload("res://assets/vfx/cards/card_10s.png")
 const TEX_CARD_6H: Texture2D = preload("res://assets/vfx/cards/card_6h.png")
-const StressPurpleAuraClass = preload("res://core/combat/stress_purple_aura.gd")
-const BlackoutTeleportClass = preload("res://core/combat/blackout_teleport.gd")
-const RedCardTrapClass = preload("res://core/combat/red_card_trap.gd")
-const CardTrapClass = preload("res://core/combat/card_trap.gd")
-const AmorTrapClass = preload("res://core/combat/amor_trap.gd")
-const DrunkHeartbreakAuraClass = preload("res://core/combat/drunk_heartbreak_aura.gd")
-const VistoTrapClass = preload("res://core/combat/visto_trap.gd")
-const ProfeBossAuraClass = preload("res://core/combat/profe_boss_aura.gd")
-const QuizTrapClass = preload("res://core/combat/quiz_trap.gd")
-const CaritoAuraClass = preload("res://core/combat/carito_aura.gd")
-const MichiTrapClass = preload("res://core/combat/michi_trap.gd")
-const RonaldAuraClass = preload("res://core/combat/ronald_aura.gd")
-const DanceTrapClass = preload("res://core/combat/dance_trap.gd")
-const FabianAuraClass = preload("res://core/combat/fabian_aura.gd")
-const VarTrapClass = preload("res://core/combat/var_trap.gd")
-const SantiagoAuraClass = preload("res://core/combat/santiago_aura.gd")
-const GymTrapClass = preload("res://core/combat/gym_trap.gd")
-const BorregoAuraClass = preload("res://core/combat/borrego_aura.gd")
-const HaloTrapClass = preload("res://core/combat/halo_trap.gd")
-const WilsonAuraClass = preload("res://core/combat/wilson_aura.gd")
-const TrailTrapClass = preload("res://core/combat/trail_trap.gd")
 const ALT_PALETTE_MOD := Color(0.68, 0.85, 1.42, 1.0)
 
 var alt_palette: bool = false
@@ -109,19 +82,9 @@ var _ai_down: bool = false
 var _ai_block: bool = false
 var rig: SpriteRig
 var goddess_rig: AnimatedSprite2D = null
-var saiyan_aura: Node2D = null
-var card_aura: Node2D = null
-var fury_aura: Node2D = null
-var eloquence_aura: Node2D = null
-var stress_aura: Node2D = null
-var drunk_aura: Node2D = null
-var profe_aura: Node2D = null
-var carito_aura: Node2D = null
-var ronald_aura: Node2D = null
-var fabian_aura: Node2D = null
-var santiago_aura: Node2D = null
-var borrego_aura: Node2D = null
-var wilson_aura: Node2D = null
+var active_aura: Node2D = null
+var _aura_mode_prop: String = ""
+var _aura_buff_timer: String = ""
 var _base_frames: SpriteFrames = null
 var _domain_frames: SpriteFrames = null
 var transform_time: float = 0.0
@@ -129,6 +92,42 @@ var domain_invuln: bool = false
 var ranged_cd: float = 0.0
 var _parry_window: float = 0.0
 var _prev_block_in: bool = false
+var _gs_cache: Node = null
+var _had_canvas_draw: bool = false
+
+
+func _get_gs() -> Node:
+	if _gs_cache == null and is_inside_tree():
+		_gs_cache = get_node_or_null("/root/GameState")
+	return _gs_cache
+
+
+func set_aura_state(is_active: bool, domain_mode_val: Variant = null) -> void:
+	## Activa/desactiva `active_aura` y actualiza su propiedad de modo dominio si existe.
+	if active_aura == null or not is_instance_valid(active_aura):
+		return
+	if domain_mode_val != null and not _aura_mode_prop.is_empty():
+		active_aura.set(_aura_mode_prop, bool(domain_mode_val))
+	active_aura.set("active", is_active)
+
+
+func is_aura_domain_mode() -> bool:
+	## Devuelve true si `active_aura` tiene activada su bandera de transformación/dominio.
+	if active_aura == null or not is_instance_valid(active_aura) or _aura_mode_prop.is_empty():
+		return false
+	return bool(active_aura.get(_aura_mode_prop))
+
+
+func tick_aura() -> void:
+	## Sincroniza el modo de `active_aura` y la apaga cuando termina su buff y dominio.
+	if active_aura == null or not is_instance_valid(active_aura):
+		return
+	var in_domain := domain_on or transform_time > 0.0
+	if not _aura_mode_prop.is_empty():
+		active_aura.set(_aura_mode_prop, in_domain)
+	if not _aura_buff_timer.is_empty() and bool(active_aura.get("active")):
+		if not domain_on and float(get(_aura_buff_timer)) <= 0.0 and transform_time <= 0.0:
+			active_aura.set("active", false)
 
 
 func setup(d: CharacterData, player: int, gy: float, half: float, input_prefix: String = "") -> void:
@@ -180,42 +179,41 @@ func reset_round(x: float, face: int) -> void:
 	hp = data.max_hp
 	guard = MAX_GUARD
 	_guard_regen_delay = 0.0
+	guard_breaks_caused = 0
 	state = S.IDLE
 	sf = 0.0
 	vel = Vector2.ZERO
 	atk = null
+	stun_frames = 0
 	combo_taken = 0
 	hit_stop = 0
 	flash = 0.0
 	domain_on = false
+	domain_time = 0.0
 	transform_time = 0.0
 	domain_invuln = false
-	ranged_cd = 0.0
+	pose_text = ""
+	pose_timer = 0.0
+	scripted_anim = ""
+	tp_cd = 0.0
 	tp_evade_win = 0.0
+	ranged_cd = 0.0
+	coffee_time = 0.0
+	curse_16_time = 0.0
+	fusion_16_active = false
+	fusion_16_timer = 0.0
+	rage_time = 0.0
+	slow_time = 0.0
+	tag_invuln = 0.0
+	ghost = false
 	_parry_window = 0.0
 	_prev_block_in = false
-	if saiyan_aura != null:
-		saiyan_aura.active = false
-	if card_aura != null:
-		card_aura.active = false
-	if fury_aura != null:
-		fury_aura.active = false
-	if eloquence_aura != null:
-		eloquence_aura.active = false
-	if saiyan_aura != null:
-		saiyan_aura.domain_mode = (domain_on or transform_time > 0.0)
-		if saiyan_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			saiyan_aura.active = false
-	if stress_aura != null:
-		stress_aura.active = false
-	if drunk_aura != null:
-		drunk_aura.active = false
-	if profe_aura != null:
-		profe_aura.active = false
+	set_aura_state(false, false)
 	if rig != null and _base_frames != null:
 		rig.sprite_frames = _base_frames
 	visible = true
 	rotation = 0.0
+	_had_canvas_draw = true
 	ib.clear()
 
 
@@ -234,8 +232,8 @@ func hitbox() -> Rect2:
 	var sz := atk.size
 	var off := atk.offset
 	if data != null and data.id == "c7" and (domain_on or transform_time > 0.0) and atk.key in ["heavy", "sb"]:
-		sz = Vector2(420, 240)
-		off = Vector2(210, -140)
+		sz = Vector2(240, 150)
+		off = Vector2(130, -120)
 	var c := position + Vector2(facing * off.x, off.y)
 	return Rect2(c - sz * 0.5, sz)
 
@@ -248,7 +246,7 @@ func dmg_mult() -> float:
 		m *= 1.40
 	if rage_time > 0.0:
 		m *= 1.35 if (data != null and data.id in ["c3", "c5", "c6"]) else 1.30
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _get_gs()
 	var crit_fury := (gs != null and bool(gs.get("arcade_mode")) and str(gs.get("arcade_active_mod")) == "critical_fury" and hp < data.max_hp * 0.35)
 	if crit_fury:
 		m *= 1.30
@@ -261,7 +259,7 @@ func spd_mult() -> float:
 		m *= 1.25
 	if slow_time > 0.0:
 		m *= 0.6
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _get_gs()
 	if gs != null and bool(gs.get("arcade_mode")) and str(gs.get("arcade_active_mod")) == "turbo":
 		m *= 1.20
 	return m
@@ -295,7 +293,10 @@ func _physics_process(delta: float) -> void:
 			sf += 60.0 * delta
 		_free_physics(delta)
 	_sync_rig()
-	queue_redraw()
+	var needs_draw := FighterVisuals.needs_canvas_draw(self)
+	if needs_draw or _had_canvas_draw:
+		queue_redraw()
+		_had_canvas_draw = needs_draw
 
 
 func _tick(delta: float) -> void:
@@ -304,7 +305,7 @@ func _tick(delta: float) -> void:
 	ranged_cd = maxf(0.0, ranged_cd - delta)
 	var blk_now := _in_block() or (_in_axis_h() * float(facing) < -0.5)
 	if blk_now and not _prev_block_in and grounded():
-		var gs_node := get_node_or_null("/root/GameState")
+		var gs_node := _get_gs()
 		_parry_window = 0.22 if (gs_node != null and bool(gs_node.call("should_show_touch_controls"))) else 0.13
 	else:
 		_parry_window = maxf(0.0, _parry_window - delta)
@@ -323,50 +324,7 @@ func _tick(delta: float) -> void:
 			_fire_getsuga_16()
 	rage_time = maxf(0.0, rage_time - delta)
 	transform_time = maxf(0.0, transform_time - delta)
-	if saiyan_aura != null:
-		saiyan_aura.domain_mode = (domain_on or transform_time > 0.0)
-		if saiyan_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			saiyan_aura.active = false
-	if stress_aura != null:
-		stress_aura.demon_mode = (domain_on or transform_time > 0.0)
-		if stress_aura.active and not domain_on and rage_time <= 0.0 and transform_time <= 0.0:
-			stress_aura.active = false
-	if fury_aura != null:
-		fury_aura.domain_mode = (domain_on or transform_time > 0.0)
-		if fury_aura.active and not domain_on and rage_time <= 0.0 and transform_time <= 0.0:
-			fury_aura.active = false
-	if eloquence_aura != null:
-		eloquence_aura.domain_mode = (domain_on or transform_time > 0.0)
-		if eloquence_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			eloquence_aura.active = false
-	if drunk_aura != null:
-		drunk_aura.domain_mode = (domain_on or transform_time > 0.0)
-		if drunk_aura.active and not domain_on and rage_time <= 0.0 and transform_time <= 0.0:
-			drunk_aura.active = false
-	if profe_aura != null and profe_aura.active and not domain_on and rage_time <= 0.0 and transform_time <= 0.0:
-		profe_aura.active = false
-	if carito_aura != null:
-		carito_aura.neko_mode = (domain_on or transform_time > 0.0)
-		if carito_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			carito_aura.active = false
-	if ronald_aura != null and ronald_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-		ronald_aura.active = false
-	if fabian_aura != null:
-		fabian_aura.mugetsu_mode = (domain_on or transform_time > 0.0)
-		if fabian_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			fabian_aura.active = false
-	if santiago_aura != null:
-		santiago_aura.titan_mode = (domain_on or transform_time > 0.0)
-		if santiago_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			santiago_aura.active = false
-	if borrego_aura != null:
-		borrego_aura.angel_mode = (domain_on or transform_time > 0.0)
-		if borrego_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			borrego_aura.active = false
-	if wilson_aura != null:
-		wilson_aura.summit_mode = (domain_on or transform_time > 0.0)
-		if wilson_aura.active and not domain_on and coffee_time <= 0.0 and transform_time <= 0.0:
-			wilson_aura.active = false
+	tick_aura()
 	if active and not domain_on and transform_time <= 0.0 and state != S.SCRIPTED and rig != null and _base_frames != null and rig.sprite_frames == _domain_frames:
 		var prev_anim := rig.animation
 		rig.sprite_frames = _base_frames
@@ -553,86 +511,8 @@ func _st_attack(delta: float) -> void:
 		if atk.proj_speed > 0.0:
 			lunged = true
 			_fire()
-		elif atk.effect == "coffee":
-			lunged = true
-			_drink()
-		elif atk.effect == "coldbrew":
-			lunged = true
-			_pour()
-		elif atk.effect == "curse_16":
-			lunged = true
-			_curse_16()
-		elif atk.effect == "card_trap":
-			lunged = true
-			_card_trap()
-		elif atk.effect == "rage_buff":
-			lunged = true
-			_rage_buff()
-		elif atk.effect == "chip_mine":
-			lunged = true
-			_chip_mine()
-		elif atk.effect == "amor_combo":
-			_amor_combo()
-		elif atk.effect == "eloquence_buff":
-			lunged = true
-			_eloquence_buff()
-		elif atk.effect == "amor_trap":
-			lunged = true
-			_amor_trap()
-		elif atk.effect == "stress_buff":
-			lunged = true
-			_stress_buff()
-		elif atk.effect == "redcard_trap":
-			lunged = true
-			_redcard_trap()
-		elif atk.effect == "phone_recharge":
-			lunged = true
-			_phone_recharge()
-		elif atk.effect == "visto_trap":
-			lunged = true
-			_visto_trap()
-		elif atk.effect == "profe_coffee":
-			lunged = true
-			_profe_coffee()
-		elif atk.effect == "quiz_trap":
-			lunged = true
-			_quiz_trap()
-		elif atk.effect == "coffee_cat":
-			lunged = true
-			_coffee_cat()
-		elif atk.effect == "michi_trap":
-			lunged = true
-			_michi_trap()
-		elif atk.effect == "disco_beat":
-			lunged = true
-			_disco_beat()
-		elif atk.effect == "dance_trap":
-			lunged = true
-			_dance_trap()
-		elif atk.effect == "fabian_zen":
-			lunged = true
-			_fabian_zen()
-		elif atk.effect == "var_trap":
-			lunged = true
-			_var_trap()
-		elif atk.effect == "santiago_preworkout":
-			lunged = true
-			_santiago_preworkout()
-		elif atk.effect == "gym_trap":
-			lunged = true
-			_gym_trap()
-		elif atk.effect == "borrego_siesta":
-			lunged = true
-			_borrego_siesta()
-		elif atk.effect == "halo_trap":
-			lunged = true
-			_halo_trap()
-		elif atk.effect == "wilson_segundo_aire":
-			lunged = true
-			_wilson_segundo_aire()
-		elif atk.effect == "trail_trap":
-			lunged = true
-			_trail_trap()
+		elif not atk.effect.is_empty():
+			FighterSpecials.dispatch_effect(self, atk.effect)
 	if not lunged and f >= atk.startup and atk.lunge > 0.0 and grounded():
 		vel.x = atk.lunge * facing * spd_mult()
 		lunged = true
@@ -655,10 +535,21 @@ func _try_cancel(f: int) -> void:
 	if k == "air" or k == "sb" or k == "sa":
 		return
 	if ib.pressed_within("special", 14):
+		if ranged_cd > 0.0:
+			return
 		ib.consume("special")
 		var h_dir := int(roundf(_in_axis_h())) * facing
 		var strong := ib.motion([2, 3, 6], 36) or ib.motion([2, 6], 36) or h_dir > 0
-		start_attack("sb" if strong else "sa")
+		if strong:
+			ranged_cd = 2.0
+			if not domain_on:
+				meter = maxf(0.0, meter - 14.0)
+			start_attack("sb")
+		else:
+			ranged_cd = 1.4
+			if not domain_on:
+				meter = maxf(0.0, meter - 4.0)
+			start_attack("sa")
 	elif k != "heavy" and k != "sweep" and ib.pressed_within("heavy", 14):
 		ib.consume("heavy")
 		start_attack("heavy")
@@ -698,7 +589,6 @@ func _check_hit() -> void:
 func _st_hitstun(delta: float) -> void:
 	if grounded():
 		vel.x = move_toward(vel.x, 0.0, 1800.0 * delta)
-	_integrate(delta)
 	var in_corner := absf(position.x) > stage_half - 200.0
 	var want_break := (_in_block() and combo_taken >= 4 and (meter >= 20.0 or in_corner)) or combo_taken >= 8
 	if want_break and hp > 0.0:
@@ -759,17 +649,18 @@ func _default_guard_damage(key: String) -> float:
 			return 6.0
 
 
-func take_hit(by: Fighter, a: AttackData) -> void:
-	if state in [S.KO, S.FINISH_STUN] or tag_invuln > 0.0 or domain_invuln:
-		return
-	var dmg := a.damage * by.dmg_mult()
+func take_hit(by: Fighter, a: AttackData, is_ranged: bool = false) -> bool:
+	if ghost or state in [S.KO, S.FINISH_STUN, S.SCRIPTED] or tag_invuln > 0.0 or domain_invuln or a == null:
+		return false
+	var valid_by := (by != null and is_instance_valid(by))
+	var dmg := a.damage * (by.dmg_mult() if valid_by else 1.0)
 	if domain_on and data != null and data.id == "c6":
-		dmg *= 0.65
+		dmg *= 0.85
 	var at := Vector2(position.x, position.y - 110.0)
-	var is_giant_fist := (by != null and by.data != null and by.data.id == "c7" and (by.domain_on or by.transform_time > 0.0) and a != null and a.key in ["heavy", "sb"])
-	var is_unblockable := (a != null and a.unblockable)
+	var is_giant_fist := (valid_by and by.data != null and by.data.id == "c7" and (by.domain_on or by.transform_time > 0.0) and a.key in ["heavy", "sb"])
+	var is_unblockable := a.unblockable
 	var blocked_now := is_blocking()
-	if blocked_now and not is_unblockable and _parry_window > 0.0 and (by == null or not by.domain_on):
+	if blocked_now and not is_unblockable and _parry_window > 0.0 and (not valid_by or not by.domain_on):
 		_parry_window = 0.0
 		state = S.BLOCKSTUN
 		stun_frames = 4
@@ -777,9 +668,9 @@ func take_hit(by: Fighter, a: AttackData) -> void:
 		vel = Vector2.ZERO
 		meter = minf(100.0, meter + 15.0)
 		hit_stop = 8
-		if by != null and by.state != S.KO:
+		if valid_by and by.state != S.KO:
 			by.hit_stop = 8
-			if by.grounded():
+			if not is_ranged and by.grounded():
 				by.state = S.HITSTUN
 				by.stun_frames = 16
 				by.sf = 0.0
@@ -787,10 +678,11 @@ func take_hit(by: Fighter, a: AttackData) -> void:
 		spark.emit(at, "¡PARRY!", Color("ffd166"))
 		Sfx.play("block")
 		shake.emit(6.0)
-		return
-	var gs_arc := get_node_or_null("/root/GameState")
+		return false
+	var gs_arc := _get_gs()
 	var arc_mod := str(gs_arc.get("arcade_active_mod")) if (gs_arc != null and bool(gs_arc.get("arcade_mode"))) else ""
 	var meter_mult := 1.5 if arc_mod == "domain_surge" else 1.0
+	var connected := false
 	if blocked_now and not is_unblockable:
 		var g_dmg := a.guard_damage if a.guard_damage > 0.0 else _default_guard_damage(a.key)
 		if arc_mod == "glass_guard":
@@ -798,6 +690,7 @@ func take_hit(by: Fighter, a: AttackData) -> void:
 		guard = maxf(0.0, guard - g_dmg)
 		_guard_regen_delay = GUARD_REGEN_DELAY
 		if guard <= 0.0:
+			connected = true
 			guard = MAX_GUARD
 			dmg *= 0.35
 			state = S.HITSTUN
@@ -810,7 +703,7 @@ func take_hit(by: Fighter, a: AttackData) -> void:
 				rig.frame = 0
 				rig.frame_progress = 0.0
 			Sfx.play("hit_heavy")
-			if by != null:
+			if valid_by:
 				by.hit_stop = 10
 				by.meter = minf(100.0, by.meter + a.meter * meter_mult)
 				by.guard_breaks_caused += 1
@@ -824,17 +717,20 @@ func take_hit(by: Fighter, a: AttackData) -> void:
 			vel.x = -facing * a.knockback * 0.7
 			if is_giant_fist:
 				shake.emit(14.0)
-				by.shake.emit(14.0)
-			if _in_block() and (absf(position.x) > stage_half - 220.0 or absf(by.position.x - position.x) < 130.0):
+				if valid_by:
+					by.shake.emit(14.0)
+			if _in_block() and valid_by and (absf(position.x) > stage_half - 220.0 or absf(by.position.x - position.x) < 130.0):
 				by.vel.x = -by.facing * maxf(280.0, a.knockback * 1.2)
 				spark.emit(at, "¡EMPUJÓN!", Color("9ad1ff"))
 			else:
 				spark.emit(at, "BLOQ", Color("9ad1ff"))
 			Sfx.play("block")
-			by.hit_stop = 3
+			if valid_by:
+				by.hit_stop = 3
+				by.meter = minf(100.0, by.meter + a.meter * 0.3 * meter_mult)
 			hit_stop = 3
-			by.meter = minf(100.0, by.meter + a.meter * 0.3 * meter_mult)
 	else:
+		connected = true
 		dmg *= maxf(0.28, 1.0 - 0.10 * combo_taken)
 		combo_taken += 1
 		state = S.HITSTUN
@@ -848,24 +744,27 @@ func take_hit(by: Fighter, a: AttackData) -> void:
 			rig.frame_progress = 0.0
 		Sfx.play("hit_heavy" if (a.launch > 0.0 or a.damage >= 70.0 or is_giant_fist or is_unblockable) else "hit_light")
 		var stop := 12 if is_giant_fist else (10 if (blocked_now and is_unblockable) else (8 if a.launch > 0.0 else 5))
-		by.hit_stop = stop
+		if valid_by:
+			by.hit_stop = stop
+			if not by.domain_on:
+				by.meter = minf(100.0, by.meter + a.meter * meter_mult)
 		hit_stop = stop
-		if not by.domain_on:
-			by.meter = minf(100.0, by.meter + a.meter * meter_mult)
 		if not domain_on:
 			meter = minf(100.0, meter + dmg * 0.12 * meter_mult)
 		if blocked_now and is_unblockable:
 			guard = maxf(0.0, guard - 35.0)
 			_guard_regen_delay = GUARD_REGEN_DELAY
-			if by != null:
+			if valid_by:
 				by.guard_breaks_caused += 1
 			spark.emit(at, "¡GUARDIA ROTA!", Color("ff7b00"))
 			shake.emit(10.0)
 		else:
-			spark.emit(at, "¡IMPACTO!" if is_giant_fist and combo_taken <= 1 else ("%d" % combo_taken if combo_taken > 1 else "POW"), by.data.accent)
+			var by_accent := by.data.accent if (valid_by and by.data != null) else Color("ffd166")
+			spark.emit(at, "¡IMPACTO!" if is_giant_fist and combo_taken <= 1 else ("%d" % combo_taken if combo_taken > 1 else "POW"), by_accent)
 			if is_giant_fist:
 				shake.emit(14.0)
-				by.shake.emit(14.0)
+				if valid_by:
+					by.shake.emit(14.0)
 				var par := get_parent()
 				if is_instance_valid(par):
 					BinaryBurst.spawn(par, at, 28, Color("fbbf24"))
@@ -875,6 +774,7 @@ func take_hit(by: Fighter, a: AttackData) -> void:
 	hp = maxf(0.0, hp - dmg)
 	if hp <= 0.0:
 		die()
+	return connected
 
 
 func die() -> void:
@@ -892,116 +792,12 @@ func _fire() -> void:
 	FighterSpecials.fire(self)
 
 
-func _pour() -> void:
-	FighterSpecials.pour(self)
-
-
-func _drink() -> void:
-	FighterSpecials.drink(self)
-
-
-func _curse_16() -> void:
-	FighterSpecials.curse_16(self)
+func trigger_special_effect(effect: String) -> bool:
+	return FighterSpecials.dispatch_effect(self, effect)
 
 
 func _fire_getsuga_16() -> void:
 	FighterSpecials.fire_getsuga_16(self)
-
-
-func _card_trap() -> void:
-	FighterSpecials.card_trap(self)
-
-
-func _rage_buff() -> void:
-	FighterSpecials.rage_buff(self)
-
-
-func _chip_mine() -> void:
-	FighterSpecials.chip_mine(self)
-
-
-func _amor_combo() -> void:
-	FighterSpecials.amor_combo(self)
-
-
-func _eloquence_buff() -> void:
-	FighterSpecials.eloquence_buff(self)
-
-
-func _amor_trap() -> void:
-	FighterSpecials.amor_trap(self)
-
-
-func _stress_buff() -> void:
-	FighterSpecials.stress_buff(self)
-
-
-func _redcard_trap() -> void:
-	FighterSpecials.redcard_trap(self)
-
-
-func _phone_recharge() -> void:
-	FighterSpecials.phone_recharge(self)
-
-
-func _visto_trap() -> void:
-	FighterSpecials.visto_trap(self)
-
-
-func _profe_coffee() -> void:
-	FighterSpecials.profe_coffee(self)
-
-
-func _quiz_trap() -> void:
-	FighterSpecials.quiz_trap(self)
-
-
-func _coffee_cat() -> void:
-	FighterSpecials.coffee_cat(self)
-
-
-func _michi_trap() -> void:
-	FighterSpecials.michi_trap(self)
-
-
-func _disco_beat() -> void:
-	FighterSpecials.disco_beat(self)
-
-
-func _dance_trap() -> void:
-	FighterSpecials.dance_trap(self)
-
-
-func _fabian_zen() -> void:
-	FighterSpecials.fabian_zen(self)
-
-
-func _var_trap() -> void:
-	FighterSpecials.var_trap(self)
-
-
-func _santiago_preworkout() -> void:
-	FighterSpecials.santiago_preworkout(self)
-
-
-func _gym_trap() -> void:
-	FighterSpecials.gym_trap(self)
-
-
-func _borrego_siesta() -> void:
-	FighterSpecials.borrego_siesta(self)
-
-
-func _halo_trap() -> void:
-	FighterSpecials.halo_trap(self)
-
-
-func _wilson_segundo_aire() -> void:
-	FighterSpecials.wilson_segundo_aire(self)
-
-
-func _trail_trap() -> void:
-	FighterSpecials.trail_trap(self)
 
 
 func teleport() -> void:

@@ -65,6 +65,8 @@ var _video_out_meta: Dictionary = {}
 var _video_fps_scale: float = 1.0
 var _video_seq: int = 0
 var _lan_aborted: bool = false
+var _match_over_shown: bool = false
+var _arcade_revancha_consumed: bool = false
 
 
 func _ready() -> void:
@@ -182,6 +184,7 @@ func _start_round() -> void:
 	if _lan_aborted or not is_inside_tree():
 		return
 	mode = M.INTRO
+	_match_over_shown = false
 	_ko_swap_pending = false
 	_domain_busy = false
 	_assist_cd = 0.0
@@ -240,7 +243,7 @@ func _start_round() -> void:
 			hud.set_gauntlet_progress(b_idx + 1, gauntlet.queue.size())
 			pause_menu.setup(f1, f2, func() -> bool: return mode == M.FIGHT)
 			if touch_controls != null:
-				touch_controls.setup(f1, tag_mode)
+				touch_controls.setup(f1, tag_mode, f2)
 		else:
 			for side in 2:
 				for idx in teams[side].size():
@@ -259,7 +262,7 @@ func _start_round() -> void:
 				hud.set_gauntlet_progress(gauntlet.current_idx + 1, gauntlet.queue.size())
 			pause_menu.setup(f1, f2, func() -> bool: return mode == M.FIGHT)
 			if touch_controls != null:
-				touch_controls.setup(f1, tag_mode)
+				touch_controls.setup(f1, tag_mode, f2)
 	else:
 		f1.reset_round(-260.0, 1)
 		f2.reset_round(260.0, -1)
@@ -285,7 +288,7 @@ func _start_round() -> void:
 		f2.meter = maxf(f2.meter, 65.0)
 	mode = M.FIGHT
 	if touch_controls != null:
-		touch_controls.setup(f1, tag_mode)
+		touch_controls.setup(f1, tag_mode, f2)
 		touch_controls.set_combat_visible(true)
 
 
@@ -410,7 +413,7 @@ func _tick_lan_video_stream(delta: float) -> void:
 
 
 func _on_tag_requested(f: Fighter) -> void:
-	if not tag_mode or mode != M.FIGHT or _ko_swap_pending:
+	if not tag_mode or mode != M.FIGHT or _ko_swap_pending or _assist_busy:
 		return
 	if gauntlet != null and f.pid == 2:
 		return
@@ -423,7 +426,7 @@ func _on_tag_requested(f: Fighter) -> void:
 func execute_tag(side: int, is_ko_forced: bool = false) -> bool:
 	if not tag_mode or _tag_busy[side]:
 		return false
-	if not is_ko_forced and (mode != M.FIGHT or tag_cd[side] > 0.0):
+	if not is_ko_forced and (mode != M.FIGHT or tag_cd[side] > 0.0 or _assist_busy or _ko_swap_pending):
 		return false
 	var cur_idx := active_idx[side]
 	var next_idx := 1 - cur_idx
@@ -451,6 +454,8 @@ func execute_tag(side: int, is_ko_forced: bool = false) -> bool:
 	partner.position = Vector2(clampf(out_x - out_face * 110.0, -STAGE_HALF + 40.0, STAGE_HALF - 40.0), GROUND_Y)
 	partner.facing = out_face
 	partner.vel = Vector2.ZERO
+	partner.hit_stop = 0
+	partner.stun_frames = 0
 	partner.state = Fighter.S.IDLE
 	partner.ib.clear()
 	partner._sync_rig()
@@ -503,8 +508,12 @@ func _run_coop_assist_sequence(anode: Node2D, bench_f: Fighter, face: int) -> vo
 func _on_ko(f: Fighter) -> void:
 	if mode == M.ROUND_END or mode == M.FINISH or mode == M.OVER or _ko_swap_pending:
 		return
+	if gauntlet != null and gauntlet._swapping:
+		return
 	if gauntlet != null and f.pid == 2:
 		if await gauntlet.handle_boss_ko(self, f):
+			return
+		if _lan_aborted or not is_inside_tree() or not (mode in [M.FIGHT, M.DOMAIN]):
 			return
 		_freeze_all_fighters()
 		wins[0] = 2
@@ -514,25 +523,30 @@ func _on_ko(f: Fighter) -> void:
 	if tag_mode and (gauntlet == null or f.pid == 1):
 		var side := 0 if f.pid == 1 else 1
 		var partner: Fighter = teams[side][1 - active_idx[side]]
-		if partner != null and partner.hp > 0.0:
+		if partner != null and is_instance_valid(partner) and partner.hp > 0.0:
 			_ko_swap_pending = true
 			Sfx.play("ko")
 			shake_amt = 18.0
 			f.active = false
 			var other_f: Fighter = f.opp
-			other_f.active = false
+			var other_alive := is_instance_valid(other_f) and other_f.hp > 0.0 and other_f.state != Fighter.S.KO
+			if is_instance_valid(other_f):
+				other_f.active = false
 			hud.banner("¡1ER K.O.!", Color("ffb703"), "Entra el relevo", 0.9, true)
 			await get_tree().create_timer(0.75).timeout
-			if mode != M.FIGHT and mode != M.DOMAIN:
+			if _lan_aborted or not is_inside_tree() or (mode != M.FIGHT and mode != M.DOMAIN):
 				_ko_swap_pending = false
 				return
 			var was_domain := (mode == M.DOMAIN)
-			if is_instance_valid(other_f) and not was_domain:
+			other_alive = is_instance_valid(other_f) and other_f.hp > 0.0 and other_f.state != Fighter.S.KO
+			if other_alive and not was_domain:
 				other_f.active = true
 			_ko_swap_pending = false
 			execute_tag(side, true)
 			if was_domain and is_instance_valid(teams[side][active_idx[side]]):
 				teams[side][active_idx[side]].active = false
+			if not other_alive and is_instance_valid(other_f):
+				_on_ko(other_f)
 			return
 	var winner := f.opp
 	_end_round(winner, f)
@@ -541,27 +555,35 @@ func _on_ko(f: Fighter) -> void:
 func _time_over() -> void:
 	if tag_mode:
 		var hp1: float = maxf(0.0, teams[0][0].hp) + maxf(0.0, teams[0][1].hp)
+		var max1: float = maxf(1.0, teams[0][0].data.max_hp) + maxf(1.0, teams[0][1].data.max_hp)
 		var hp2: float = maxf(0.0, f2.hp) if gauntlet != null else (maxf(0.0, teams[1][0].hp) + maxf(0.0, teams[1][1].hp))
-		if absf(hp1 - hp2) < 0.5:
+		var max2: float = maxf(1.0, f2.data.max_hp) if gauntlet != null else (maxf(1.0, teams[1][0].data.max_hp) + maxf(1.0, teams[1][1].data.max_hp))
+		var r1_tag := clampf(hp1 / max1, 0.0, 1.0)
+		var r2_tag := clampf(hp2 / max2, 0.0, 1.0)
+		if absf(r1_tag - r2_tag) < 0.002:
 			mode = M.ROUND_END
+			_freeze_all_fighters()
 			hud.banner("EMPATE", Color.WHITE, "", 1.5)
 			await get_tree().create_timer(2.0).timeout
 			if _lan_aborted or not is_inside_tree():
 				return
 			_start_round()
 			return
-		var w_tag := f1 if hp1 > hp2 else f2
+		var w_tag := f1 if r1_tag > r2_tag else f2
 		_end_round(w_tag, w_tag.opp, true)
 		return
-	if absf(f1.hp - f2.hp) < 0.5:
+	var r1 := clampf(f1.hp / maxf(1.0, f1.data.max_hp), 0.0, 1.0)
+	var r2 := clampf(f2.hp / maxf(1.0, f2.data.max_hp), 0.0, 1.0)
+	if absf(r1 - r2) < 0.002:
 		mode = M.ROUND_END
+		_freeze_all_fighters()
 		hud.banner("EMPATE", Color.WHITE, "", 1.5)
 		await get_tree().create_timer(2.0).timeout
 		if _lan_aborted or not is_inside_tree():
 			return
 		_start_round()
 		return
-	var w := f1 if f1.hp > f2.hp else f2
+	var w := f1 if r1 > r2 else f2
 	_end_round(w, w.opp, true)
 
 
@@ -601,7 +623,7 @@ func _freeze_all_fighters() -> void:
 
 
 func _end_round(winner: Fighter, loser: Fighter, timeout: bool = false) -> void:
-	if _lan_aborted or not is_inside_tree():
+	if _lan_aborted or not is_inside_tree() or mode in [M.ROUND_END, M.FINISH, M.OVER]:
 		return
 	mode = M.ROUND_END
 	_winner_was_transformed = (winner != null and (winner.domain_on or winner.transform_time > 0.0))
@@ -720,8 +742,9 @@ func _explode(l: Fighter) -> void:
 
 
 func _match_over(winner: Fighter, fatality: bool = false) -> void:
-	if _lan_aborted:
+	if _lan_aborted or (_match_over_shown and (GameState.arcade_mode or GameState.tournament_mode)):
 		return
+	_match_over_shown = true
 	mode = M.OVER
 	_freeze_all_fighters()
 	if is_instance_valid(winner):
@@ -784,6 +807,7 @@ func _match_over(winner: Fighter, fatality: bool = false) -> void:
 				pts += 1200
 			if fatality:
 				pts += 1500
+			pts = roundi(float(pts) * ArcadeTowerData.score_mult_for_difficulty(GameState.arcade_difficulty))
 			var is_final_floor := (GameState.arcade_floor_idx + 1 >= GameState.arcade_floors.size())
 			GameState.record_arcade_floor_win(pts, _arcade_perfect_round, guard_broken_any)
 			var next_lbl := "Ver final" if is_final_floor else "Siguiente nivel"
@@ -795,10 +819,15 @@ func _match_over(winner: Fighter, fatality: bool = false) -> void:
 			})
 		else:
 			if GameState.arcade_credits > 0:
+				_arcade_revancha_consumed = false
 				hud.show_menu({
 					"Revancha": func() -> void:
+						if _arcade_revancha_consumed or SceneTransition._busy:
+							return
+						_arcade_revancha_consumed = true
 						GameState.arcade_credits = maxi(0, GameState.arcade_credits - 1)
 						GameState.arcade_used_continue = true
+						GameState.save_arcade_progress()
 						SceneTransition.reload_current_scene(),
 					"Menú principal": func() -> void:
 						GameState.arcade_mode = false
@@ -806,6 +835,7 @@ func _match_over(winner: Fighter, fatality: bool = false) -> void:
 				})
 			else:
 				hud.banner("SIN CRÉDITOS · GAME OVER", Color("ff4d4d"), "Puntaje final: %d" % GameState.arcade_score, 0.0)
+				GameState.clear_active_arcade_run()
 				hud.show_menu({
 					"Menú principal": func() -> void:
 						GameState.arcade_mode = false

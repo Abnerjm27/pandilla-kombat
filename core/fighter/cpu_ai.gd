@@ -72,7 +72,9 @@ func tick(delta: float) -> Dictionary:
 				if randf() < 0.55:
 					_jump_hold = 0.22
 					_move_dir = -to_opp
-			elif level == 4 and f.data.moves.has("tp") and f.tp_cd <= 0.0 and randf() < 0.28:
+			elif level == 4 and f.data.moves.has("tp") and f.tp_cd <= 0.0 and f.grounded() and f.state in [Fighter.S.IDLE, Fighter.S.WALK, Fighter.S.CROUCH] and randf() < 0.28:
+				if not f.domain_on:
+					f.meter = maxf(0.0, f.meter - 8.0)
 				f.teleport()
 				_special_cd = 1.4
 				return {"h": 0.0, "up": false, "down": false, "block": false}
@@ -83,7 +85,9 @@ func tick(delta: float) -> Dictionary:
 			if f.guard < 30.0:
 				_jump_hold = 0.22
 				_move_dir = to_opp
-			elif level == 4 and f.data.moves.has("tp") and f.tp_cd <= 0.0 and randf() < 0.35:
+			elif level == 4 and f.data.moves.has("tp") and f.tp_cd <= 0.0 and f.grounded() and f.state in [Fighter.S.IDLE, Fighter.S.WALK, Fighter.S.CROUCH] and randf() < 0.35:
+				if not f.domain_on:
+					f.meter = maxf(0.0, f.meter - 8.0)
 				f.teleport()
 				_special_cd = 1.4
 				return {"h": 0.0, "up": false, "down": false, "block": false}
@@ -109,7 +113,7 @@ func tick(delta: float) -> Dictionary:
 	if _decision_cd <= 0.0:
 		_decision_cd = reaction_time * randf_range(0.75, 1.15)
 		var gs := f.get_node_or_null("/root/GameState")
-		if gs != null and gs.tag_mode and level >= 2 and f.grounded() and f.hp < f.data.max_hp * 0.36 and randf() < 0.35:
+		if gs != null and gs.tag_mode and level >= 2 and f.grounded() and f.state in [Fighter.S.IDLE, Fighter.S.WALK, Fighter.S.CROUCH] and f.hp < f.data.max_hp * 0.36 and randf() < 0.35:
 			f.tag_requested.emit(f)
 
 		# Evasión de trampas o charcos bajo los pies
@@ -141,6 +145,7 @@ func tick(delta: float) -> Dictionary:
 		# Rompeguardia moderado si el rival se cubre demasiado seguido
 		elif _opp_block_time >= 0.35 and dist <= 145.0 and _gb_cd <= 0.0 and _attack_cd <= 0.0 and f.grounded() and f.data.moves.has("guard_break"):
 			_move_dir = to_opp
+			_block_hold = 0.0
 			_crouch_hold = 0.0
 			f.ib.inject("heavy")
 			_gb_cd = 5.0 if level == 1 else (4.2 if level == 2 else (3.6 if level == 3 else 3.2))
@@ -215,7 +220,9 @@ func _pick_close_attack() -> void:
 
 func _pick_mid_special(to_opp: float) -> void:
 	var roll := randf()
-	if f.data.moves.has("tp") and f.tp_cd <= 0.0 and roll < (0.36 if level >= 3 else 0.24) and level >= 2:
+	if f.data.moves.has("tp") and f.tp_cd <= 0.0 and f.grounded() and f.state in [Fighter.S.IDLE, Fighter.S.WALK, Fighter.S.CROUCH] and roll < (0.36 if level >= 3 else 0.24) and level >= 2:
+		if not f.domain_on:
+			f.meter = maxf(0.0, f.meter - 8.0)
 		f.teleport()
 		_special_cd = 1.7 if level == 4 else 2.0
 	elif f.data.moves.has("sc") and roll < 0.48 and f.coffee_time <= 0.0 and f.curse_16_time <= 0.0 and f.rage_time <= 0.0:
@@ -233,7 +240,9 @@ func _pick_mid_special(to_opp: float) -> void:
 
 
 func _pick_far_special(to_opp: float) -> void:
-	if f.data.moves.has("tp") and f.tp_cd <= 0.0 and randf() < (0.42 if level >= 3 else 0.28) and level >= 2:
+	if f.data.moves.has("tp") and f.tp_cd <= 0.0 and f.grounded() and f.state in [Fighter.S.IDLE, Fighter.S.WALK, Fighter.S.CROUCH] and randf() < (0.42 if level >= 3 else 0.28) and level >= 2:
+		if not f.domain_on:
+			f.meter = maxf(0.0, f.meter - 8.0)
 		f.teleport()
 		_special_cd = 1.7 if level == 4 else 2.2
 	else:
@@ -257,8 +266,8 @@ func _hazard_near(range_x: float) -> bool:
 	var tree := f.get_tree()
 	if tree == null:
 		return false
-	for node in tree.get_nodes_in_group("projectiles"):
-		if (node is CoffeePuddle or node is CardTrap) and node.owner_f != f:
+	for node in tree.get_nodes_in_group("floor_hazards"):
+		if is_instance_valid(node) and node.get("owner_f") != f:
 			if absf(node.position.x - f.position.x) < range_x:
 				return true
 	return false

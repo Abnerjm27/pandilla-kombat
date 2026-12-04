@@ -10,6 +10,8 @@ var accent: Color = Color.WHITE
 var base_y: float = 620.0
 var amp: float = 220.0
 var seed_v: int = 1
+var _matrix_cols: Array[Dictionary] = []
+var _matrix_seed: int = -1
 
 const X0 := -3200.0
 const X1 := 3200.0
@@ -23,20 +25,31 @@ func _process(_delta: float) -> void:
 func _draw_matrix() -> void:
 	var font := ThemeDB.fallback_font
 	var t := Time.get_ticks_msec() * 0.001
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_v
-	var x := -1300.0
-	while x < 1300.0:
-		var speed := rng.randf_range(60.0, 220.0)
-		var off := rng.randf_range(0.0, 900.0)
-		var lines := rng.randi_range(8, 22)
-		var txt := ""
-		for i in lines:
-			txt += ("0" if rng.randf() < 0.5 else "1") + "\n"
-		var y := fposmod(t * speed + off, 1100.0) - 350.0
-		draw_multiline_string(font, Vector2(x, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, -1,
-			Color(accent, rng.randf_range(0.25, 0.7)))
-		x += 34.0
+	if _matrix_cols.is_empty() or _matrix_seed != seed_v:
+		_matrix_cols.clear()
+		_matrix_seed = seed_v
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_v
+		var x := -1300.0
+		while x < 1300.0:
+			var speed := rng.randf_range(60.0, 220.0)
+			var off := rng.randf_range(0.0, 900.0)
+			var lines := rng.randi_range(8, 22)
+			var txt := ""
+			for i in lines:
+				txt += ("0" if rng.randf() < 0.5 else "1") + "\n"
+			_matrix_cols.append({
+				"x": x,
+				"speed": speed,
+				"off": off,
+				"txt": txt,
+				"alpha": rng.randf_range(0.25, 0.7),
+			})
+			x += 34.0
+	for col_data in _matrix_cols:
+		var y := fposmod(t * float(col_data.speed) + float(col_data.off), 1100.0) - 350.0
+		draw_multiline_string(font, Vector2(float(col_data.x), y), str(col_data.txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, -1,
+			Color(accent, float(col_data.alpha)))
 
 
 func _draw() -> void:

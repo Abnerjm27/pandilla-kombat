@@ -55,7 +55,7 @@ static func start_battle_background_preload(layers_dir: String) -> void:
 
 
 static func launch_selected_stage(cs: Control) -> void:
-	if bool(cs._stage_animating):
+	if SceneTransition._busy or bool(cs._stage_animating):
 		return
 	cs._stage_animating = true
 	var total_stages: int = GameState.VERSUS_STAGES.size()
@@ -407,34 +407,41 @@ static func build_stage_overlay(cs: Control) -> void:
 	foot.add_theme_constant_override("separation", 24)
 	vb.add_child(foot)
 
-	var btn_back := Button.new()
-	btn_back.text = "VOLVER"
-	btn_back.custom_minimum_size = Vector2(210.0, 48.0)
-	btn_back.focus_mode = Control.FOCUS_NONE
-	btn_back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn_back.add_theme_font_size_override("font_size", 20)
-	btn_back.pressed.connect(func() -> void:
+	var make_tex_foot := func(tex_path: String, fallback_text: String, cb: Callable) -> Control:
+		if ResourceLoader.exists(tex_path):
+			var tb := TextureButton.new()
+			var sz := Vector2(210.0, 68.0)
+			tb.custom_minimum_size = sz
+			tb.pivot_offset = sz * 0.5
+			tb.focus_mode = Control.FOCUS_NONE
+			tb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			tb.ignore_texture_size = true
+			tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+			tb.texture_normal = load(tex_path) as Texture2D
+			tb.mouse_entered.connect(func() -> void:
+				Sfx.play("ui_hover", -4.0)
+				tb.scale = Vector2(1.06, 1.06))
+			tb.mouse_exited.connect(func() -> void: tb.scale = Vector2.ONE)
+			tb.button_down.connect(func() -> void: tb.scale = Vector2(0.95, 0.95))
+			tb.button_up.connect(func() -> void: tb.scale = Vector2(1.06, 1.06) if tb.is_hovered() else Vector2.ONE)
+			tb.pressed.connect(cb)
+			return tb
+		var fb := Button.new()
+		fb.text = fallback_text
+		fb.custom_minimum_size = Vector2(210.0, 52.0)
+		fb.focus_mode = Control.FOCUS_NONE
+		ArcadeButtonStyle.apply(fb, "green" if fallback_text.contains("PELEAR") else "blue", 20)
+		fb.pressed.connect(cb)
+		return fb
+
+	var btn_back: Control = make_tex_foot.call("res://assets/ui/btn_volver.png", "VOLVER", func() -> void:
 		if bool(cs._stage_animating):
 			return
 		Sfx.play("ui_click")
 		close_stage_select(cs))
 	foot.add_child(btn_back)
 
-	var btn_go := Button.new()
-	btn_go.text = "¡PELEAR! ▶"
-	btn_go.custom_minimum_size = Vector2(260.0, 48.0)
-	btn_go.focus_mode = Control.FOCUS_NONE
-	btn_go.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn_go.add_theme_font_size_override("font_size", 22)
-	var go_sb := StyleBoxFlat.new()
-	go_sb.bg_color = Color("15803d")
-	go_sb.border_color = Color("ffd166")
-	go_sb.set_border_width_all(3)
-	go_sb.set_corner_radius_all(12)
-	btn_go.add_theme_stylebox_override("normal", go_sb)
-	btn_go.add_theme_stylebox_override("hover", go_sb)
-	btn_go.add_theme_stylebox_override("pressed", go_sb)
-	btn_go.pressed.connect(func() -> void:
+	var btn_go: Control = make_tex_foot.call("res://assets/ui/btn_pelear.png", "¡PELEAR! ▶", func() -> void:
 		if bool(cs._stage_animating):
 			return
 		Sfx.play("ui_click")
@@ -464,7 +471,7 @@ static func refresh_stage_overlay(cs: Control) -> void:
 
 
 static func handle_stage_overlay_input(cs: Control, event: InputEvent) -> void:
-	if bool(cs._stage_animating):
+	if SceneTransition._busy or bool(cs._stage_animating):
 		return
 	var cols := 5
 	var total: int = cs._stage_cards.size()

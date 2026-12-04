@@ -107,7 +107,7 @@ func _draw() -> void:
 			AuraSpriteHelperClass.draw_aura(self, _domain_aura_frames, float(Time.get_ticks_msec()) * 0.001)
 			return
 		if AuraSpriteHelperClass.draw_aura(self, _aura_frames, float(Time.get_ticks_msec()) * 0.001):
-			pass
+			return
 		# Vórtice de elocuencia girando bajo los pies
 		elif _tex_vortex != null:
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0, 0.28), 0.0, Vector2(0, 6)) * Transform2D(_orbit_time * 0.65, Vector2.ZERO))

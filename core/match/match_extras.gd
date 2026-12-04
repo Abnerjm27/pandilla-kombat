@@ -145,9 +145,17 @@ static func run_coop_assist_sequence(mc: Node2D, anode: Node2D, bench_f: Fighter
 	var tw: Tween = mc.create_tween()
 	tw.tween_property(anode, "position:x", dash_x, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	if is_instance_valid(mc) and is_instance_valid(anode) and int(mc.mode) == mc.M.FIGHT:
+	if not is_instance_valid(mc) or not mc.is_inside_tree():
+		if is_instance_valid(anode):
+			anode.queue_free()
+		return
+	if is_instance_valid(anode) and int(mc.mode) == mc.M.FIGHT:
 		deliver_coop_assist_hit(mc, bench_f, anode.position, face)
 	await mc.get_tree().create_timer(0.18).timeout
+	if not is_instance_valid(mc) or not mc.is_inside_tree():
+		if is_instance_valid(anode):
+			anode.queue_free()
+		return
 	if is_instance_valid(anode):
 		var out_tw: Tween = mc.create_tween().set_parallel(true)
 		out_tw.tween_property(anode, "position:x", anode.position.x - float(face) * 70.0, 0.22)
@@ -155,6 +163,8 @@ static func run_coop_assist_sequence(mc: Node2D, anode: Node2D, bench_f: Fighter
 		await out_tw.finished
 	if is_instance_valid(anode):
 		anode.queue_free()
+	if not is_instance_valid(mc):
+		return
 	if mc._assist_node == anode:
 		mc._assist_node = null
 	mc._assist_busy = false

@@ -3,18 +3,57 @@ extends RefCounted
 
 
 static func populate_hex_roster(cs: Control) -> void:
+	for ch in cs._hex_roster.get_children():
+		ch.queue_free()
+	cs._cards.clear()
+	cs._card_tags.clear()
+	cs._hex_materials.clear()
+	cs._hex_positions.clear()
+	cs._hex_row_map.clear()
+
 	var count: int = cs._roster.size()
-	for i in mini(count, cs.HEX_POSITIONS.size()):
-		var hex_btn := create_hex_fighter_button(cs, cs._roster[i], i, cs.HEX_POSITIONS[i])
-		cs._hex_roster.add_child(hex_btn)
+	var row_idx := 0
+	var cursor := 0
+	while cursor < count:
+		var cap := 5 if (row_idx % 2 == 0) else 4
+		var n_in_row := mini(cap, count - cursor)
+		var row_cells: Array = []
+		var y := 66.0 + float(row_idx) * 92.0
+		var start_x := 286.0 - (float(n_in_row - 1) * 0.5) * 106.0
+		for col in n_in_row:
+			cs._hex_positions.append(Vector2(start_x + float(col) * 106.0, y))
+			row_cells.append(cursor)
+			cursor += 1
+		cs._hex_row_map.append(row_cells)
+		row_idx += 1
+	cs._hex_row_map.append([-1])
+
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2.ZERO
+	scroll.size = Vector2(576.0, cs.HEX_SCROLL_H)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.clip_contents = true
+	cs._hex_roster.add_child(scroll)
+	cs._hex_scroll = scroll
+
+	var last_y := (66.0 + float(maxi(0, row_idx - 1)) * 92.0) if row_idx > 0 else 66.0
+	var content := Control.new()
+	content.custom_minimum_size = Vector2(560.0, maxf(cs.HEX_SCROLL_H, last_y + 72.0))
+	content.mouse_filter = Control.MOUSE_FILTER_PASS
+	scroll.add_child(content)
+	cs._hex_content = content
+
+	for i in count:
+		var hex_btn := create_hex_fighter_button(cs, cs._roster[i], i, cs._hex_positions[i])
+		hex_btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		content.add_child(hex_btn)
 		cs._cards.append(hex_btn)
 
 	cs._center_hex_btn = create_center_emblem_hex(cs, cs.HEX_CENTER_POS)
 	cs._hex_roster.add_child(cs._center_hex_btn)
 
-	var total_slots: int = cs.HEX_POSITIONS.size()
-	var locked := maxi(0, total_slots - count)
-	cs._roster_count.text = "PLANTEL ACTIVO · %d LUCHADORES · %d PRÓXIMAMENTE" % [count, locked] if locked > 0 else "PLANTEL COMPLETO · %d LUCHADORES" % count
+	cs._roster_count.text = "PLANTEL COMPLETO · %d LUCHADORES · DESLIZA ARRIBA/ABAJO" % count
 
 
 static func create_hex_fighter_button(cs: Control, c: CharacterData, idx: int, center_pos: Vector2) -> Button:
@@ -112,28 +151,13 @@ static func create_hex_fighter_button(cs: Control, c: CharacterData, idx: int, c
 
 static func create_center_emblem_hex(cs: Control, center_pos: Vector2) -> Button:
 	var b := Button.new()
-	var sz := Vector2(156.0, 30.0)
+	var sz := Vector2(156.0, 32.0)
 	b.position = center_pos - sz * 0.5
 	b.size = sz
 	b.custom_minimum_size = sz
 	b.pivot_offset = sz * 0.5
 	b.focus_mode = Control.FOCUS_NONE
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-	var mk_sb := func(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
-		var st := StyleBoxFlat.new()
-		st.bg_color = bg
-		st.border_color = border
-		st.set_border_width_all(bw)
-		st.set_corner_radius_all(12)
-		st.shadow_color = Color(0, 0, 0, 0.5)
-		st.shadow_size = 4
-		return st
-
-	b.add_theme_stylebox_override("normal", mk_sb.call(Color(0.16, 0.08, 0.07, 0.96), cs.GOLD, 2))
-	b.add_theme_stylebox_override("hover", mk_sb.call(Color(0.24, 0.12, 0.09, 0.99), Color(1, 0.92, 0.60, 1), 2))
-	b.add_theme_stylebox_override("pressed", mk_sb.call(Color(0.10, 0.05, 0.05, 1.0), cs.CYAN, 2))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	ArcadeButtonStyle.apply(b, "gold", -1, true)
 
 	var hb := HBoxContainer.new()
 	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -225,15 +249,13 @@ static func build_stat_bars(container: HBoxContainer, accent: Color) -> Dictiona
 
 
 static func build_tag_slot_buttons(cs: Control) -> void:
-	if not GameState.tag_mode:
-		cs._tag_deck.visible = false
-		cs._vs_badge.visible = false
-		cs._btn_confirmar.offset_left = 188.0
-		cs._btn_confirmar.offset_right = 368.0
-		cs._btn_confirmar.offset_top = 80.0
-		cs._btn_confirmar.offset_bottom = 156.0
-		cs._btn_confirmar.pivot_offset = Vector2(90.0, 38.0)
-		return
+	for ch in cs._tag_deck.get_children():
+		ch.queue_free()
+	cs._slot_btns.clear()
+	cs._slot_thumbs.clear()
+	cs._slot_names.clear()
+	cs._slot_roles.clear()
+
 	cs._vs_badge.visible = false
 	cs._tag_deck.visible = true
 	cs._btn_confirmar.offset_left = 192.0
@@ -242,20 +264,43 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 	cs._btn_confirmar.offset_bottom = 186.0
 	cs._btn_confirmar.pivot_offset = Vector2(86.0, 36.0)
 
-	var specs := [
-		[1, 0, "J1 · 1° TITULAR"],
-		[2, 0, "J2 · 1° TITULAR"],
-		[1, 1, "J1 · 2° RELEVO"],
-		[2, 1, "J2 · 2° RELEVO"],
-	]
+	var specs: Array = []
+	var card_size := Vector2(128.0, 88.0)
+	if GameState.tag_mode:
+		cs._tag_deck.columns = 4
+		cs._tag_deck.offset_left = 10.0
+		cs._tag_deck.offset_right = 546.0
+		cs._tag_deck.offset_top = 8.0
+		cs._tag_deck.offset_bottom = 98.0
+		cs._tag_deck.add_theme_constant_override("h_separation", 8)
+		var p2_prefix := "CPU" if GameState.vs_cpu else "J2"
+		specs = [
+			[1, 0, "J1 · 1° TITULAR"],
+			[2, 0, "%s · 1° TITULAR" % p2_prefix],
+			[1, 1, "J1 · 2° RELEVO"],
+			[2, 1, "%s · 2° RELEVO" % p2_prefix],
+		]
+	else:
+		cs._tag_deck.columns = 2
+		cs._tag_deck.offset_left = 119.0
+		cs._tag_deck.offset_right = 437.0
+		cs._tag_deck.offset_top = 8.0
+		cs._tag_deck.offset_bottom = 98.0
+		cs._tag_deck.add_theme_constant_override("h_separation", 18)
+		card_size = Vector2(150.0, 88.0)
+		specs = [
+			[1, 0, "J1 · TU LUCHADOR" if GameState.vs_cpu else "J1 · JUGADOR 1"],
+			[2, 0, "CPU · RIVAL" if GameState.vs_cpu else "J2 · RIVAL"],
+		]
+
 	for si in specs.size():
 		var sp: Array = specs[si]
 		var owner_p: int = sp[0]
 		var target_st: int = sp[1]
 		var role_txt: String = sp[2]
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(128.0, 88.0)
-		b.pivot_offset = Vector2(64.0, 44.0)
+		b.custom_minimum_size = card_size
+		b.pivot_offset = card_size * 0.5
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.mouse_entered.connect(func() -> void:
@@ -312,6 +357,7 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 		cs._slot_btns.append(b)
 		cs._slot_thumbs.append(tr)
 		cs._slot_names.append(nm)
+		cs._slot_roles.append(role_lbl)
 
 
 static func attach_animated_rig(cs: Control, player: int, frames: SpriteFrames) -> void:
@@ -448,22 +494,44 @@ static func update_stat_bars(bars: Dictionary, c: CharacterData, animate: bool) 
 
 
 static func refresh_tag_cards(cs: Control) -> void:
-	if not GameState.tag_mode or cs._roster.is_empty() or cs._slot_btns.size() != 4:
+	if cs._roster.is_empty() or cs._slot_btns.is_empty():
 		return
-	var slot_chars: Array = [
-		cs._roster[int(cs._p1_idx)],
-		cs._roster[int(cs._p2_idx)],
-		cs._roster[int(cs._p1_partner_idx)],
-		cs._roster[int(cs._p2_partner_idx)],
-	]
-	for si in 4:
+	var slot_chars: Array = []
+	if GameState.tag_mode:
+		slot_chars = [
+			cs._roster[int(cs._p1_idx)],
+			cs._roster[int(cs._p2_idx)],
+			cs._roster[int(cs._p1_partner_idx)],
+			cs._roster[int(cs._p2_partner_idx)],
+		]
+	else:
+		slot_chars = [
+			cs._roster[int(cs._p1_idx)],
+			cs._roster[int(cs._p2_idx)],
+		]
+	var count := mini(cs._slot_btns.size(), slot_chars.size())
+	var single_turn_input := GameState.vs_cpu and not GameState.coop_mode
+	for si in count:
 		var sc: CharacterData = slot_chars[si]
 		var sb: Button = cs._slot_btns[si]
 		var owner_p: int = sb.get_meta("owner_p", 1)
 		var target_st: int = sb.get_meta("target_st", 0)
 		var slot_locked: bool = bool(cs._p1_locked_slots[target_st]) if owner_p == 1 else bool(cs._p2_locked_slots[target_st])
-		var is_editing_this: bool = (not slot_locked) and (int(cs._p1_edit_slot) == target_st if owner_p == 1 else int(cs._p2_edit_slot) == target_st)
+		var slot_matches_edit: bool = (int(cs._p1_edit_slot) == target_st) if owner_p == 1 else (int(cs._p2_edit_slot) == target_st)
+		var is_editing_this: bool = (not slot_locked) and slot_matches_edit and ((not single_turn_input) or owner_p == int(cs._active_slot_owner))
 		var focused_here: bool = (int(cs._nav_zone) == int(cs.NavZone.TAG_SLOTS) and int(cs._tag_slot_cursor) == si)
+		if si < cs._slot_roles.size():
+			if GameState.tag_mode:
+				if owner_p == 1:
+					cs._slot_roles[si].text = "J1 · 1° TITULAR" if target_st == 0 else "J1 · 2° RELEVO"
+				else:
+					var p2_prefix := "CPU" if GameState.vs_cpu else "J2"
+					cs._slot_roles[si].text = "%s · %s" % [p2_prefix, "1° TITULAR" if target_st == 0 else "2° RELEVO"]
+			else:
+				if owner_p == 1:
+					cs._slot_roles[si].text = "J1 · TU LUCHADOR" if GameState.vs_cpu else "J1 · JUGADOR 1"
+				else:
+					cs._slot_roles[si].text = "CPU · RIVAL" if GameState.vs_cpu else "J2 · RIVAL"
 		cs._slot_names[si].text = ("✓ " + sc.display_name.to_upper()) if slot_locked else sc.display_name.to_upper()
 		var ptex := SpriteRig.get_portrait_texture(sc.sprite_dir)
 		if ptex != null:
@@ -619,8 +687,8 @@ static func refresh_input_hints(cs: Control, s1: String, s2: String) -> void:
 		sub = "🎮 J1 y J2 con Mando: D-Pad/Stick (↑ Modo/Volver · ↓ Pelear) · [A] Fijar · [B] Deshacer"
 		bot = "🎮 Mandos J1/J2: D-Pad (↑ Modo/IA · ↓ ¡A Pelear!) · [A] Fijar · [B] Volver · [X] Azar · [Start] Pelear"
 	elif s1 == "touch":
-		sub = "📱 Toca un luchador para elegir · 2P en móvil requiere 2 mandos"
-		bot = "📱 Toca carta para fijar · Toca panel para cambiar · Toca ¡A Pelear! para iniciar"
+		sub = "📱 Toca J1 o CPU abajo para elegir a quién cambiar · 2P en móvil requiere 2 mandos"
+		bot = "📱 Toca cuadro J1/CPU y luego un luchador · Toca ¡A Pelear! para iniciar"
 	else:
 		if GameState.vs_cpu:
 			sub = "⌨ Teclado: WASD + [F]/[Espacio] Fijar · Clic · [R] Azar · [Enter] Pelear"

@@ -9,3 +9,6 @@
 4. **Escenarios (`Parallax2D`) y Sprites:**
    - Cada escenario tiene su `.tscn` con 4 `Parallax2D` (`SkyParallax`, `MidParallax`, `FloorParallax`, `FgParallax` con `z_index = -5` detrás de los jugadores) y 1 `Sprite2D` por capa.
    - Los sprites de personajes van en `512×512` con `BASELINE = 488` y altura de cuerpo de pie uniforme (`~445 px`), sin recortar cabeza ni extremidades.
+5. **Mapa de arquitectura con Graphify:**
+   - Antes de hacer búsquedas amplias en el código, consultar `graphify-out/GRAPH_REPORT.md` o usar `graphify query "<pregunta>"`, `graphify explain "<Nodo>"` y `graphify path "<A>" "<B>"`.
+   - Tras añadir scripts/escenas o hacer refactors estructurales, regenerar el grafo con `python tools/build_graphify.py` (no ejecutar `/graphify` plano sobre la raíz porque no parsea `.gd`/`.tscn` e intentaría leer `assets/`).

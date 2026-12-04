@@ -20,10 +20,14 @@ func _ready() -> void:
 	for i in 8:
 		var pb := "res://assets/vfx/carito/base_aura_%02d.png" % i
 		if ResourceLoader.exists(pb):
-			_base_frames.append(load(pb) as Texture2D)
+			var tex_b := load(pb) as Texture2D
+			if tex_b != null:
+				_base_frames.append(tex_b)
 		var pn := "res://assets/vfx/carito/neko_aura_%02d.png" % i
 		if ResourceLoader.exists(pn):
-			_neko_frames.append(load(pn) as Texture2D)
+			var tex_n := load(pn) as Texture2D
+			if tex_n != null:
+				_neko_frames.append(tex_n)
 
 
 func _process(delta: float) -> void:
@@ -41,6 +45,8 @@ func _draw() -> void:
 		return
 	var idx := int(_t * 12.0) % frames.size()
 	var tex: Texture2D = frames[idx]
+	if tex == null or tex.get_width() <= 0 or tex.get_height() <= 0:
+		return
 	var w := 290.0 if neko_mode else 245.0
 	var h := 315.0 if neko_mode else 270.0
 	var alpha := 0.92 if neko_mode else 0.85

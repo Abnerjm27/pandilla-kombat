@@ -47,16 +47,17 @@ static func spawn(parent: Node, pos: Vector2, count: int = 24, implode: bool = f
 
 
 func _process(delta: float) -> void:
-	var alive: Array = []
-	for c in _cards:
-		var n: Dictionary = c.duplicate()
-		n.p = c.p + c.v * delta
-		n.v = c.v * 0.94
-		n.rot = c.rot + c.rot_v * delta
-		n.life = c.life - delta
-		if n.life > 0.0:
-			alive.append(n)
-	_cards = alive
+	for idx in range(_cards.size() - 1, -1, -1):
+		var c: Dictionary = _cards[idx]
+		var life := float(c["life"]) - delta
+		if life <= 0.0:
+			_cards.remove_at(idx)
+		else:
+			var vel: Vector2 = c["v"] as Vector2
+			c["p"] = (c["p"] as Vector2) + vel * delta
+			c["v"] = vel * 0.94
+			c["rot"] = float(c["rot"]) + float(c["rot_v"]) * delta
+			c["life"] = life
 	if _cards.is_empty():
 		queue_free()
 		return

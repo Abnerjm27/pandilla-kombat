@@ -138,7 +138,7 @@ func _physics_process(delta: float) -> void:
 			position += vel * delta
 			if not _hit_done and is_instance_valid(thrower) and is_instance_valid(thrower.opp):
 				var target := thrower.opp
-				if target.state != Fighter.S.KO and target.state != Fighter.S.FINISH_STUN:
+				if target.visible and target.active and not target.ghost and not target.domain_invuln and target.tag_invuln <= 0.0 and not (target.state in [Fighter.S.KO, Fighter.S.FINISH_STUN, Fighter.S.SCRIPTED]):
 					var prop_box := Rect2(position - Vector2(46.0, 92.0), Vector2(92.0, 92.0))
 					if prop_box.intersects(target.hurtbox()):
 						_hit_done = true
@@ -154,7 +154,7 @@ func _physics_process(delta: float) -> void:
 						prop_atk.knockback = 460.0
 						prop_atk.launch = 260.0
 						prop_atk.meter = 8.0
-						target.take_hit(thrower, prop_atk)
+						target.take_hit(thrower, prop_atk, true)
 						_trigger_break()
 						return
 			if position.y >= ground_y or absf(position.x) > 1180.0:
