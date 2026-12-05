@@ -85,6 +85,8 @@ static func play(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		await _requiem_39(mc, w, l)
 	elif w.data.fatality_style == "final_oral_exam":
 		await _final_oral_exam(mc, w, l)
+	elif w.data.fatality_style == "absolute_zero":
+		await _absolute_zero(mc, w, l)
 	else:
 		var n := 7
 		for i in n:
@@ -103,7 +105,7 @@ static func play(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	if not used_video:
 		l.visible = false
 	mc.shake_amt = 30.0
-	mc.hud.banner("FATALITY", Color("ff1111"), w.data.fatality_name, 0.0)
+	mc.hud.banner("REMATE FINAL", Color("ff1111"), w.data.fatality_name, 0.0)
 	t = mc.create_tween()
 	t.tween_property(mc.overlay, "color", Color(0, 0, 0, 0.0), 0.8)
 	await mc.get_tree().create_timer(2.2).timeout
@@ -189,13 +191,13 @@ static func _disco_fever(mc: Node2D, w: Fighter, l: Fighter) -> void:
 
 static func _mugetsu_final(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	w.scripted_anim = "espresso"
-	w.pose_text = "MUGETSU..."
+	w.pose_text = "VACÍO FINAL..."
 	w.pose_timer = 1.4
 	w.set_aura_state(true, true)
 	mc.create_tween().tween_property(mc.overlay, "color", Color(0.02, 0.02, 0.04, 0.85), 0.35)
-	mc.hud.banner("CERO ABSOLUTO: MUGETSU", Color("2dd4bf"), "¡Variables en cero... tajo final del vacío!", 1.0)
+	mc.hud.banner("CORTE FINAL: VACÍO", Color("2dd4bf"), "¡Variables en cero... tajo final del vacío!", 1.0)
 	await mc.get_tree().create_timer(0.6).timeout
-	var steps := ["¡VARIABLE CERO!", "¡GRAFO!", "¡DOMINIO!", "¡GETSUGA!", "¡MUGETSU!"]
+	var steps := ["¡VARIABLE CERO!", "¡GRAFO!", "¡DOMINIO!", "¡TAJO FINAL!", "¡VACÍO TOTAL!"]
 	for i in 5:
 		w.scripted_anim = ["l1", "l2", "heavy", "cast_sudo"][i % 4]
 		l.flash = 1.0
@@ -220,7 +222,7 @@ static func _titan_smash(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	mc.create_tween().tween_property(mc.overlay, "color", Color(0.08, 0.02, 0.01, 0.85), 0.35)
 	mc.hud.banner("IMPACTO SÍSMICO: PR MÁXIMO", Color("fb923c"), "¡Camisa rasgada y golpe titánico al fallo!", 1.0)
 	await mc.get_tree().create_timer(0.6).timeout
-	var steps := ["¡CALENTAMIENTO!", "¡DROP SET!", "¡SIN CAMISA!", "¡FURIA TOJI!", "¡PR MÁXIMO!"]
+	var steps := ["¡CALENTAMIENTO!", "¡DROP SET!", "¡SIN CAMISA!", "¡FURIA TITÁN!", "¡PR MÁXIMO!"]
 	for i in 5:
 		w.scripted_anim = ["l1", "l2", "heavy", "l3"][i % 4]
 		l.flash = 1.0
@@ -329,6 +331,31 @@ static func _final_oral_exam(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 16, Color("ef4444") if i >= 3 else Color("facc15"))
 		Sfx.play("hit_heavy")
 		mc.shake_amt = 14.0 + float(i) * 2.4
+		await mc.get_tree().create_timer(0.22).timeout
+	l.state = Fighter.S.KO
+	Sfx.play("ko")
+	explode(mc, l)
+	w.set_aura_state(false)
+	await mc.get_tree().create_timer(0.45).timeout
+
+
+static func _absolute_zero(mc: Node2D, w: Fighter, l: Fighter) -> void:
+	w.scripted_anim = "espresso"
+	w.pose_text = "¡CERO ABSOLUTO!"
+	w.pose_timer = 1.4
+	w.set_aura_state(true, true)
+	mc.create_tween().tween_property(mc.overlay, "color", Color(0.02, 0.06, 0.12, 0.82), 0.35)
+	mc.hud.banner("ESCULTURA DE CERO ABSOLUTO", Color("38bdf8"), "¡Sangre fría, ventisca glacial y estallido de cristal!", 1.0)
+	await mc.get_tree().create_timer(0.6).timeout
+	var steps := ["¡SANGRE FRÍA!", "¡LANZA GLACIAR!", "¡CONGELACIÓN!", "¡CERO ABSOLUTO!", "¡AÑICOS!"]
+	for i in 5:
+		w.scripted_anim = ["l1", "l2", "heavy", "cast_sudo"][i % 4]
+		l.flash = 1.0
+		l.vel.y = -245.0
+		mc._on_spark(l.position + Vector2(randf_range(-40, 40), -130), steps[i % steps.size()], Color("bae6fd") if i >= 3 else Color("38bdf8"))
+		BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 16, Color("bae6fd") if i >= 3 else Color("38bdf8"))
+		Sfx.play("hit_heavy")
+		mc.shake_amt = 14.0 + float(i) * 2.5
 		await mc.get_tree().create_timer(0.22).timeout
 	l.state = Fighter.S.KO
 	Sfx.play("ko")

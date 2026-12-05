@@ -317,7 +317,7 @@ func play_domain_video(_mc: Node2D, f: Fighter, hud: Hud) -> bool:
 	_bar_top.position.y = 0.0
 	_bar_bot.position.y = 720.0 - BAR_H
 	_show_card(
-		"EXPANSIÓN DE DOMINIO · %s" % f.data.display_name.to_upper(),
+		"DOMINIO TOTAL · %s" % f.data.display_name.to_upper(),
 		str(f.data.domain.get("name", "DOMINIO")).to_upper(),
 		f.data.accent,
 		"DOMINIO"
@@ -367,7 +367,7 @@ func play_fatality_video(_mc: Node2D, w: Fighter, _l: Fighter, hud: Hud) -> bool
 	_bar_top.position.y = 0.0
 	_bar_bot.position.y = 720.0 - BAR_H
 	_show_card(
-		"FATALITY · %s" % w.data.display_name.to_upper(),
+		"REMATE FINAL · %s" % w.data.display_name.to_upper(),
 		w.data.fatality_name.to_upper(),
 		Color("ff3b3b"),
 		"REMATE FINAL"

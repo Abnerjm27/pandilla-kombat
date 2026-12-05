@@ -29,7 +29,7 @@ border_width_left = 6
 border_width_top = 6
 border_width_right = 6
 border_width_bottom = 10
-border_color = Color(1, 0.960784, 0.839216, 1)
+border_color = Color(1, 0.819608, 0.4, 1)
 corner_radius_top_left = 28
 corner_radius_top_right = 28
 corner_radius_bottom_right = 28
@@ -98,10 +98,10 @@ color = Color(0.05, 0.03, 0.12, 0.22)
 [node name="TitleLogo" type="TextureRect" parent="." unique_id=1637756863]
 custom_minimum_size = Vector2(560, 210)
 layout_mode = 0
-offset_left = 322.0
-offset_top = 81.0
-offset_right = 1017.0
-offset_bottom = 369.0
+offset_left = 292.0
+offset_top = 48.0
+offset_right = 988.0
+offset_bottom = 336.0
 texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 5
@@ -115,26 +115,26 @@ offset_right = 920.0
 offset_bottom = 285.0
 
 [node name="BtnVersus" type="TextureButton" parent="." unique_id=1788142467]
-custom_minimum_size = Vector2(290, 88)
+custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 202.0
-offset_top = 404.0
-offset_right = 492.0
-offset_bottom = 492.0
-pivot_offset = Vector2(145, 44)
+offset_left = 130.0
+offset_top = 398.0
+offset_right = 370.0
+offset_bottom = 484.0
+pivot_offset = Vector2(120, 43)
 size_flags_horizontal = 4
 texture_normal = ExtResource("4")
 ignore_texture_size = true
 stretch_mode = 5
 
 [node name="BtnHistoria" type="TextureButton" parent="." unique_id=1551122269]
-custom_minimum_size = Vector2(290, 88)
+custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 427.0
-offset_top = 396.0
-offset_right = 717.0
+offset_left = 390.0
+offset_top = 398.0
+offset_right = 630.0
 offset_bottom = 484.0
-pivot_offset = Vector2(145, 44)
+pivot_offset = Vector2(120, 43)
 size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("5")
@@ -142,63 +142,64 @@ ignore_texture_size = true
 stretch_mode = 5
 
 [node name="BtnSalir" type="TextureButton" parent="." unique_id=1733417491]
-custom_minimum_size = Vector2(290, 88)
+custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 882.0
-offset_top = 395.0
-offset_right = 1172.0
-offset_bottom = 483.0
-pivot_offset = Vector2(145, 44)
+offset_left = 788.0
+offset_top = 516.0
+offset_right = 1028.0
+offset_bottom = 602.0
+pivot_offset = Vector2(120, 43)
 size_flags_horizontal = 4
 texture_normal = ExtResource("6")
 ignore_texture_size = true
 stretch_mode = 5
 
 [node name="BtnOpciones" type="TextureButton" parent="." unique_id=107496159]
+custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 699.0
-offset_top = 406.0
-offset_right = 899.0
-offset_bottom = 480.0
-pivot_offset = Vector2(100, 37)
+offset_left = 520.0
+offset_top = 516.0
+offset_right = 760.0
+offset_bottom = 602.0
+pivot_offset = Vector2(120, 43)
 texture_normal = ExtResource("7")
 ignore_texture_size = true
 stretch_mode = 5
 
 [node name="BtnCronicas" type="TextureButton" parent="."]
-custom_minimum_size = Vector2(250, 102)
+custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 382.0
-offset_top = 504.0
-offset_right = 632.0
-offset_bottom = 606.0
-pivot_offset = Vector2(125, 51)
+offset_left = 252.0
+offset_top = 516.0
+offset_right = 492.0
+offset_bottom = 602.0
+pivot_offset = Vector2(120, 43)
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("16_cronicas")
 ignore_texture_size = true
 stretch_mode = 5
 
 [node name="BtnTorre" type="TextureButton" parent="."]
-custom_minimum_size = Vector2(250, 102)
+custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 652.0
-offset_top = 504.0
-offset_right = 902.0
-offset_bottom = 606.0
-pivot_offset = Vector2(125, 51)
+offset_left = 650.0
+offset_top = 398.0
+offset_right = 890.0
+offset_bottom = 484.0
+pivot_offset = Vector2(120, 43)
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("17_torre")
 ignore_texture_size = true
 stretch_mode = 5
 
 [node name="BtnTorneo" type="TextureButton" parent="."]
-custom_minimum_size = Vector2(250, 102)
+custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 922.0
-offset_top = 504.0
-offset_right = 1172.0
-offset_bottom = 606.0
-pivot_offset = Vector2(125, 51)
+offset_left = 910.0
+offset_top = 398.0
+offset_right = 1150.0
+offset_bottom = 484.0
+pivot_offset = Vector2(120, 43)
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("18_torneo")
 ignore_texture_size = true

@@ -11,13 +11,13 @@ var _frames: Array[Texture2D] = []
 func setup(f: Fighter) -> void:
 	_init_trap(f, 5)
 	life = 7.5
-	width = 225.0
+	width = 200.0
 	_burst_duration = 0.22
 	_frames = VfxCacheClass.get_seq("res://assets/vfx/fabian/var_trap_%02d.png")
 
 
 func _on_triggered(target: Fighter) -> void:
-	_apply_trap_hit(target, "var_trap", 78.0, 26, 14, 240.0, 490.0)
+	_apply_trap_hit(target, "var_trap", 70.0, 26, 14, 240.0, 490.0)
 	Sfx.play("trap_boom")
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("2dd4bf"))
 	owner_f.spark.emit(position + Vector2(0, -85), "¡VARIABLE DETONADA!", Color("2dd4bf"))

@@ -562,7 +562,7 @@ func _refresh_hero_stage(animate: bool) -> void:
 	_fighter_role.add_theme_color_override("font_color", c.accent)
 	_update_stat_bars(c, animate)
 	var dom_name := str(c.domain.get("name", "—")).to_upper()
-	_fighter_domain.text = "DOMINIO · %s\nFATALITY · %s" % [dom_name, c.fatality_name.to_upper()]
+	_fighter_domain.text = "DOMINIO · %s\nREMATE · %s" % [dom_name, c.fatality_name.to_upper()]
 
 	_record_badge.text = "RÉCORD EN TORRE · %s" % ("2v2 RELEVO" if _is_tag else "1v1 SOLO")
 	var best: Dictionary = GameState.get_arcade_best(c.id, _is_tag)

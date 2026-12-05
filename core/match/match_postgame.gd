@@ -26,7 +26,7 @@ static func begin_finish(mc: Node2D, winner: Fighter, loser: Fighter) -> void:
 	if mc.touch_controls != null and not winner.is_cpu:
 		mc.touch_controls.set_finish_mode(true)
 		mc.touch_controls.set_combat_visible(true)
-	var fin_hint: String = "Toca ¡FATALITY! o ↓ ↓ + Patada" if GameState.should_show_touch_controls() else "↓ ↓ + Golpe fuerte"
+	var fin_hint: String = "Toca ¡REMATE! o ↓ ↓ + Patada" if GameState.should_show_touch_controls() else "↓ ↓ + Golpe fuerte"
 	mc.hud.banner("¡REMÁTALO!", Color("ff2222"), fin_hint, 0.0)
 
 

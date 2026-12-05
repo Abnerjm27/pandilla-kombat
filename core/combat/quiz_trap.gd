@@ -17,7 +17,7 @@ var col_paper_shadow: Color = Color(0.05, 0.08, 0.12, 0.5)
 func setup(f: Fighter) -> void:
 	_init_trap(f, 5)
 	life = 6.5
-	width = 190.0
+	width = 200.0
 	_burst_duration = 0.16
 	for i in 8:
 		var p := "res://assets/vfx/profe/quiz_trap_%02d.png" % i
@@ -26,7 +26,7 @@ func setup(f: Fighter) -> void:
 
 
 func _on_triggered(target: Fighter) -> void:
-	_apply_trap_hit(target, "quiz_trap", 68.0, 24, 12, 250.0, 340.0, 3.0)
+	_apply_trap_hit(target, "quiz_trap", 64.0, 24, 12, 250.0, 340.0, 2.0)
 	Sfx.play("trap_boom")
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -35), 18, Color("fbbf24"))
 	owner_f.spark.emit(position + Vector2(0, -65), "¡PARCIAL SORPRESA!", Color("fbbf24"))

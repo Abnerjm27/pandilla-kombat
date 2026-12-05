@@ -405,7 +405,7 @@ func _refresh_hero_stage(animate: bool) -> void:
 	_fighter_role.add_theme_color_override("font_color", c.accent if unlocked else Color(0.65, 0.68, 0.76, 1.0))
 	_update_stat_bars(c, unlocked, animate)
 	var dom_name := str(c.domain.get("name", "—")).to_upper()
-	_fighter_domain.text = "DOMINIO · %s\nFATALITY · %s" % [dom_name, c.fatality_name.to_upper()]
+	_fighter_domain.text = "DOMINIO · %s\nREMATE · %s" % [dom_name, c.fatality_name.to_upper()]
 
 	if unlocked:
 		_action_prompt.text = "▶ Pulsa [A] o clic para elegir dificultad y jugar."

@@ -471,7 +471,7 @@ func set_wins(w: Array) -> void:
 
 static func _is_major_banner(text: String) -> bool:
 	var up := text.to_upper()
-	for kw: String in ["RONDA", "¡PELEA!", "¡K.O.!", "¡TIEMPO!", "EMPATE", "¡REMÁTALO!", "FATALITY", "GANA", "GAME OVER", "CAMPEÓN"]:
+	for kw: String in ["RONDA", "¡PELEA!", "¡K.O.!", "¡TIEMPO!", "EMPATE", "¡REMÁTALO!", "REMATE FINAL", "GANA", "GAME OVER", "CAMPEÓN"]:
 		if up.contains(kw):
 			return true
 	return false

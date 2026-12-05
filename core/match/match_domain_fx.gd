@@ -47,9 +47,9 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.set_aura_state(true, true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c2":
-		f.pose_text = "¡BANKAI!"
+		f.pose_text = "¡FILO DEL 16!"
 		f.pose_timer = 0.75
-		mc.hud.banner("¡BANKAI: TENSA ZANGETSU DEL 16!", Color("e63946"), "10 + 6 = 16... ¡sin escapatoria!", 0.7)
+		mc.hud.banner("¡FILO SUPREMO DEL 16!", Color("e63946"), "10 + 6 = 16... ¡sin escapatoria!", 0.7)
 		f.set_aura_state(true)
 		_apply_domain_transform(f)
 	elif f.data.id == "c3":
@@ -96,9 +96,9 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		_apply_domain_transform(f)
 	elif f.data.id == "c10":
 		f.scripted_anim = "espresso"
-		f.pose_text = "¡ARQUITECTURA MUGETSU!"
+		f.pose_text = "¡ARQUITECTURA DEL VACÍO!"
 		f.pose_timer = 0.75
-		mc.hud.banner("ARQUITECTURA FINAL: MUGETSU", Color("2dd4bf"), "¡Variables en orden y tajo del vacío!", 0.7)
+		mc.hud.banner("ARQUITECTURA FINAL: VACÍO", Color("2dd4bf"), "¡Variables en orden y tajo del vacío!", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
 		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
@@ -142,6 +142,14 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		await mc.get_tree().create_timer(0.65).timeout
 		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
+	elif f.data.id == "c16":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡CERO ABSOLUTO!"
+		f.pose_timer = 0.75
+		mc.hud.banner("CERO ABSOLUTO", Color("38bdf8"), "¡Sangre fría, armadura glaciar y tormenta ártica!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		f.set_aura_state(true, true)
+		_apply_domain_transform_frames(f)
 
 	if mc._is_domain_aborted(f) or not is_instance_valid(mc) or not mc.is_inside_tree():
 		_restore_caster(f)
@@ -166,7 +174,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		c.queue_free()
 	mc.domain_stage.setup(d.palette)
 	Sfx.play("domain_activate")
-	mc.hud.banner("EXPANSIÓN DE DOMINIO", f.data.accent, "", 0.0)
+	mc.hud.banner("DOMINIO TOTAL", f.data.accent, "", 0.0)
 	if mc._domain_fade_tween != null and mc._domain_fade_tween.is_valid():
 		mc._domain_fade_tween.kill()
 	var t: Tween = mc.create_tween()

@@ -19,14 +19,14 @@ var col_hazard_dark: Color = Color("18181b")
 func setup(f: Fighter) -> void:
 	_init_trap(f, 5)
 	life = 6.5
-	width = 195.0
+	width = 200.0
 	_frames = VfxCacheClass.get_seq("res://assets/vfx/stress/redcard_trap_%02d.png")
 	if _frames.is_empty():
 		_tex = VfxCacheClass.get_tex("res://assets/vfx/stress/negro_redcard_trap.png")
 
 
 func _on_triggered(target: Fighter) -> void:
-	_apply_trap_hit(target, "redcard_trap", 62.0, 26, 14, 210.0, 540.0, 2.2)
+	_apply_trap_hit(target, "redcard_trap", 64.0, 26, 14, 210.0, 540.0, 2.0)
 	Sfx.play("trap_boom")
 	owner_f.spark.emit(position + Vector2(0, -85), "¡TARJETA ROJA! ¡EXPULSADO!", Color("ef4444"))
 	queue_free()

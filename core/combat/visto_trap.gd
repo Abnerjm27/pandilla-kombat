@@ -20,12 +20,12 @@ var col_amber: Color = Color("f59e0b")
 func setup(f: Fighter) -> void:
 	_init_trap(f, 5)
 	life = 6.5
-	width = 195.0
+	width = 200.0
 	_frames = VfxCacheClass.get_seq("res://assets/vfx/cetina/visto_%02d.png")
 
 
 func _on_triggered(target: Fighter) -> void:
-	_apply_trap_hit(target, "visto_trap", 72.0, 24, 12, 240.0, 360.0, 2.2)
+	_apply_trap_hit(target, "visto_trap", 64.0, 24, 12, 240.0, 360.0, 2.0)
 	Sfx.play("puddle_splash")
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -35), 16, Color("38bdf8"))
 	owner_f.spark.emit(position + Vector2(0, -60), "¡IGNORADO ✓✓!", Color("fb7185"))

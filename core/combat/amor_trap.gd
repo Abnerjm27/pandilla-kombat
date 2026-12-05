@@ -11,7 +11,7 @@ var _frames: Array[Texture2D] = []
 func setup(f: Fighter) -> void:
 	_init_trap(f, 5)
 	life = 6.0
-	width = 190.0
+	width = 200.0
 	_frames = VfxCacheClass.get_seq("res://assets/vfx/eloquence/amor_trap_%02d.png")
 	if _frames.is_empty():
 		_seal_tex = VfxCacheClass.get_tex("res://assets/vfx/eloquence/amor_trap_seal.png")
@@ -23,7 +23,7 @@ func _on_triggered(target: Fighter) -> void:
 		AmorStriker.spawn(get_parent(), Vector2(target.position.x - float(face) * 42.0, owner_f.ground_y), face, "uppercut", false)
 	else:
 		BinaryBurst.spawn(get_parent(), Vector2(target.position.x, owner_f.ground_y - 90.0), 22, Color("ffd166"))
-	_apply_trap_hit(target, "amor_trap", 68.0, 28, 14, 180.0, 560.0)
+	_apply_trap_hit(target, "amor_trap", 70.0, 28, 14, 180.0, 560.0)
 	Sfx.play("trap_boom")
 	owner_f.spark.emit(position + Vector2(0, -60), "¡AMOR AL RESCATE!", Color("ffd166"))
 	queue_free()

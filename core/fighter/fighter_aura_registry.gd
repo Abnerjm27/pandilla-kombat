@@ -17,6 +17,7 @@ const BorregoAuraClass := preload("res://core/combat/borrego_aura.gd")
 const WilsonAuraClass := preload("res://core/combat/wilson_aura.gd")
 const SergioAuraClass := preload("res://core/combat/sergio_aura.gd")
 const MissEnglishAuraClass := preload("res://core/combat/miss_english_aura.gd")
+const RrotaAuraClass := preload("res://core/combat/rrota_aura.gd")
 
 const CONFIGS := {
 	"c1": {
@@ -136,6 +137,14 @@ const CONFIGS := {
 		"mode_prop": "queen_mode",
 		"buff_timer": "coffee_time",
 		"domain_dir": "miss_english_domain",
+		"merge_base": true,
+		"keep_after_domain": true,
+	},
+	"c16": {
+		"script": RrotaAuraClass,
+		"mode_prop": "absolute_zero_mode",
+		"buff_timer": "coffee_time",
+		"domain_dir": "rrota_domain",
 		"merge_base": true,
 		"keep_after_domain": true,
 	},

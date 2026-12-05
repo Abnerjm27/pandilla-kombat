@@ -21,7 +21,7 @@ var col_cyan_glow: Color = Color("38bdf8")
 func setup(f: Fighter, chip_mine: bool = false) -> void:
 	_init_trap(f, 5)
 	life = 6.0
-	width = 190.0
+	width = 200.0
 	_burst_duration = 0.18
 	is_chip_mine = chip_mine
 	if is_chip_mine:
@@ -47,7 +47,7 @@ func _on_triggered(target: Fighter) -> void:
 	_apply_trap_hit(
 		target,
 		"card_trap",
-		80.0 if is_chip_mine else 65.0,
+		70.0 if is_chip_mine else 68.0,
 		24,
 		12,
 		280.0 if is_chip_mine else 220.0,

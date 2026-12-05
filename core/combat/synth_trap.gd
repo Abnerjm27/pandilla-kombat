@@ -17,7 +17,7 @@ func setup(f: Fighter) -> void:
 
 
 func _on_triggered(target: Fighter) -> void:
-	_apply_trap_hit(target, "synth_trap", 68.0, 26, 14, 240.0, 490.0)
+	_apply_trap_hit(target, "synth_trap", 70.0, 26, 14, 240.0, 490.0)
 	Sfx.play("trap_boom")
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("00f0d4"))
 	owner_f.spark.emit(position + Vector2(0, -85), "¡SELLO SINTÉTICO!", Color("00f0d4"))

@@ -17,7 +17,7 @@ func setup(f: Fighter) -> void:
 
 
 func _on_triggered(target: Fighter) -> void:
-	_apply_trap_hit(target, "gym_trap", 72.0, 26, 14, 250.0, 500.0)
+	_apply_trap_hit(target, "gym_trap", 70.0, 26, 14, 250.0, 500.0)
 	Sfx.play("trap_boom")
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("f97316"))
 	owner_f.spark.emit(position + Vector2(0, -85), "¡RÉCORD DETONADO!", Color("f97316"))

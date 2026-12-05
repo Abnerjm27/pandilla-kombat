@@ -193,14 +193,14 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	t._check(floor_px != null and floor_px.has_meta("seamless_applied") and floor_px.repeat_size.x > 2500.0 and dom_floor_px != null and dom_floor_px.has_meta("seamless_applied") and dom_floor_px.repeat_size.x > 2500.0, "Escenarios base y de dominio aplican repetición en espejo sin costuras")
 	gs.selected_stage_layers = ""
 
-	# --- Prueba de selección de personajes Panal Hexagonal (15 luchadores + scroll vertical + previews transformados) ---
+	# --- Prueba de selección de personajes Panal Hexagonal (16 luchadores + scroll vertical + previews transformados) ---
 	gs.tag_mode = false
 	gs.vs_cpu = false
 	var cs: Node = load("res://scenes/character_select.tscn").instantiate()
 	t.root.add_child(cs)
 	await t._frames(5)
 	var hex_roster: Control = cs.get_node_or_null("HexRoster") as Control
-	var grid_ok: bool = hex_roster != null and cs._hex_scroll != null and cs._cards.size() == 15 and cs.HEX_W >= 100.0
+	var grid_ok: bool = hex_roster != null and cs._hex_scroll != null and cs._cards.size() == 16 and cs.HEX_W >= 100.0
 	var volver_r: Rect2 = (cs.get_node("TopBar/BtnVolver") as Control).get_global_rect()
 	var title_r: Rect2 = (cs.get_node("TopBar/HeaderCenter/TitleLabel") as Control).get_global_rect()
 	var mode_r: Rect2 = (cs.get_node("TopBar/ModeToggleBtn") as Control).get_global_rect()
@@ -240,7 +240,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	gs.test_joy_count_override = -1
 	gs.vs_cpu = false
 	gs.refresh_input_bindings()
-	t._check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal grande con scroll vertical (15 luchadores), previews y avisos adaptables")
+	t._check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal grande con scroll vertical (16 luchadores), previews y avisos adaptables")
 	# Selector de escenario estilo Injustice con temporizador y respaldo aleatorio
 	cs._confirm_match()
 	await t._frames(2)
@@ -358,7 +358,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	pj.trigger_special_effect("curse_16")
 	t._check(pj.fusion_16_active and pj.fusion_16_timer > 0.0, "Juls activa convergencia de 10♠ y 6♥")
 	await t._frames(120)
-	t._check(not pj.fusion_16_active and oppj.hp < hp_j0 - 140.0, "Juls fusiona 10 + 6 = 16 y dispara GETSUGA 16 impactando fuerte (%.0f -> %.0f)" % [hp_j0, oppj.hp])
+	t._check(not pj.fusion_16_active and oppj.hp < hp_j0 - 70.0, "Juls fusiona 10 + 6 = 16 y dispara GETSUGA 16 impactando fuerte (%.0f -> %.0f)" % [hp_j0, oppj.hp])
 	m_j16.queue_free()
 	await t._frames(3)
 
@@ -646,11 +646,11 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	m_bor.queue_free()
 	await t._frames(3)
 
-	# --- Wilson, Sergio y Miss English (c13-c15: Versus + Arcade únicamente, excluidos de Modo Historia) ---
+	# --- Wilson, Sergio, Miss English y Rrota (c13-c16: Versus + Arcade únicamente, excluidos de Modo Historia) ---
 	var story_ids := []
 	for sc_c: CharacterData in Roster.get_story_roster():
 		story_ids.append(sc_c.id)
-	t._check(Roster.get_all().size() == 15 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids), "Wilson (c13), Sergio (c14) y Miss English (c15) entran en plantel general (15) pero quedan fuera de Modo Historia (12)")
+	t._check(Roster.get_all().size() == 16 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids) and not ("c16" in story_ids), "Wilson (c13), Sergio (c14), Miss English (c15) y Rrota (c16) entran en plantel general (16) pero quedan fuera de Modo Historia (12)")
 	gs.p1_id = "c13"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -765,4 +765,46 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	await m_me._do_fatality(pme, oppme)
 	t._check(not oppme.visible and int(m_me.mode) == m_me.M.OVER, "Fatality de Miss English 'Final Oral Exam!' completa")
 	m_me.queue_free()
+	await t._frames(3)
+
+	# --- Rrota ("Cero Absoluto", c16) ---
+	t._check(Roster.get_all().size() == 16 and Roster.get_story_roster().size() == 12, "Roster incluye 16 luchadores (Rrota c16 fuera de Modo Historia)")
+	gs.p1_id = "c16"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_rr: Node = load("res://scenes/match.tscn").instantiate()
+	m_rr.skip_intro = true
+	t.root.add_child(m_rr)
+	await t._frames(100)
+	var prr: Fighter = m_rr.f1
+	var opprr: Fighter = m_rr.f2
+	prr.position.x = -120.0
+	opprr.position.x = 120.0
+	t._check(prr.rig != null and prr._domain_frames != null and prr.active_aura != null and prr.active_aura.z_index == -1 and prr._base_frames.has_animation("throw") and prr._domain_frames.has_animation("throw"), "Rrota carga sprites base, Transformación Cero Absoluto, throw y RrotaAura detrás")
+	prr.hp = 900.0
+	prr.trigger_special_effect("rrota_sangre_fria")
+	t._check(prr.hp > 900.0 and prr.coffee_time > 0.0 and bool(prr.active_aura.get("active")) and not prr.is_aura_domain_mode(), "Rrota 'Sangre Fría' cura, da velocidad y activa RrotaAura base detrás")
+	var hp_rr0: float = opprr.hp
+	opprr.slow_time = 0.0
+	prr.start_attack("sa")
+	await t._frames(40)
+	t._check(opprr.hp < hp_rr0 and opprr.slow_time > 0.0, "Rrota 'Lanza de Escarcha' proyectil separado impacta y ralentiza al rival (%.0f -> %.0f, slow %.1fs)" % [hp_rr0, opprr.hp, opprr.slow_time])
+	opprr.slow_time = 0.0
+	var hp_rr1: float = opprr.hp
+	prr.start_attack("sd")
+	await t._frames(15)
+	opprr.position.x = prr.position.x + 190.0
+	await t._frames(20)
+	t._check(opprr.hp < hp_rr1, "Rrota 'Sello Glaciar' trampa detona, ralentiza y lanza al rival (%.0f -> %.0f)" % [hp_rr1, opprr.hp])
+	prr.meter = 100.0
+	prr.start_domain()
+	t._check(prr.domain_on and bool(prr.active_aura.get("active")) and prr.is_aura_domain_mode() and prr.rig.sprite_frames == prr._domain_frames and ResourceLoader.exists("res://assets/stages/rrota_domain/sky.png") and ResourceLoader.exists("res://assets/stages/rrota_domain/floor.png"), "Dominio de Rrota 'Cero Absoluto' activa transformación, aura y escenario")
+	prr.end_domain()
+	t._check(not prr.domain_on and prr.transform_time > 0.0 and prr.rig.sprite_frames == prr._domain_frames and prr.is_aura_domain_mode(), "Rrota mantiene Transformación Cero Absoluto tras acabar dominio (%.1fs)" % prr.transform_time)
+	t._check(not MatchIntro.find_intro_video("rrota").is_empty() and not MatchIntro.find_domain_video("rrota").is_empty() and not MatchIntro.find_fatality_video("rrota", false).is_empty() and not MatchIntro.find_fatality_video("rrota", true).is_empty(), "Videos de Rrota instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_rr.mode = m_rr.M.FINISH
+	opprr.visible = true
+	await m_rr._do_fatality(prr, opprr)
+	t._check(not opprr.visible and int(m_rr.mode) == m_rr.M.OVER, "Remate de Rrota 'Escultura de Cero Absoluto' completa")
+	m_rr.queue_free()
 	await t._frames(3)

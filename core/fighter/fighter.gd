@@ -243,21 +243,19 @@ func dmg_mult() -> float:
 	var m := data.dmg_mult
 	if domain_on:
 		m *= float(data.domain.get("dmg_mult", 1.0))
-	if curse_16_time > 0.0:
-		m *= 1.40
-	if rage_time > 0.0:
-		m *= 1.35 if (data != null and data.id in ["c3", "c5", "c6"]) else 1.30
+	if coffee_time > 0.0 or rage_time > 0.0 or curse_16_time > 0.0:
+		m *= 1.12
 	var gs := _get_gs()
 	var crit_fury := (gs != null and bool(gs.get("arcade_mode")) and str(gs.get("arcade_active_mod")) == "critical_fury" and hp < data.max_hp * 0.35)
 	if crit_fury:
 		m *= 1.30
-	return minf(m, 1.85 if crit_fury else 1.60)
+	return minf(m, 1.95 if crit_fury else 1.72)
 
 
 func spd_mult() -> float:
 	var m := float(data.domain.get("speed_mult", 1.0)) if domain_on else 1.0
-	if coffee_time > 0.0 or rage_time > 0.0:
-		m *= 1.25
+	if coffee_time > 0.0 or rage_time > 0.0 or curse_16_time > 0.0:
+		m *= 1.18
 	if slow_time > 0.0:
 		m *= 0.6
 	var gs := _get_gs()
@@ -736,6 +734,8 @@ func take_hit(by: Fighter, a: AttackData, is_ranged: bool = false) -> bool:
 			hit_stop = 3
 	else:
 		connected = true
+		if valid_by and by.data != null and by.data.id == "c16" and (by.domain_on or by.transform_time > 0.0) and a.key in ["l3", "heavy", "sweep", "guard_break"]:
+			slow_time = maxf(slow_time, 1.5)
 		dmg *= maxf(0.28, 1.0 - 0.10 * combo_taken)
 		combo_taken += 1
 		state = S.HITSTUN

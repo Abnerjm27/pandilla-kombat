@@ -385,7 +385,7 @@ func _build_fighter_movelist(parent: Node, pid: int, f: Fighter) -> void:
 			["Cold Brew (Charco)", ["↓", "+"] + tk_s],
 			["Teletransporte 0/1", ["↓", "↓", "+"] + tk_s],
 			["Dominio: Root Access", tk_d + ["(100%)"]],
-			["Fatality: Fork Bomb", ["Al ganar:", "↓", "↓", "+"] + tk_h],
+			["Remate: Fork Bomb", ["Al ganar:", "↓", "↓", "+"] + tk_h],
 		])
 	elif d != null and d.id == "c2":
 		_add_move_section(list, "HABILIDADES DE JULS", is_gp, [
@@ -395,7 +395,7 @@ func _build_fighter_movelist(parent: Node, pid: int, f: Fighter) -> void:
 			["Trampa de Baraja (Suelo)", ["↓", "+"] + tk_s],
 			["Teletransporte en Cartas", ["↓", "↓", "+"] + tk_s],
 			["Dominio: Mesa Final", tk_d + ["(100%)"]],
-			["Fatality: 52 Pick-Up", ["Al ganar:", "↓", "↓", "+"] + tk_h],
+			["Remate: 52 Pick-Up", ["Al ganar:", "↓", "↓", "+"] + tk_h],
 		])
 	elif d != null and d.id == "c3":
 		_add_move_section(list, "HABILIDADES DE DAVID", is_gp, [
@@ -405,7 +405,7 @@ func _build_fighter_movelist(parent: Node, pid: int, f: Fighter) -> void:
 			["Split the Pot! (Mina)", ["↓", "+"] + tk_s],
 			["Sleight of Hand (TP)", ["↓", "↓", "+"] + tk_s],
 			["Dominio: Fury of the Dealer", tk_d + ["(100%)"]],
-			["Fatality: ¡A Todo Pique!", ["Al ganar:", "↓", "↓", "+"] + tk_h],
+			["Remate: ¡A Todo Pique!", ["Al ganar:", "↓", "↓", "+"] + tk_h],
 		])
 	elif d != null:
 		_add_move_section(list, "HABILIDADES ESPECIALES", is_gp, [
@@ -415,7 +415,7 @@ func _build_fighter_movelist(parent: Node, pid: int, f: Fighter) -> void:
 			["Trampa en Suelo", ["↓", "+"] + tk_s],
 			["Teletransporte", ["↓", "↓", "+"] + tk_s],
 			["Dominio: %s" % d.domain.get("name", "Dominio"), tk_d + ["(100%)"]],
-			["Fatality: %s" % d.fatality_name, ["Al ganar:", "↓", "↓", "+"] + tk_h],
+			["Remate: %s" % d.fatality_name, ["Al ganar:", "↓", "↓", "+"] + tk_h],
 		])
 
 

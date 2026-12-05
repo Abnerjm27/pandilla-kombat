@@ -13,7 +13,7 @@ var dmg_mult: float = 1.0
 var moves: Dictionary = {}
 ## domain: {name, tagline, duration, dmg_mult, speed_mult, combo: Array[{name,dmg}], palette: Dictionary}
 var domain: Dictionary = {}
-var fatality_name: String = "Fatality"
+var fatality_name: String = "Remate Final"
 ## Estilo de fatality: "" (genérico) o "fork_bomb".
 var fatality_style: String = ""
 ## Carpeta en res://assets/characters/<sprite_dir>/ si tiene sprites PNG.

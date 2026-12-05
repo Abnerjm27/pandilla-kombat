@@ -456,9 +456,9 @@ static func show_preview(cs: Control, player: int, c: CharacterData, animate: bo
 	domain_lbl.text = "DOMINIO · %s" % c.domain.get("name", "—").to_upper()
 	if GameState.tag_mode:
 		var tag_key := "RB / Q" if is_p1 else ("IA" if GameState.vs_cpu else "RB / U")
-		meta_lbl.text = "FATALITY · %s  |  RELEVO [%s]" % [c.fatality_name.to_upper(), tag_key]
+		meta_lbl.text = "REMATE · %s  |  RELEVO [%s]" % [c.fatality_name.to_upper(), tag_key]
 	else:
-		meta_lbl.text = "FATALITY · %s" % c.fatality_name.to_upper()
+		meta_lbl.text = "REMATE · %s" % c.fatality_name.to_upper()
 
 	update_stat_bars(cs._p1_bars if is_p1 else cs._p2_bars, c, animate)
 

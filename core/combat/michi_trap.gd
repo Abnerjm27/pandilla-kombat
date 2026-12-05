@@ -11,7 +11,7 @@ var _frames: Array[Texture2D] = []
 func setup(f: Fighter) -> void:
 	_init_trap(f, 6)
 	life = 6.0
-	width = 195.0
+	width = 200.0
 	_burst_duration = 0.44
 	_trigger_half_ratio = 0.52
 	_frames = VfxCacheClass.get_seq("res://assets/vfx/carito/michi_trap_%02d.png")
@@ -19,7 +19,7 @@ func setup(f: Fighter) -> void:
 
 func _on_triggered(target: Fighter) -> void:
 	_facing = 1 if target.position.x >= position.x else -1
-	_apply_trap_hit(target, "michi_trap", 65.0, 26, 14, 240.0, 320.0)
+	_apply_trap_hit(target, "michi_trap", 70.0, 26, 14, 240.0, 320.0)
 	Sfx.play("hit_heavy")
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -60), 18, Color("ff8fab"))
 	owner_f.spark.emit(position + Vector2(0, -85), "¡MICHI ARAÑAZO!", Color("ff8fab"))

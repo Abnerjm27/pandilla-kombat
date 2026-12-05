@@ -157,9 +157,12 @@ static func run(t: SceneTree) -> Dictionary:
 		wait_ticks += 1
 	t._check(int(m.mode) == 1, "combate vuelve a FIGHT tras dominio esquivado por teletransporte")
 	t._check(b.state != Fighter.S.SCRIPTED and b.active, "IA no queda atrapada en SCRIPTED tras dominio esquivado")
+	b.set_cpu(false)
 	a.position.x = b.position.x - 65.0
 	a.facing = 1
+	b.facing = -1
 	a.state = Fighter.S.IDLE
+	b.state = Fighter.S.IDLE
 	a.vel = Vector2.ZERO
 	b.vel = Vector2.ZERO
 	b._ai_block = false
@@ -169,7 +172,6 @@ static func run(t: SceneTree) -> Dictionary:
 	t._check(b.hp < b_hp_before, "IA recibe daño normal tras dominio esquivado por teletransporte (%.1f -> %.1f)" % [b_hp_before, b.hp])
 	b.domain_time = 0.05
 	await t._frames(10)
-	b.set_cpu(false)
 	# Negro (c5): sprites completos, teletransporte apagón y dominio "¡YA ME ESTRESÉ!"
 	var negro_data := Roster.by_id("c5")
 	a.setup(negro_data, 1, float(m.GROUND_Y), float(m.STAGE_HALF))
@@ -233,6 +235,7 @@ static func run(t: SceneTree) -> Dictionary:
 
 	a.state = Fighter.S.IDLE
 	b.state = Fighter.S.IDLE
+	b.combo_taken = 0
 	b.position = Vector2(120.0, float(m.GROUND_Y))
 	a.position = Vector2(-40.0, float(m.GROUND_Y))
 	var d_sd_before := b.hp
@@ -333,6 +336,7 @@ static func run(t: SceneTree) -> Dictionary:
 
 	a.state = Fighter.S.IDLE
 	b.state = Fighter.S.IDLE
+	b.combo_taken = 0
 	a.position = Vector2(-40.0, float(m.GROUND_Y))
 	b.position = Vector2(120.0, float(m.GROUND_Y))
 	var c_tr_before := b.hp

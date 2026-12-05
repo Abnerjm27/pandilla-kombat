@@ -119,25 +119,25 @@ func _ready() -> void:
 			opt_vbox.move_child(_btn_touch_cfg, btn_row.get_index())
 		_btn_touch_cfg.visible = GameState.is_mobile()
 
-	GF.wire_horizontal([_btn_versus, _btn_historia, _btn_opciones, _btn_salir])
+	GF.wire_horizontal([_btn_versus, _btn_historia, _btn_torre, _btn_torneo])
 	_btn_cronicas.focus_mode = Control.FOCUS_ALL
 	_btn_torre.focus_mode = Control.FOCUS_ALL
 	_btn_torneo.focus_mode = Control.FOCUS_ALL
 	_btn_versus.focus_neighbor_bottom = _btn_versus.get_path_to(_btn_cronicas)
 	_btn_historia.focus_neighbor_bottom = _btn_historia.get_path_to(_btn_cronicas)
-	_btn_opciones.focus_neighbor_bottom = _btn_opciones.get_path_to(_btn_torre)
-	_btn_salir.focus_neighbor_bottom = _btn_salir.get_path_to(_btn_torneo)
+	_btn_torre.focus_neighbor_bottom = _btn_torre.get_path_to(_btn_opciones)
+	_btn_torneo.focus_neighbor_bottom = _btn_torneo.get_path_to(_btn_salir)
 	_btn_versus.focus_neighbor_top = _btn_versus.get_path_to(_btn_cronicas)
 	_btn_historia.focus_neighbor_top = _btn_historia.get_path_to(_btn_cronicas)
-	_btn_opciones.focus_neighbor_top = _btn_opciones.get_path_to(_btn_torre)
-	_btn_salir.focus_neighbor_top = _btn_salir.get_path_to(_btn_torneo)
-	_btn_cronicas.focus_neighbor_top = _btn_cronicas.get_path_to(_btn_historia)
-	_btn_cronicas.focus_neighbor_bottom = _btn_cronicas.get_path_to(_btn_historia)
 	_btn_torre.focus_neighbor_top = _btn_torre.get_path_to(_btn_opciones)
-	_btn_torre.focus_neighbor_bottom = _btn_torre.get_path_to(_btn_opciones)
 	_btn_torneo.focus_neighbor_top = _btn_torneo.get_path_to(_btn_salir)
-	_btn_torneo.focus_neighbor_bottom = _btn_torneo.get_path_to(_btn_salir)
-	GF.wire_horizontal([_btn_cronicas, _btn_torre, _btn_torneo])
+	_btn_cronicas.focus_neighbor_top = _btn_cronicas.get_path_to(_btn_versus)
+	_btn_cronicas.focus_neighbor_bottom = _btn_cronicas.get_path_to(_btn_versus)
+	_btn_opciones.focus_neighbor_top = _btn_opciones.get_path_to(_btn_torre)
+	_btn_opciones.focus_neighbor_bottom = _btn_opciones.get_path_to(_btn_torre)
+	_btn_salir.focus_neighbor_top = _btn_salir.get_path_to(_btn_torneo)
+	_btn_salir.focus_neighbor_bottom = _btn_salir.get_path_to(_btn_torneo)
+	GF.wire_horizontal([_btn_cronicas, _btn_opciones, _btn_salir])
 	_btn_versus.grab_focus()
 
 	_music_slider.value = GameState.music_vol

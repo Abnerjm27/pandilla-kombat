@@ -7,11 +7,11 @@ extends FloorTrapBase
 func setup(f: Fighter) -> void:
 	_init_trap(f, 5)
 	life = 6.0
-	width = 195.0
+	width = 200.0
 
 
 func _on_triggered(target: Fighter) -> void:
-	_apply_trap_hit(target, "dance_trap", 68.0, 26, 14, 240.0, 480.0)
+	_apply_trap_hit(target, "dance_trap", 70.0, 26, 14, 240.0, 480.0)
 	Sfx.play("trap_boom")
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 18, Color("22d3ee"))
 	BinaryBurst.spawn(get_parent(), position + Vector2(0, -45), 14, Color("f472b6"))

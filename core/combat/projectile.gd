@@ -32,6 +32,7 @@ var _borrego_frames: Array[Texture2D] = []
 var _wilson_frames: Array[Texture2D] = []
 var _sergio_frames: Array[Texture2D] = []
 var _miss_english_frames: Array[Texture2D] = []
+var _rrota_frames: Array[Texture2D] = []
 var _is_card: bool = false
 var _is_chip: bool = false
 var _is_speech: bool = false
@@ -62,6 +63,8 @@ var _is_sergio: bool = false
 var _is_sergio_crescendo: bool = false
 var _is_miss_english: bool = false
 var _is_miss_english_exam: bool = false
+var _is_rrota: bool = false
+var _is_rrota_blizzard: bool = false
 var _glow_col: Color = Color("e63946")
 
 
@@ -90,8 +93,9 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 	_is_wilson = (f != null and f.data.id == "c13")
 	_is_sergio = (f != null and f.data.id == "c14")
 	_is_miss_english = (f != null and f.data.id == "c15")
+	_is_rrota = (f != null and f.data.id == "c16")
 	_is_cmd_monster = (f != null and f.data.id == "c1" and a.key == "sb")
-	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and not _is_sergio and not _is_miss_english and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
+	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and not _is_sergio and not _is_miss_english and not _is_rrota and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
 	if _is_getsuga_16:
 		_glow_col = Color("e63946")
 		spin_speed = 0.0
@@ -138,6 +142,12 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 		spin_speed = 0.0
 		var mepref := "exam_proj" if _is_miss_english_exam else "verb_proj"
 		_miss_english_frames = VfxCacheClass.get_seq("res://assets/vfx/miss_english/%s_%%02d.png" % mepref)
+	elif _is_rrota:
+		_is_rrota_blizzard = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
+		_glow_col = Color("bae6fd") if _is_rrota_blizzard else Color("38bdf8")
+		spin_speed = 0.0
+		var rrpref := "blizzard_orb" if _is_rrota_blizzard else "ice_lance"
+		_rrota_frames = VfxCacheClass.get_seq("res://assets/vfx/rrota/%s_%%02d.png" % rrpref)
 	elif _is_carito:
 		_is_carito_heavy = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("ff8fab") if _is_carito_heavy else Color("f3c68f")
@@ -271,7 +281,12 @@ func _physics_process(delta: float) -> void:
 				return
 	if hit_rect.intersects(target.hurtbox()):
 		if not visual_only:
-			target.take_hit(shooter, atk, true)
+			var hit_connected: bool = target.take_hit(shooter, atk, true)
+			if hit_connected and _is_rrota:
+				var chill_dur: float = 2.4 if _is_rrota_blizzard else 1.4
+				target.slow_time = maxf(target.slow_time, chill_dur)
+				if is_instance_valid(shooter):
+					shooter.spark.emit(target.position + Vector2(0, -165), "¡CONGELADO!" if _is_rrota_blizzard else "¡ESCALOFRÍO!", Color("bae6fd"))
 		if _is_moto:
 			BinaryBurst.spawn(get_parent(), position, 16, Color("ff5500"))
 			CardBurst.spawn(get_parent(), position, 8, false, true)
@@ -472,6 +487,23 @@ func _physics_process(delta: float) -> void:
 						meburst.texture = me_end)
 				tw_me.tween_property(meburst, "modulate:a", 0.0, 0.14)
 				tw_me.tween_callback(meburst.queue_free)
+		elif _is_rrota:
+			BinaryBurst.spawn(get_parent(), position, 20, _glow_col)
+			if _rrota_frames.size() >= 8:
+				var rr_end: Texture2D = _rrota_frames[7]
+				var rrburst := Sprite2D.new()
+				rrburst.texture = _rrota_frames[6]
+				rrburst.position = position
+				rrburst.z_index = 14
+				rrburst.scale = Vector2(0.86, 0.86) if _is_rrota_blizzard else Vector2(0.78, 0.78)
+				get_parent().add_child(rrburst)
+				var tw_rr := rrburst.create_tween()
+				tw_rr.tween_interval(0.06)
+				tw_rr.tween_callback(func() -> void:
+					if is_instance_valid(rrburst):
+						rrburst.texture = rr_end)
+				tw_rr.tween_property(rrburst, "modulate:a", 0.0, 0.14)
+				tw_rr.tween_callback(rrburst.queue_free)
 		elif _is_ball:
 			BinaryBurst.spawn(get_parent(), position, 18, Color("a855f7"))
 			if _is_demon_ball and _ball_frames.size() >= 8:
@@ -607,6 +639,18 @@ func _draw() -> void:
 			var mesz := 206.0 if _is_miss_english_exam else 172.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(metex, Rect2(-mesz * 0.5, -mesz * 0.5, mesz, mesz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif _is_rrota:
+		var pulse_rr := sin(_anim_t * 14.0)
+		var rrr := 92.0 if _is_rrota_blizzard else 68.0
+		draw_circle(Vector2.ZERO, rrr + pulse_rr * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
+		if not _rrota_frames.is_empty():
+			var idx_rr := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _rrota_frames.size() - 2)))
+			var rrtex: Texture2D = _rrota_frames[idx_rr]
+			var rrw := 250.0 if _is_rrota_blizzard else 240.0
+			var rrh := 224.0 if _is_rrota_blizzard else 152.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
+			draw_texture_rect(rrtex, Rect2(-rrw * 0.5, -rrh * 0.5, rrw, rrh), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_ronald:
 		var pulse_r := sin(_anim_t * 14.0)

@@ -269,7 +269,7 @@ func _build_buttons() -> void:
 	_fatality_btn.pressed.connect(func() -> void: fatality_requested.emit())
 	_fatality_anchor.add_child(_fatality_btn)
 	var fat_lbl := Label.new()
-	fat_lbl.text = "¡FATALITY!"
+	fat_lbl.text = "¡REMATE!"
 	fat_lbl.position = Vector2(-90.0, 52.0)
 	fat_lbl.size = Vector2(180.0, 32.0)
 	fat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
