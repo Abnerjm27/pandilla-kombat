@@ -261,6 +261,26 @@ func _run() -> void:
 	setup_hall.queue_free()
 	await _frames(2)
 
+	# 8. Large university tournaments (>16 human players, 32/64 brackets)
+	_check(TournamentData.min_bracket_size(20) == 32, "20 humanos requiere llave mínima de 32")
+	_check(TournamentData.min_bracket_size(40) == 64, "40 humanos requiere llave mínima de 64")
+	var st_20 := TournamentData.build_tournament(_make_humans(20), 16, 2, 1, "", false, false)
+	_check(int(st_20["bracket_size"]) == 32 and (st_20["rounds"] as Array).size() == 5, "20 humanos escala automáticamente a llave de 32 (5 rondas)")
+	var hum20 := 0
+	for md_20: Dictionary in st_20["rounds"][0]:
+		if not bool(md_20["p1"].get("is_cpu", false)):
+			hum20 += 1
+		if not bool(md_20["p2"].get("is_cpu", false)):
+			hum20 += 1
+	_check(hum20 == 20, "los 20 humanos quedan inscritos sin tope de 16")
+	gs.tournament_state = st_20
+	var br32 := br_sc.instantiate()
+	root.add_child(br32)
+	await _frames(3)
+	_check(br32.get_node_or_null("NextMatchCard/BtnPelear") != null, "tournament_bracket.tscn renderiza llave de 32 sin errores")
+	br32.queue_free()
+	await _frames(2)
+
 	gs.reset_tournament()
 	print("TOTAL_FAILS=%d" % _fail)
 	quit(1 if _fail > 0 else 0)

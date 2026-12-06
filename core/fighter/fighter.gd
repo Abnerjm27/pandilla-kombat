@@ -734,8 +734,8 @@ func take_hit(by: Fighter, a: AttackData, is_ranged: bool = false) -> bool:
 			hit_stop = 3
 	else:
 		connected = true
-		if valid_by and by.data != null and by.data.id == "c16" and (by.domain_on or by.transform_time > 0.0) and a.key in ["l3", "heavy", "sweep", "guard_break"]:
-			slow_time = maxf(slow_time, 1.5)
+		if valid_by and by.data != null and by.data.id in ["c16", "c17"] and (by.domain_on or by.transform_time > 0.0) and a.key in ["l3", "heavy", "sweep", "guard_break"]:
+			slow_time = maxf(slow_time, 1.5 if by.data.id == "c16" else 1.35)
 		dmg *= maxf(0.28, 1.0 - 0.10 * combo_taken)
 		combo_taken += 1
 		state = S.HITSTUN

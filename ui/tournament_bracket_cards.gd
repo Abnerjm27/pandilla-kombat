@@ -118,45 +118,45 @@ static func create_match_card(tb: Control, md: Dictionary, round_idx: int, match
 	var sb := StyleBoxFlat.new()
 	if in_prog:
 		var info: Dictionary = tb._fmt_elapsed(int(md.get("started_at_ms", 0)))
-		sb.bg_color = Color(0.05, 0.16, 0.28, 0.96)
+		sb.bg_color = Color(0.04, 0.12, 0.22, 0.96)
 		sb.border_color = tb.GOLD if bool(info["delayed"]) else tb.CYAN
 		sb.border_width_left = 3
 		sb.border_width_top = 3
 		sb.border_width_right = 3
 		sb.border_width_bottom = 5
 	elif is_active:
-		sb.bg_color = Color(0.18, 0.13, 0.36, 0.97)
+		sb.bg_color = Color(0.11, 0.09, 0.04, 0.97)
 		sb.border_color = tb.GOLD
 		sb.border_width_left = 3
 		sb.border_width_top = 3
 		sb.border_width_right = 3
 		sb.border_width_bottom = 5
 	elif is_bye:
-		sb.bg_color = Color(0.05, 0.12, 0.20, 0.88)
+		sb.bg_color = Color(0.035, 0.08, 0.14, 0.88)
 		sb.border_color = Color(0.25, 0.72, 0.9, 0.65)
 		sb.set_border_width_all(2)
 	elif played:
-		sb.bg_color = Color(0.05, 0.16, 0.14, 0.93)
+		sb.bg_color = Color(0.035, 0.10, 0.09, 0.94)
 		sb.border_color = tb.EMERALD
 		sb.border_width_left = 2
 		sb.border_width_top = 2
 		sb.border_width_right = 2
 		sb.border_width_bottom = 4
 	elif is_ready:
-		sb.bg_color = Color(0.10, 0.12, 0.26, 0.92)
-		sb.border_color = Color(0.45, 0.82, 1.0, 0.85)
+		sb.bg_color = Color(0.045, 0.07, 0.14, 0.95)
+		sb.border_color = Color(0.0, 0.86, 1.0, 0.88)
 		sb.border_width_left = 2
 		sb.border_width_top = 2
 		sb.border_width_right = 2
 		sb.border_width_bottom = 4
 	else:
-		sb.bg_color = Color(0.07, 0.08, 0.18, 0.90)
-		sb.border_color = Color(0.35, 0.42, 0.62, 0.78)
+		sb.bg_color = Color(0.03, 0.045, 0.09, 0.92)
+		sb.border_color = Color(0.28, 0.36, 0.52, 0.78)
 		sb.border_width_left = 2
 		sb.border_width_top = 2
 		sb.border_width_right = 2
 		sb.border_width_bottom = 4
-	sb.set_corner_radius_all(12)
+	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 4
@@ -172,12 +172,17 @@ static func create_match_card(tb: Control, md: Dictionary, round_idx: int, match
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 3)
+	vb.add_theme_constant_override("separation", 2)
 	card.add_child(vb)
 
 	var win_v: Variant = md.get("winner")
 	var win_id := int(win_v.get("id", -1)) if win_v is Dictionary else -99
 	vb.add_child(create_slot_row(tb, md.get("p1"), win_id, played))
+	var div := ColorRect.new()
+	div.custom_minimum_size = Vector2(0, 1)
+	div.color = Color(0.32, 0.42, 0.60, 0.42)
+	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(div)
 	vb.add_child(create_slot_row(tb, md.get("p2"), win_id, played))
 
 	if in_prog:
@@ -273,14 +278,31 @@ static func create_slot_row(tb: Control, slot_v: Variant, win_id: int, played: b
 	var is_loser := played and (sid != win_id)
 	var cdata := Roster.by_id(str(slot.get("char_id", "c1")))
 
+	var strip := ColorRect.new()
+	strip.custom_minimum_size = Vector2(3, 20)
+	strip.color = tb.EMERALD if is_winner else (Color(0.35, 0.38, 0.45, 0.5) if is_loser else cdata.accent)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(strip)
+
+	var pf := PanelContainer.new()
+	pf.custom_minimum_size = Vector2(24, 24)
+	pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pf_sb := StyleBoxFlat.new()
+	pf_sb.bg_color = Color(0.03, 0.04, 0.08, 0.95)
+	pf_sb.border_color = tb.EMERALD if is_winner else (Color(0.35, 0.38, 0.45, 0.55) if is_loser else cdata.accent)
+	pf_sb.set_border_width_all(1)
+	pf_sb.set_corner_radius_all(4)
+	pf.add_theme_stylebox_override("panel", pf_sb)
+
 	var port := TextureRect.new()
 	port.custom_minimum_size = Vector2(22, 22)
 	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	port.texture = SpriteRig.get_portrait_texture(cdata.sprite_dir)
 	if is_loser:
-		port.modulate = Color(0.5, 0.5, 0.5, 0.6)
-	hb.add_child(port)
+		port.modulate = Color(0.45, 0.45, 0.5, 0.55)
+	pf.add_child(port)
+	hb.add_child(pf)
 
 	var lbl := Label.new()
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

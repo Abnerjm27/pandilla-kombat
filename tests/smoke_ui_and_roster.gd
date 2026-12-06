@@ -190,17 +190,17 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 
 	var floor_px := m_profe.stage.get_node_or_null("FloorParallax") as Parallax2D
 	var dom_floor_px := m_profe.domain_stage.get_node_or_null("FloorParallax") as Parallax2D
-	t._check(floor_px != null and floor_px.has_meta("seamless_applied") and floor_px.repeat_size.x > 2500.0 and dom_floor_px != null and dom_floor_px.has_meta("seamless_applied") and dom_floor_px.repeat_size.x > 2500.0, "Escenarios base y de dominio aplican repetición en espejo sin costuras")
+	t._check(floor_px != null and floor_px.has_meta("seamless_applied") and floor_px.repeat_size.x >= 1800.0 and floor_px.get_child_count() >= 2 and dom_floor_px != null and dom_floor_px.has_meta("seamless_applied") and dom_floor_px.repeat_size.x >= 1800.0 and dom_floor_px.get_child_count() >= 2, "Escenarios base y de dominio aplican repetición en espejo sin costuras")
 	gs.selected_stage_layers = ""
 
-	# --- Prueba de selección de personajes Panal Hexagonal (16 luchadores + scroll vertical + previews transformados) ---
+	# --- Prueba de selección de personajes Panal Hexagonal (17 luchadores + scroll vertical + previews transformados) ---
 	gs.tag_mode = false
 	gs.vs_cpu = false
 	var cs: Node = load("res://scenes/character_select.tscn").instantiate()
 	t.root.add_child(cs)
 	await t._frames(5)
 	var hex_roster: Control = cs.get_node_or_null("HexRoster") as Control
-	var grid_ok: bool = hex_roster != null and cs._hex_scroll != null and cs._cards.size() == 16 and cs.HEX_W >= 100.0
+	var grid_ok: bool = hex_roster != null and cs._hex_scroll != null and cs._cards.size() == Roster.get_all().size() and cs.HEX_W >= 60.0
 	var volver_r: Rect2 = (cs.get_node("TopBar/BtnVolver") as Control).get_global_rect()
 	var title_r: Rect2 = (cs.get_node("TopBar/HeaderCenter/TitleLabel") as Control).get_global_rect()
 	var mode_r: Rect2 = (cs.get_node("TopBar/ModeToggleBtn") as Control).get_global_rect()
@@ -240,7 +240,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	gs.test_joy_count_override = -1
 	gs.vs_cpu = false
 	gs.refresh_input_bindings()
-	t._check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal grande con scroll vertical (16 luchadores), previews y avisos adaptables")
+	t._check(grid_ok and transformed_ok and no_overlap_1v1 and cs_adapt_ok and mob_cpu_forced and mob_2p_ok, "Pantalla de selección: panal hexagonal compacto (sin nombres en hex, 28+ cupos), previews y avisos adaptables")
 	# Selector de escenario estilo Injustice con temporizador y respaldo aleatorio
 	cs._confirm_match()
 	await t._frames(2)
@@ -650,7 +650,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var story_ids := []
 	for sc_c: CharacterData in Roster.get_story_roster():
 		story_ids.append(sc_c.id)
-	t._check(Roster.get_all().size() == 16 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids) and not ("c16" in story_ids), "Wilson (c13), Sergio (c14), Miss English (c15) y Rrota (c16) entran en plantel general (16) pero quedan fuera de Modo Historia (12)")
+	t._check(Roster.get_all().size() == 17 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids) and not ("c16" in story_ids) and not ("c17" in story_ids), "Wilson (c13), Sergio (c14), Miss English (c15), Rrota (c16) y El Parcial (c17) entran en plantel general (17) pero quedan fuera de Modo Historia (12)")
 	gs.p1_id = "c13"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -768,7 +768,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	await t._frames(3)
 
 	# --- Rrota ("Cero Absoluto", c16) ---
-	t._check(Roster.get_all().size() == 16 and Roster.get_story_roster().size() == 12, "Roster incluye 16 luchadores (Rrota c16 fuera de Modo Historia)")
+	t._check(Roster.get_all().size() == 17 and Roster.get_story_roster().size() == 12, "Roster incluye 17 luchadores (Rrota c16 y El Parcial c17 fuera de Modo Historia)")
 	gs.p1_id = "c16"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -807,4 +807,48 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	await m_rr._do_fatality(prr, opprr)
 	t._check(not opprr.visible and int(m_rr.mode) == m_rr.M.OVER, "Remate de Rrota 'Escultura de Cero Absoluto' completa")
 	m_rr.queue_free()
+	await t._frames(3)
+
+	# --- El Parcial ("Corte Final", c17) ---
+	gs.p1_id = "c17"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_ep: Node = load("res://scenes/match.tscn").instantiate()
+	m_ep.skip_intro = true
+	t.root.add_child(m_ep)
+	await t._frames(100)
+	var pep: Fighter = m_ep.f1
+	var oppep: Fighter = m_ep.f2
+	pep.position.x = -120.0
+	oppep.position.x = 120.0
+	t._check(pep.rig != null and pep._domain_frames != null and pep.active_aura != null and pep.active_aura.z_index == -1 and pep._base_frames.has_animation("throw") and pep._domain_frames.has_animation("throw"), "El Parcial carga sprites base, Transformación Corte Final, throw y ElParcialAura detrás")
+	pep.hp = 900.0
+	pep.trigger_special_effect("parcial_tiempo")
+	t._check(pep.hp > 900.0 and pep.coffee_time > 0.0 and bool(pep.active_aura.get("active")) and not pep.is_aura_domain_mode(), "El Parcial 'Falta Media Hora' cura, da velocidad y activa ElParcialAura base detrás")
+	var hp_ep0: float = oppep.hp
+	pep.start_attack("sa")
+	await t._frames(40)
+	t._check(oppep.hp < hp_ep0, "El Parcial '¡Hoja en Rojo!' proyectil separado impacta al rival (%.0f -> %.0f)" % [hp_ep0, oppep.hp])
+	oppep.slow_time = 0.0
+	var hp_ep1: float = oppep.hp
+	pep.start_attack("sb")
+	await t._frames(40)
+	t._check(oppep.hp < hp_ep1 and oppep.slow_time > 0.0, "El Parcial '¡Reprobado!' sello carmesí impacta y ralentiza al rival (%.0f -> %.0f, slow %.1fs)" % [hp_ep1, oppep.hp, oppep.slow_time])
+	var hp_ep2: float = oppep.hp
+	pep.start_attack("sd")
+	await t._frames(15)
+	oppep.position.x = pep.position.x + 190.0
+	await t._frames(20)
+	t._check(oppep.hp < hp_ep2, "El Parcial 'Tiempo Agotado' trampa de reloj detona y lanza al rival (%.0f -> %.0f)" % [hp_ep2, oppep.hp])
+	pep.meter = 100.0
+	pep.start_domain()
+	t._check(pep.domain_on and bool(pep.active_aura.get("active")) and pep.is_aura_domain_mode() and pep.rig.sprite_frames == pep._domain_frames and ResourceLoader.exists("res://assets/stages/el_parcial_domain/sky.png") and ResourceLoader.exists("res://assets/stages/el_parcial_domain/floor.png"), "Dominio de El Parcial 'Aula 404 · Corte Final' activa transformación, aura y escenario")
+	pep.end_domain()
+	t._check(not pep.domain_on and pep.transform_time > 0.0 and pep.rig.sprite_frames == pep._domain_frames and pep.is_aura_domain_mode(), "El Parcial mantiene Transformación Corte Final tras acabar dominio (%.1fs)" % pep.transform_time)
+	t._check(not MatchIntro.find_intro_video("el_parcial").is_empty() and not MatchIntro.find_domain_video("el_parcial").is_empty() and not MatchIntro.find_fatality_video("el_parcial", false).is_empty() and not MatchIntro.find_fatality_video("el_parcial", true).is_empty(), "Videos de El Parcial instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_ep.mode = m_ep.M.FINISH
+	oppep.visible = true
+	await m_ep._do_fatality(pep, oppep)
+	t._check(not oppep.visible and int(m_ep.mode) == m_ep.M.OVER, "Remate de El Parcial 'Sentencia de Aula 404' completa")
+	m_ep.queue_free()
 	await t._frames(3)

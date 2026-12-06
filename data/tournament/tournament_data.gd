@@ -2,28 +2,29 @@ class_name TournamentData
 extends RefCounted
 ## Lógica pura de generación, siembra equilibrada y avance de llaves para el Modo Torneo.
 
-const VALID_SIZES := [4, 8, 16]
+const VALID_SIZES := [4, 8, 16, 32, 64, 128]
 
 
 static func min_bracket_size(human_count: int, no_ai: bool = false) -> int:
-	var n := clampi(human_count, 1, 16)
+	var n := maxi(1, human_count)
 	if no_ai and n <= 2:
 		return 2
-	if n <= 4:
-		return 4
-	if n <= 8:
-		return 8
-	return 16
+	var sz := 4
+	while sz < n:
+		sz *= 2
+	return sz
 
 
 static func normalize_bracket_size(requested: int, human_count: int, no_ai: bool = false) -> int:
 	if no_ai:
 		return min_bracket_size(human_count, true)
 	var min_sz := min_bracket_size(human_count, false)
+	if requested >= min_sz and requested > 0 and (requested & (requested - 1)) == 0:
+		return requested
 	for sz: int in VALID_SIZES:
 		if sz >= requested and sz >= min_sz:
 			return sz
-	return 16
+	return min_sz
 
 
 static func round_count(bracket_size: int) -> int:
@@ -38,6 +39,12 @@ static func round_count(bracket_size: int) -> int:
 static func round_name(bracket_size: int, round_idx: int) -> String:
 	var rem := bracket_size >> round_idx
 	match rem:
+		128:
+			return "RONDA DE 128"
+		64:
+			return "TREINTAIDOSAVOS DE FINAL"
+		32:
+			return "DIECISEISAVOS DE FINAL"
 		16:
 			return "OCTAVOS DE FINAL"
 		8:
@@ -52,6 +59,12 @@ static func round_name(bracket_size: int, round_idx: int) -> String:
 static func round_short_name(bracket_size: int, round_idx: int) -> String:
 	var rem := bracket_size >> round_idx
 	match rem:
+		128:
+			return "R128"
+		64:
+			return "32AVOS"
+		32:
+			return "16AVOS"
 		16:
 			return "OCTAVOS"
 		8:
@@ -129,7 +142,7 @@ static func build_tournament(human_entries: Array, bracket_size: int, difficulty
 	var safe_humans: Array[Dictionary] = []
 	var used_chars: Array[String] = []
 	var fallback_chars: Array = Roster.get_all()
-	for i in mini(human_entries.size(), 16):
+	for i in human_entries.size():
 		var raw: Variant = human_entries[i]
 		var d: Dictionary = raw if raw is Dictionary else {}
 		var nm := str(d.get("name", "")).strip_edges()

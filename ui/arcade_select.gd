@@ -14,8 +14,8 @@ const ERR_RED := Color("ff4d6d")
 const HEX_UNSEL := Color(0.38, 0.42, 0.54, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
 const COLS := 8
-const HEX_W := 102.0
-const HEX_H := 114.0
+const HEX_W := 92.0
+const HEX_H := 102.0
 
 @onready var _fx_canvas: Control = $FxCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
@@ -354,7 +354,7 @@ func _update_stat_bars(c: CharacterData, animate: bool) -> void:
 
 
 func _hex_center_for(idx: int) -> Vector2:
-	return RosterShared.hex_center_for(idx, COLS, 262.0, 316.0, 80.0, 108.0, 93.0)
+	return RosterShared.hex_center_for(idx, COLS, 276.0, 325.0, 74.0, 98.0, 84.0)
 
 
 func _build_roster_grid() -> void:
@@ -393,8 +393,8 @@ func _build_roster_grid() -> void:
 		mat.set_shader_parameter("accent_color", c.accent)
 		mat.set_shader_parameter("border_color", GOLD)
 		mat.set_shader_parameter("border_width", 0.085)
-		mat.set_shader_parameter("uv_zoom", 0.56)
-		mat.set_shader_parameter("uv_offset", Vector2(0.22, 0.05))
+		mat.set_shader_parameter("uv_zoom", 0.44)
+		mat.set_shader_parameter("uv_offset", Vector2(0.28, 0.04))
 		mat.set_shader_parameter("glow_strength", 0.34)
 		_hex_materials.append(mat)
 
@@ -429,28 +429,6 @@ func _build_roster_grid() -> void:
 		medal_lbl.add_theme_constant_override("outline_size", 4)
 		card.add_child(medal_lbl)
 		_card_medals.append(medal_lbl)
-
-		var name_bg := ColorRect.new()
-		name_bg.position = Vector2(16.0, HEX_H - 32.0)
-		name_bg.size = Vector2(HEX_W - 32.0, 16.0)
-		name_bg.color = Color(0.03, 0.04, 0.09, 0.84)
-		name_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(name_bg)
-
-		var nm := Label.new()
-		nm.text = c.display_name.to_upper()
-		nm.position = Vector2(10.0, HEX_H - 33.0)
-		nm.size = Vector2(HEX_W - 20.0, 18.0)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nm.clip_text = true
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nm.add_theme_font_size_override("font_size", 10)
-		nm.add_theme_color_override("font_color", Color.WHITE)
-		nm.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
-		nm.add_theme_constant_override("outline_size", 3)
-		card.add_child(nm)
 
 		var idx_copy := i
 		card.mouse_entered.connect(func() -> void:

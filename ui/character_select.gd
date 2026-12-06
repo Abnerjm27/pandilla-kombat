@@ -13,10 +13,10 @@ const P2_LOCKED := Color("ff9e00")
 const BOTH_LOCKED := Color("ffe066")
 const HEX_UNSEL := Color(0.50, 0.47, 0.44, 0.96)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
-const HEX_W := 104.0
-const HEX_H := 118.0
-const HEX_SCROLL_H := 256.0
-const HEX_CENTER_POS := Vector2(288.0, 277.0)
+const HEX_W := 60.0
+const HEX_H := 66.0
+const HEX_SCROLL_H := 232.0
+const HEX_CENTER_POS := Vector2(256.0, 260.0)
 const HEX_SHADER := preload("res://shaders/hex_portrait.gdshader")
 const SelectStage := preload("res://ui/character_select_stage.gd")
 const SelectFx := preload("res://ui/character_select_fx.gd")
@@ -101,11 +101,6 @@ var _empty_tex: Texture2D
 @onready var _tag_deck: GridContainer = $CenterHub/TagDeck
 @onready var _btn_confirmar: BaseButton = $CenterHub/BtnConfirmar
 
-@onready var _p1_prev: BaseButton = $NavStrip/P1Controls/P1PrevBtn
-@onready var _p1_next: BaseButton = $NavStrip/P1Controls/P1NextBtn
-@onready var _p2_prev: BaseButton = $NavStrip/P2Controls/P2PrevBtn
-@onready var _p2_next: BaseButton = $NavStrip/P2Controls/P2NextBtn
-@onready var _p2_tag: Label = $NavStrip/P2Controls/P2Tag
 @onready var _roster_count: Label = $NavStrip/RosterCountLabel
 @onready var _hint_label: Label = $BottomHintBar/HintLabel
 
@@ -127,7 +122,7 @@ func _ready() -> void:
 	_p2_bars = _build_stat_bars(_p2_stats_row, CRIMSON)
 	_fx_canvas.draw.connect(_draw_fx)
 
-	for btn in [_btn_volver, _btn_confirmar, _p1_prev, _p1_next, _p2_prev, _p2_next, _mode_btn, _cpu_diff_btn]:
+	for btn in [_btn_volver, _btn_confirmar, _mode_btn, _cpu_diff_btn]:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.set_meta("base_scale", btn.scale)
 
@@ -135,10 +130,6 @@ func _ready() -> void:
 		if not SceneTransition._busy:
 			SceneTransition.change_scene("res://scenes/main_menu.tscn"))
 	_wire_cyber_btn(_btn_confirmar, _confirm_match, 1.06)
-	_wire_cyber_btn(_p1_prev, func() -> void: _shift_player(1, -1), 1.08)
-	_wire_cyber_btn(_p1_next, func() -> void: _shift_player(1, 1), 1.08)
-	_wire_cyber_btn(_p2_prev, func() -> void: _shift_player(2, -1), 1.08)
-	_wire_cyber_btn(_p2_next, func() -> void: _shift_player(2, 1), 1.08)
 	_wire_cyber_btn(_mode_btn, func() -> void:
 		_cycle_versus_mode())
 	if not GameState.tag_mode:
@@ -226,7 +217,7 @@ func _build_cached_styles() -> void:
 
 
 func _apply_cyber_buttons() -> void:
-	for btn in [_btn_volver, _p1_prev, _p1_next, _p2_prev, _p2_next, _mode_btn, _cpu_diff_btn]:
+	for btn in [_btn_volver, _mode_btn, _cpu_diff_btn]:
 		if btn is Button:
 			btn.add_theme_stylebox_override("normal", _btn_styles["normal"])
 			btn.add_theme_stylebox_override("hover", _btn_styles["hover"])
@@ -972,7 +963,6 @@ func _refresh() -> void:
 	var diff_names := {1: "IA: FÁCIL", 2: "IA: NORMAL", 3: "IA: DIFÍCIL", 4: "IA: IMPOSIBLE"}
 	_cpu_diff_btn.text = diff_names.get(GameState.cpu_level, "IA: NORMAL")
 	_cpu_diff_btn.add_theme_color_override("font_color", Color("ff4d5e") if GameState.cpu_level == 4 else CYAN)
-	_p2_tag.text = "CPU" if GameState.vs_cpu else "J2"
 
 	if _nav_zone == NavZone.FIGHT_BTN and not _btn_confirmar.is_hovered():
 		_tween_scale(_btn_confirmar, Vector2(1.07, 1.07), 0.12)

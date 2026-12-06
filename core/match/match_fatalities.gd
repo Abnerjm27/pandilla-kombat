@@ -87,6 +87,8 @@ static func play(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		await _final_oral_exam(mc, w, l)
 	elif w.data.fatality_style == "absolute_zero":
 		await _absolute_zero(mc, w, l)
+	elif w.data.fatality_style == "final_verdict":
+		await _final_verdict(mc, w, l)
 	else:
 		var n := 7
 		for i in n:
@@ -354,6 +356,31 @@ static func _absolute_zero(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		l.vel.y = -245.0
 		mc._on_spark(l.position + Vector2(randf_range(-40, 40), -130), steps[i % steps.size()], Color("bae6fd") if i >= 3 else Color("38bdf8"))
 		BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 16, Color("bae6fd") if i >= 3 else Color("38bdf8"))
+		Sfx.play("hit_heavy")
+		mc.shake_amt = 14.0 + float(i) * 2.5
+		await mc.get_tree().create_timer(0.22).timeout
+	l.state = Fighter.S.KO
+	Sfx.play("ko")
+	explode(mc, l)
+	w.set_aura_state(false)
+	await mc.get_tree().create_timer(0.45).timeout
+
+
+static func _final_verdict(mc: Node2D, w: Fighter, l: Fighter) -> void:
+	w.scripted_anim = "espresso"
+	w.pose_text = "¡REPROBADO!"
+	w.pose_timer = 1.4
+	w.set_aura_state(true, true)
+	mc.create_tween().tween_property(mc.overlay, "color", Color(0.10, 0.02, 0.03, 0.84), 0.35)
+	mc.hud.banner("SENTENCIA DE AULA 404", Color("ef4444"), "¡Bolígrafo carmesí, reloj a cero y 0.0 definitivo!", 1.0)
+	await mc.get_tree().create_timer(0.6).timeout
+	var steps := ["¡TIEMPO!", "¡HOJA EN ROJO!", "¡0.0!", "¡SELLO FINAL!", "¡REPROBADO!"]
+	for i in 5:
+		w.scripted_anim = ["l1", "l2", "heavy", "cast_sudo"][i % 4]
+		l.flash = 1.0
+		l.vel.y = -245.0
+		mc._on_spark(l.position + Vector2(randf_range(-40, 40), -130), steps[i % steps.size()], Color("facc15") if i >= 3 else Color("ef4444"))
+		BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 16, Color("facc15") if i >= 3 else Color("ef4444"))
 		Sfx.play("hit_heavy")
 		mc.shake_amt = 14.0 + float(i) * 2.5
 		await mc.get_tree().create_timer(0.22).timeout

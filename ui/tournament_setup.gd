@@ -16,10 +16,10 @@ const HEX_UNSEL := Color(0.38, 0.42, 0.56, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
 
 const HEX_COLS := 8
-const HEX_W := 66.0
-const HEX_H := 76.0
-const HEX_STEP_X := 66.0
-const HEX_STEP_Y := 68.0
+const HEX_W := 54.0
+const HEX_H := 62.0
+const HEX_STEP_X := 54.0
+const HEX_STEP_Y := 56.0
 
 @onready var _glow_canvas: Control = $GlowCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
@@ -27,9 +27,11 @@ const HEX_STEP_Y := 68.0
 @onready var _hint_lbl: Label = $TopBar/HintLabel
 @onready var _btn_hall: TextureButton = $TopBar/BtnHall
 
+@onready var _btn_hum_minus5: Button = $LeftPanel/ConfigVBox/HumRow/BtnHumMinus5
 @onready var _btn_hum_minus: Button = $LeftPanel/ConfigVBox/HumRow/BtnHumMinus
 @onready var _hum_count_lbl: Label = $LeftPanel/ConfigVBox/HumRow/HumCountLbl
 @onready var _btn_hum_plus: Button = $LeftPanel/ConfigVBox/HumRow/BtnHumPlus
+@onready var _btn_hum_plus5: Button = $LeftPanel/ConfigVBox/HumRow/BtnHumPlus5
 @onready var _mobile_lock_lbl: Label = $LeftPanel/ConfigVBox/MobileLockLbl
 
 @onready var _btn_mode_with_ai: Button = $LeftPanel/ConfigVBox/AiModeRow/BtnModeWithAi
@@ -38,6 +40,8 @@ const HEX_STEP_Y := 68.0
 @onready var _btn_size4: Button = $LeftPanel/ConfigVBox/SizeRow/BtnSize4
 @onready var _btn_size8: Button = $LeftPanel/ConfigVBox/SizeRow/BtnSize8
 @onready var _btn_size16: Button = $LeftPanel/ConfigVBox/SizeRow/BtnSize16
+@onready var _btn_size32: Button = $LeftPanel/ConfigVBox/SizeRow/BtnSize32
+@onready var _btn_size64: Button = $LeftPanel/ConfigVBox/SizeRow/BtnSize64
 @onready var _bracket_summary_lbl: Label = $LeftPanel/ConfigVBox/BracketSummaryLbl
 
 @onready var _btn_bo3: Button = $LeftPanel/ConfigVBox/FormatRow/BtnFormatBo3
@@ -127,8 +131,10 @@ func _ready() -> void:
 		_no_ai = false
 		_bracket_size = 4
 		_mobile_lock_lbl.visible = true
+		_btn_hum_minus5.disabled = true
 		_btn_hum_minus.disabled = true
 		_btn_hum_plus.disabled = true
+		_btn_hum_plus5.disabled = true
 	else:
 		_human_count = 4
 		_bracket_size = 4
@@ -171,7 +177,7 @@ func _on_glow_draw() -> void:
 
 
 func _ensure_entries_size() -> void:
-	while _entries.size() < 16:
+	while _entries.size() < maxi(16, _human_count):
 		var idx := _entries.size()
 		var c: CharacterData = _chars[idx % _chars.size()] if not _chars.is_empty() else null
 		_entries.append({
@@ -199,6 +205,16 @@ func _wire_controls() -> void:
 		_refresh_hall_list()
 		_btn_close_hall.grab_focus())
 
+	_btn_hum_minus5.pressed.connect(func() -> void:
+		if not (GameState.can_play_local_2p() or TournamentLan.is_host()):
+			return
+		Sfx.play("ui_click")
+		_save_current_name()
+		_human_count = maxi(1, _human_count - 5)
+		if _human_count < 2:
+			_no_ai = false
+		_active_slot = clampi(_active_slot, 0, _human_count - 1)
+		_refresh_all())
 	_btn_hum_minus.pressed.connect(func() -> void:
 		if not (GameState.can_play_local_2p() or TournamentLan.is_host()):
 			return
@@ -214,7 +230,17 @@ func _wire_controls() -> void:
 			return
 		Sfx.play("ui_click")
 		_save_current_name()
-		_human_count = mini(16, _human_count + 1)
+		_human_count += 1
+		_ensure_entries_size()
+		_bracket_size = TournamentData.normalize_bracket_size(_bracket_size, _human_count, _no_ai)
+		_refresh_all())
+	_btn_hum_plus5.pressed.connect(func() -> void:
+		if not (GameState.can_play_local_2p() or TournamentLan.is_host()):
+			return
+		Sfx.play("ui_click")
+		_save_current_name()
+		_human_count += 5
+		_ensure_entries_size()
 		_bracket_size = TournamentData.normalize_bracket_size(_bracket_size, _human_count, _no_ai)
 		_refresh_all())
 
@@ -234,6 +260,8 @@ func _wire_controls() -> void:
 	_btn_size4.pressed.connect(func() -> void: _set_bracket_size(4))
 	_btn_size8.pressed.connect(func() -> void: _set_bracket_size(8))
 	_btn_size16.pressed.connect(func() -> void: _set_bracket_size(16))
+	_btn_size32.pressed.connect(func() -> void: _set_bracket_size(32))
+	_btn_size64.pressed.connect(func() -> void: _set_bracket_size(64))
 
 	_btn_bo3.pressed.connect(func() -> void:
 		Sfx.play("ui_click")
@@ -279,8 +307,10 @@ func _wire_controls() -> void:
 	_btn_next_player.pressed.connect(func() -> void:
 		_advance_player_slot())
 
+	ArcadeButtonStyle.apply(_btn_hum_minus5, "blue", -1, true)
 	ArcadeButtonStyle.apply(_btn_hum_minus, "blue", -1, true)
 	ArcadeButtonStyle.apply(_btn_hum_plus, "blue", -1, true)
+	ArcadeButtonStyle.apply(_btn_hum_plus5, "blue", -1, true)
 	ArcadeButtonStyle.apply(_btn_stage_prev, "blue", -1, true)
 	ArcadeButtonStyle.apply(_btn_stage_next, "blue", -1, true)
 	ArcadeButtonStyle.apply(_btn_prev_player, "blue")
@@ -391,7 +421,7 @@ func _update_stat_bars(c: CharacterData, animate: bool) -> void:
 
 
 func _hex_center_for(idx: int) -> Vector2:
-	return RosterShared.hex_center_for(idx, HEX_COLS, 42.0, 75.0, 44.0, HEX_STEP_X, HEX_STEP_Y)
+	return RosterShared.hex_center_for(idx, HEX_COLS, 36.0, 63.0, 44.0, HEX_STEP_X, HEX_STEP_Y)
 
 
 func _build_roster_cards() -> void:
@@ -428,8 +458,8 @@ func _build_roster_cards() -> void:
 		mat.set_shader_parameter("accent_color", c.accent)
 		mat.set_shader_parameter("border_color", HEX_UNSEL)
 		mat.set_shader_parameter("border_width", 0.085)
-		mat.set_shader_parameter("uv_zoom", 0.56)
-		mat.set_shader_parameter("uv_offset", Vector2(0.22, 0.05))
+		mat.set_shader_parameter("uv_zoom", 0.44)
+		mat.set_shader_parameter("uv_offset", Vector2(0.28, 0.04))
 		mat.set_shader_parameter("glow_strength", 0.30)
 		_hex_materials.append(mat)
 
@@ -453,28 +483,6 @@ func _build_roster_cards() -> void:
 		tag.add_theme_constant_override("outline_size", 4)
 		card.add_child(tag)
 		_hex_tags.append(tag)
-
-		var name_bg := ColorRect.new()
-		name_bg.position = Vector2(12.0, HEX_H - 26.0)
-		name_bg.size = Vector2(HEX_W - 24.0, 14.0)
-		name_bg.color = Color(0.03, 0.04, 0.09, 0.86)
-		name_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(name_bg)
-
-		var nm := Label.new()
-		nm.text = c.display_name.to_upper()
-		nm.position = Vector2(6.0, HEX_H - 27.0)
-		nm.size = Vector2(HEX_W - 12.0, 16.0)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nm.clip_text = true
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nm.add_theme_font_size_override("font_size", 9)
-		nm.add_theme_color_override("font_color", Color.WHITE)
-		nm.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
-		nm.add_theme_constant_override("outline_size", 3)
-		card.add_child(nm)
 
 		var idx_copy := i
 		var cid := c.id
@@ -564,11 +572,73 @@ func _rebuild_player_list() -> void:
 
 	for i in _human_count:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(268, 44)
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.clip_text = true
+		btn.custom_minimum_size = Vector2(224, 44)
+		btn.text = ""
 		btn.focus_mode = Control.FOCUS_ALL
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var row := HBoxContainer.new()
+		row.name = "TicketRow"
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 6.0
+		row.offset_top = 4.0
+		row.offset_right = -6.0
+		row.offset_bottom = -4.0
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 8)
+		btn.add_child(row)
+
+		var accent_bar := ColorRect.new()
+		accent_bar.name = "AccentBar"
+		accent_bar.custom_minimum_size = Vector2(4, 36)
+		accent_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(accent_bar)
+
+		var seed_lbl := Label.new()
+		seed_lbl.name = "SeedLbl"
+		seed_lbl.custom_minimum_size = Vector2(28, 36)
+		seed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		seed_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		seed_lbl.add_theme_font_size_override("font_size", 12)
+		seed_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+		seed_lbl.add_theme_constant_override("outline_size", 3)
+		seed_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(seed_lbl)
+
+		var port_frame := PanelContainer.new()
+		port_frame.name = "PortFrame"
+		port_frame.custom_minimum_size = Vector2(36, 36)
+		port_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var port := TextureRect.new()
+		port.name = "Portrait"
+		port.custom_minimum_size = Vector2(32, 32)
+		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		port.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		port_frame.add_child(port)
+		row.add_child(port_frame)
+
+		var txt_vb := VBoxContainer.new()
+		txt_vb.name = "TxtVBox"
+		txt_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		txt_vb.add_theme_constant_override("separation", 0)
+		txt_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var nm_lbl := Label.new()
+		nm_lbl.name = "NameLbl"
+		nm_lbl.clip_text = true
+		nm_lbl.add_theme_font_size_override("font_size", 13)
+		nm_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+		nm_lbl.add_theme_constant_override("outline_size", 3)
+		nm_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ch_lbl := Label.new()
+		ch_lbl.name = "CharLbl"
+		ch_lbl.clip_text = true
+		ch_lbl.add_theme_font_size_override("font_size", 11)
+		ch_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		txt_vb.add_child(nm_lbl)
+		txt_vb.add_child(ch_lbl)
+		row.add_child(txt_vb)
+
 		var slot_idx := i
 		btn.pressed.connect(func() -> void:
 			Sfx.play("ui_click")
@@ -602,7 +672,7 @@ func _refresh_config_buttons() -> void:
 	_style_toggle(_btn_mode_no_ai, _no_ai, EMERALD)
 
 	var min_sz := TournamentData.min_bracket_size(_human_count, _no_ai)
-	var size_map := {4: _btn_size4, 8: _btn_size8, 16: _btn_size16}
+	var size_map := {4: _btn_size4, 8: _btn_size8, 16: _btn_size16, 32: _btn_size32, 64: _btn_size64}
 	for sz: int in size_map.keys():
 		var b: Button = size_map[sz]
 		b.disabled = _no_ai or (sz < min_sz)
@@ -694,17 +764,54 @@ func _refresh_hex_highlights() -> void:
 
 func _refresh_player_list_texts() -> void:
 	for i in _player_btns.size():
+		var btn := _player_btns[i]
 		var entry: Dictionary = _entries[i]
 		var nm := str(entry.get("name", "")).strip_edges()
 		if nm.is_empty():
 			nm = "Jugador %d" % (i + 1)
 		var cdata := Roster.by_id(str(entry.get("char_id", "c1")))
-		_player_btns[i].text = "  %d. %s — %s" % [i + 1, nm, cdata.display_name]
+		var row := btn.get_node_or_null("TicketRow")
+		if row == null:
+			btn.text = "  %d. %s — %s" % [i + 1, nm, cdata.display_name]
+			continue
+		(row.get_node("AccentBar") as ColorRect).color = cdata.accent
+		(row.get_node("SeedLbl") as Label).text = "#%02d" % (i + 1)
+		(row.get_node("PortFrame/Portrait") as TextureRect).texture = SpriteRig.get_portrait_texture(cdata.sprite_dir)
+		var pf_sb := StyleBoxFlat.new()
+		pf_sb.bg_color = Color(0.04, 0.06, 0.12, 0.95)
+		pf_sb.border_color = cdata.accent
+		pf_sb.set_border_width_all(2)
+		pf_sb.set_corner_radius_all(5)
+		(row.get_node("PortFrame") as PanelContainer).add_theme_stylebox_override("panel", pf_sb)
+		(row.get_node("TxtVBox/NameLbl") as Label).text = nm
+		var ch_lbl := row.get_node("TxtVBox/CharLbl") as Label
+		ch_lbl.text = cdata.display_name.to_upper()
+		ch_lbl.add_theme_color_override("font_color", cdata.accent.lightened(0.25))
 
 
 func _refresh_player_list_styles() -> void:
 	for i in _player_btns.size():
-		_style_toggle(_player_btns[i], i == _active_slot, GOLD)
+		var btn := _player_btns[i]
+		var active := (i == _active_slot)
+		var entry: Dictionary = _entries[i]
+		var cdata := Roster.by_id(str(entry.get("char_id", "c1")))
+		var row := btn.get_node_or_null("TicketRow")
+		if row != null:
+			(row.get_node("SeedLbl") as Label).add_theme_color_override("font_color", GOLD if active else CYAN)
+			(row.get_node("TxtVBox/NameLbl") as Label).add_theme_color_override("font_color", GOLD if active else Color.WHITE)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.11, 0.09, 0.04, 0.94) if active else Color(0.05, 0.075, 0.14, 0.90)
+		sb.border_color = GOLD if active else Color(cdata.accent.r, cdata.accent.g, cdata.accent.b, 0.52)
+		sb.set_border_width_all(2 if active else 1)
+		sb.border_width_bottom = 4 if active else 2
+		sb.set_corner_radius_all(8)
+		var sb_hover := sb.duplicate() as StyleBoxFlat
+		sb_hover.bg_color = sb.bg_color.lightened(0.08)
+		sb_hover.border_color = GOLD if active else CYAN
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("hover", sb_hover)
+		btn.add_theme_stylebox_override("pressed", sb_hover)
+		btn.add_theme_stylebox_override("focus", sb_hover)
 
 
 func _style_toggle(btn: Button, active: bool, accent: Color) -> void:
@@ -716,7 +823,7 @@ func _style_toggle(btn: Button, active: bool, accent: Color) -> void:
 			variant = "green"
 		else:
 			variant = "blue"
-	var compact := (btn in [_btn_size4, _btn_size8, _btn_size16, _btn_hum_minus, _btn_hum_plus, _btn_stage_prev, _btn_stage_next])
+	var compact := (btn in [_btn_size4, _btn_size8, _btn_size16, _btn_size32, _btn_size64, _btn_hum_minus5, _btn_hum_minus, _btn_hum_plus, _btn_hum_plus5, _btn_stage_prev, _btn_stage_next])
 	ArcadeButtonStyle.apply(btn, variant, -1, compact)
 
 
@@ -761,9 +868,9 @@ func _wire_gamepad_focus() -> void:
 	var last_hex_row: Array[Control] = hex_rows[hex_rows.size() - 1]
 
 	var left_rows: Array = [
-		_enabled_controls([_btn_hum_minus, _btn_hum_plus]),
+		_enabled_controls([_btn_hum_minus5, _btn_hum_minus, _btn_hum_plus, _btn_hum_plus5]),
 		_enabled_controls([_btn_mode_with_ai, _btn_mode_no_ai]),
-		_enabled_controls([_btn_size4, _btn_size8, _btn_size16]),
+		_enabled_controls([_btn_size4, _btn_size8, _btn_size16, _btn_size32, _btn_size64]),
 		_enabled_controls([_btn_bo3, _btn_bo1]),
 		_enabled_controls([_btn_diff1, _btn_diff2]),
 		_enabled_controls([_btn_diff3, _btn_diff4]),

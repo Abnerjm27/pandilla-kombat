@@ -66,28 +66,6 @@ static func draw_fx(cs: Control) -> void:
 	draw_hero_backdrop(cs, Vector2(176.0, 270.0), p1_col, 1.0)
 	draw_hero_backdrop(cs, Vector2(1104.0, 270.0), p2_col, -1.0)
 
-	draw_chain(cs, Vector2(454.0, 62.0), Vector2(476.0, 78.0))
-	draw_chain(cs, Vector2(826.0, 62.0), Vector2(804.0, 78.0))
-	draw_chain(cs, Vector2(524.0, 62.0), Vector2(538.0, 78.0))
-	draw_chain(cs, Vector2(756.0, 62.0), Vector2(742.0, 78.0))
-
-	var crest := PackedVector2Array([
-		Vector2(430.0, 74.0), Vector2(850.0, 74.0),
-		Vector2(924.0, 210.0),
-		Vector2(850.0, 344.0),
-		Vector2(746.0, 368.0), Vector2(534.0, 368.0),
-		Vector2(430.0, 344.0),
-		Vector2(356.0, 210.0),
-	])
-	cs._fx_canvas.draw_colored_polygon(crest, Color(0.035, 0.045, 0.095, 0.86))
-	var crest_loop := crest.duplicate()
-	crest_loop.append(crest[0])
-	cs._fx_canvas.draw_polyline(crest_loop, Color(cs.GOLD, 0.55), 3.0)
-	cs._fx_canvas.draw_polyline(crest_loop, Color(cs.CYAN, 0.25), 1.5)
-
-	var oval_y := 524.0
-	draw_crest_medallion(cs, Vector2(640.0, oval_y))
-
 	var active_owner := int(cs._active_slot_owner)
 	var show_p1_cursor := (not p1_locked) and (not GameState.vs_cpu or active_owner == 1 or p2_locked)
 	var show_p2_cursor := (not p2_locked) and (not GameState.vs_cpu or p1_locked or active_owner == 2)
@@ -142,7 +120,7 @@ static func draw_fx(cs: Control) -> void:
 static func draw_hex_glow(cs: Control, center: Vector2, col: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(float(cs._fx_time) * 5.2)
 	for pass_i in 2:
-		var r_v := (63.0 + float(pass_i) * 4.5) + pulse * 2.2
+		var r_v := (37.0 + float(pass_i) * 3.5) + pulse * 1.8
 		var r_h := r_v * 0.8660254
 		var pts := PackedVector2Array([
 			center + Vector2(0.0, -r_v),

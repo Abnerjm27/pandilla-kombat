@@ -18,6 +18,7 @@ const TrailTrapClass = preload("res://core/combat/trail_trap.gd")
 const SynthTrapClass = preload("res://core/combat/synth_trap.gd")
 const EnglishQuizTrapClass = preload("res://core/combat/english_quiz_trap.gd")
 const FrostTrapClass = preload("res://core/combat/frost_trap.gd")
+const HourglassTrapClass = preload("res://core/combat/hourglass_trap.gd")
 
 
 static func dispatch_effect(f: Node2D, effect: String) -> bool:
@@ -121,6 +122,12 @@ static func dispatch_effect(f: Node2D, effect: String) -> bool:
 		"frost_trap":
 			f.lunged = true
 			frost_trap(f)
+		"parcial_tiempo":
+			f.lunged = true
+			parcial_tiempo(f)
+		"hourglass_trap":
+			f.lunged = true
+			hourglass_trap(f)
 		_:
 			return false
 	return true
@@ -532,6 +539,19 @@ static func frost_trap(f: Node2D) -> void:
 	_spawn_trap(f, FrostTrapClass, 100.0, 230.0, 190.0, "¡SELLO GLACIAR!", Color("38bdf8"))
 
 
+static func parcial_tiempo(f: Node2D) -> void:
+	f.coffee_time = 6.0
+	f.hp = minf(f.data.max_hp, float(f.hp) + 55.0)
+	f.meter = minf(100.0, float(f.meter) + 15.0)
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
+	Sfx.play("powerup")
+	f.spark.emit(f.position + Vector2(0, -205), "¡FALTA MEDIA HORA!", Color("facc15"))
+
+
+static func hourglass_trap(f: Node2D) -> void:
+	_spawn_trap(f, HourglassTrapClass, 100.0, 230.0, 190.0, "¡TIEMPO AGOTADO!", Color("ef4444"))
+
+
 static func teleport(f: Node2D) -> void:
 	if not is_instance_valid(f) or f.get_parent() == null:
 		return
@@ -565,6 +585,8 @@ static func teleport(f: Node2D) -> void:
 		f.spark.emit(f.position + Vector2(0, -190), "¿DÓNDE ESTOY?", Color("f59e0b"))
 	elif f.data != null and f.data.id == "c16":
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("38bdf8"))
+	elif f.data != null and f.data.id == "c17":
+		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("ef4444"))
 	else:
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)
 	await f.get_tree().create_timer(0.18).timeout
@@ -602,6 +624,10 @@ static func teleport(f: Node2D) -> void:
 	elif f.data != null and f.data.id == "c16":
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("bae6fd"))
 		f.spark.emit(f.position + Vector2(0, -195), "¡PASO DE ESCARCHA!", Color("38bdf8"))
+		f.shake.emit(5.0)
+	elif f.data != null and f.data.id == "c17":
+		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("facc15"))
+		f.spark.emit(f.position + Vector2(0, -195), "¡ENTREGA EL EXAMEN!", Color("ef4444"))
 		f.shake.emit(5.0)
 	else:
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)

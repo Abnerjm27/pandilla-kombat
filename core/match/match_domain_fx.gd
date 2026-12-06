@@ -150,6 +150,14 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		await mc.get_tree().create_timer(0.65).timeout
 		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
+	elif f.data.id == "c17":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡CORTE FINAL!"
+		f.pose_timer = 0.75
+		mc.hud.banner("AULA 404 · CORTE FINAL", Color("ef4444"), "¡Reloj a cero, sello carmesí y examen definitivo!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		f.set_aura_state(true, true)
+		_apply_domain_transform_frames(f)
 
 	if mc._is_domain_aborted(f) or not is_instance_valid(mc) or not mc.is_inside_tree():
 		_restore_caster(f)

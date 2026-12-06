@@ -360,7 +360,7 @@ static func run(t: SceneTree) -> void:
 	var arc_sel_1v1: Node = load("res://scenes/arcade_select.tscn").instantiate()
 	t.root.add_child(arc_sel_1v1)
 	await t._frames(4)
-	var arc_hex_ok: bool = (arc_sel_1v1._cards.size() == 16 and arc_sel_1v1._hex_materials.size() == 16)
+	var arc_hex_ok: bool = (arc_sel_1v1._cards.size() == Roster.get_all().size() and arc_sel_1v1._hex_materials.size() == Roster.get_all().size())
 	var arc_trans_ok: bool = str(arc_sel_1v1._get_preview_sprite_dir(arc_sel_1v1._chars[0])).ends_with("_domain")
 	arc_sel_1v1._confirm_current_slot()
 	t._check(arc_hex_ok and arc_trans_ok and arc_sel_1v1._diff_overlay.visible, "ArcadeSelect 1v1 usa panal hexagonal, forma transformada y abre dificultad al confirmar")
@@ -620,7 +620,7 @@ static func run(t: SceneTree) -> void:
 			centers.append(ts_node._hex_center_for(hi))
 		for hi in centers.size():
 			for hj in range(hi + 1, centers.size()):
-				if centers[hi].distance_to(centers[hj]) < 58.0:
+				if centers[hi].distance_to(centers[hj]) < ts_node.HEX_W - 1.0:
 					ts_hex_ok = false
 					break
 	ts_node.queue_free()

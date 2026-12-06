@@ -477,7 +477,7 @@ def install_domain_stage_set(raw_dir: str, out_stage: str, stage_layers: dict[st
         if layer == "sky":
             im.save(out_p, "PNG")
         else:
-            rgba = flood_fill_magenta(np.asarray(im), grid_lines=False, clear_enclosed=True)
+            rgba = flood_fill_magenta(np.asarray(im), grid_lines=False, clear_enclosed=(layer != "floor"))
             if layer == "floor":
                 a = rgba[..., 3]
                 a[: int(720 * 0.35), :] = 0

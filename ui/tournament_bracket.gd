@@ -512,7 +512,7 @@ func _refresh_next_match_card() -> void:
 		_set_next_match_fighters_visible(false)
 		_btn_pelear.disabled = true
 		_btn_pelear.visible = false
-		_round_title_lbl.offset_left = 24.0
+		_round_title_lbl.offset_left = 90.0
 		_round_title_lbl.text = "SIN DUELOS LIBRES POR AHORA"
 		_waiting_lbl.visible = true
 		_waiting_lbl.text = _build_waiting_summary()
@@ -527,7 +527,7 @@ func _refresh_next_match_card() -> void:
 	var multi := avail.size() > 1
 	_prev_match_btn.visible = multi
 	_next_match_btn.visible = multi
-	_round_title_lbl.offset_left = 64.0 if multi else 24.0
+	_round_title_lbl.offset_left = 132.0 if multi else 90.0
 
 	_selected_match_idx = clampi(_selected_match_idx, 0, avail.size() - 1)
 	var nxt: Dictionary = avail[_selected_match_idx]

@@ -15,13 +15,13 @@ static func populate_hex_roster(cs: Control) -> void:
 	var row_idx := 0
 	var cursor := 0
 	while cursor < count:
-		var cap := 5 if (row_idx % 2 == 0) else 4
+		var cap := 7 if (row_idx % 2 == 0) else 8
 		var n_in_row := mini(cap, count - cursor)
 		var row_cells: Array = []
-		var y := 66.0 + float(row_idx) * 92.0
-		var start_x := 286.0 - (float(n_in_row - 1) * 0.5) * 106.0
+		var y := 38.0 + float(row_idx) * 52.0
+		var start_x := 256.0 - (float(n_in_row - 1) * 0.5) * 61.0
 		for col in n_in_row:
-			cs._hex_positions.append(Vector2(start_x + float(col) * 106.0, y))
+			cs._hex_positions.append(Vector2(start_x + float(col) * 61.0, y))
 			row_cells.append(cursor)
 			cursor += 1
 		cs._hex_row_map.append(row_cells)
@@ -30,16 +30,16 @@ static func populate_hex_roster(cs: Control) -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2.ZERO
-	scroll.size = Vector2(576.0, cs.HEX_SCROLL_H)
+	scroll.size = Vector2(512.0, cs.HEX_SCROLL_H)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.clip_contents = true
 	cs._hex_roster.add_child(scroll)
 	cs._hex_scroll = scroll
 
-	var last_y := (66.0 + float(maxi(0, row_idx - 1)) * 92.0) if row_idx > 0 else 66.0
+	var last_y := (38.0 + float(maxi(0, row_idx - 1)) * 52.0) if row_idx > 0 else 38.0
 	var content := Control.new()
-	content.custom_minimum_size = Vector2(560.0, maxf(cs.HEX_SCROLL_H, last_y + 72.0))
+	content.custom_minimum_size = Vector2(500.0, maxf(cs.HEX_SCROLL_H, last_y + 42.0))
 	content.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(content)
 	cs._hex_content = content
@@ -53,7 +53,7 @@ static func populate_hex_roster(cs: Control) -> void:
 	cs._center_hex_btn = create_center_emblem_hex(cs, cs.HEX_CENTER_POS)
 	cs._hex_roster.add_child(cs._center_hex_btn)
 
-	cs._roster_count.text = "PLANTEL COMPLETO · %d LUCHADORES · DESLIZA ARRIBA/ABAJO" % count
+	cs._roster_count.text = "PLANTEL · %d LUCHADORES" % count
 
 
 static func create_hex_fighter_button(cs: Control, c: CharacterData, idx: int, center_pos: Vector2) -> Button:
@@ -79,8 +79,8 @@ static func create_hex_fighter_button(cs: Control, c: CharacterData, idx: int, c
 	mat.set_shader_parameter("accent_color", c.accent)
 	mat.set_shader_parameter("border_color", cs.HEX_UNSEL)
 	mat.set_shader_parameter("border_width", 0.085)
-	mat.set_shader_parameter("uv_zoom", 0.56)
-	mat.set_shader_parameter("uv_offset", Vector2(0.22, 0.05))
+	mat.set_shader_parameter("uv_zoom", 0.44)
+	mat.set_shader_parameter("uv_offset", Vector2(0.28, 0.04))
 	mat.set_shader_parameter("glow_strength", 0.22)
 	cs._hex_materials.append(mat)
 
@@ -96,37 +96,15 @@ static func create_hex_fighter_button(cs: Control, c: CharacterData, idx: int, c
 
 	var tag := Label.new()
 	tag.text = ""
-	tag.position = Vector2(10.0, 11.0)
-	tag.size = Vector2(cs.HEX_W - 20.0, 18.0)
+	tag.position = Vector2(6.0, 7.0)
+	tag.size = Vector2(cs.HEX_W - 12.0, 16.0)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_size_override("font_size", 11)
+	tag.add_theme_font_size_override("font_size", 10)
 	tag.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
 	tag.add_theme_constant_override("outline_size", 4)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(tag)
 	cs._card_tags.append(tag)
-
-	var name_bg := ColorRect.new()
-	name_bg.position = Vector2(14.0, cs.HEX_H - 30.0)
-	name_bg.size = Vector2(cs.HEX_W - 28.0, 16.0)
-	name_bg.color = Color(0.03, 0.04, 0.09, 0.78)
-	name_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(name_bg)
-
-	var nm := Label.new()
-	nm.text = c.display_name.to_upper()
-	nm.position = Vector2(8.0, cs.HEX_H - 31.0)
-	nm.size = Vector2(cs.HEX_W - 16.0, 18.0)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	nm.clip_text = true
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nm.add_theme_font_size_override("font_size", 10)
-	nm.add_theme_color_override("font_color", Color.WHITE)
-	nm.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
-	nm.add_theme_constant_override("outline_size", 3)
-	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(nm)
 
 	b.mouse_entered.connect(func() -> void:
 		Sfx.play("ui_hover", -4.0)
@@ -260,18 +238,18 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 	cs._tag_deck.visible = true
 	cs._btn_confirmar.offset_left = 192.0
 	cs._btn_confirmar.offset_right = 364.0
-	cs._btn_confirmar.offset_top = 114.0
-	cs._btn_confirmar.offset_bottom = 186.0
-	cs._btn_confirmar.pivot_offset = Vector2(86.0, 36.0)
+	cs._btn_confirmar.offset_top = 96.0
+	cs._btn_confirmar.offset_bottom = 166.0
+	cs._btn_confirmar.pivot_offset = Vector2(86.0, 35.0)
 
 	var specs: Array = []
-	var card_size := Vector2(128.0, 88.0)
+	var card_size := Vector2(128.0, 78.0)
 	if GameState.tag_mode:
 		cs._tag_deck.columns = 4
 		cs._tag_deck.offset_left = 10.0
 		cs._tag_deck.offset_right = 546.0
-		cs._tag_deck.offset_top = 8.0
-		cs._tag_deck.offset_bottom = 98.0
+		cs._tag_deck.offset_top = 4.0
+		cs._tag_deck.offset_bottom = 84.0
 		cs._tag_deck.add_theme_constant_override("h_separation", 8)
 		var p2_prefix := "CPU" if GameState.vs_cpu else "J2"
 		specs = [
@@ -284,10 +262,10 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 		cs._tag_deck.columns = 2
 		cs._tag_deck.offset_left = 119.0
 		cs._tag_deck.offset_right = 437.0
-		cs._tag_deck.offset_top = 8.0
-		cs._tag_deck.offset_bottom = 98.0
+		cs._tag_deck.offset_top = 4.0
+		cs._tag_deck.offset_bottom = 84.0
 		cs._tag_deck.add_theme_constant_override("h_separation", 18)
-		card_size = Vector2(150.0, 88.0)
+		card_size = Vector2(150.0, 78.0)
 		specs = [
 			[1, 0, "J1 · TU LUCHADOR" if GameState.vs_cpu else "J1 · JUGADOR 1"],
 			[2, 0, "CPU · RIVAL" if GameState.vs_cpu else "J2 · RIVAL"],
