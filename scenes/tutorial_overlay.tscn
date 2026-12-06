@@ -1,0 +1,227 @@
+[gd_scene format=3 uid="uid://d3tut0r1alovl"]
+
+[ext_resource type="Script" path="res://ui/tutorial_overlay.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="2_side_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="3_center_frame"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_card"]
+content_margin_left = 64.0
+content_margin_top = 60.0
+content_margin_right = 64.0
+content_margin_bottom = 44.0
+texture = ExtResource("3_center_frame")
+texture_margin_left = 68.0
+texture_margin_top = 84.0
+texture_margin_right = 68.0
+texture_margin_bottom = 68.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+bg_color = Color(0.05, 0.11, 0.22, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0.898, 1, 0.88)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key_pill"]
+bg_color = Color(0.08, 0.06, 0.16, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(1, 0.82, 0.36, 0.95)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(1, 0.78, 0.25, 0.28)
+shadow_size = 6
+content_margin_left = 22.0
+content_margin_top = 7.0
+content_margin_right = 22.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_complete"]
+content_margin_left = 64.0
+content_margin_top = 84.0
+content_margin_right = 64.0
+content_margin_bottom = 56.0
+texture = ExtResource("3_center_frame")
+texture_margin_left = 68.0
+texture_margin_top = 84.0
+texture_margin_right = 68.0
+texture_margin_bottom = 68.0
+
+[node name="TutorialOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 60
+script = ExtResource("1")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopCard" type="PanelContainer" parent="RootControl"]
+layout_mode = 0
+offset_left = 250.0
+offset_top = 84.0
+offset_right = 1030.0
+offset_bottom = 318.0
+pivot_offset = Vector2(390, 117)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_card")
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/TopCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderRow" type="HBoxContainer" parent="RootControl/TopCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="StepBadge" type="Label" parent="RootControl/TopCard/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_badge")
+text = "LECCIÓN 1 / 9"
+
+[node name="DeviceBadge" type="Label" parent="RootControl/TopCard/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.78, 0.84, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "MODO: TECLADO PC"
+
+[node name="BtnSkip" type="Button" parent="RootControl/TopCard/VBox/HeaderRow"]
+custom_minimum_size = Vector2(108, 34)
+layout_mode = 2
+focus_mode = 0
+text = "SALTAR"
+
+[node name="BtnExit" type="Button" parent="RootControl/TopCard/VBox/HeaderRow"]
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+focus_mode = 0
+text = "MENÚ"
+
+[node name="TitleLabel" type="Label" parent="RootControl/TopCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "MOVIMIENTO Y SALTO"
+horizontal_alignment = 1
+
+[node name="DescLabel" type="Label" parent="RootControl/TopCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "Muévete hacia adelante/atrás o salta para iniciar la acción."
+horizontal_alignment = 1
+
+[node name="PromptRow" type="HBoxContainer" parent="RootControl/TopCard/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="KeyPill" type="Label" parent="RootControl/TopCard/VBox/PromptRow"]
+layout_mode = 2
+pivot_offset = Vector2(70, 20)
+theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("StyleBoxFlat_key_pill")
+text = "[ W A S D ]"
+horizontal_alignment = 1
+
+[node name="SuccessLabel" type="Label" parent="RootControl/TopCard/VBox/PromptRow"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 1, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 19
+text = "¡BIEN HECHO! ✓"
+
+[node name="CompleteOverlay" type="ColorRect" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.02, 0.08, 0.82)
+
+[node name="CompletePanel" type="PanelContainer" parent="RootControl/CompleteOverlay"]
+layout_mode = 0
+offset_left = 290.0
+offset_top = 150.0
+offset_right = 990.0
+offset_bottom = 570.0
+pivot_offset = Vector2(350, 210)
+theme_override_styles/panel = SubResource("StyleBoxTexture_complete")
+
+[node name="CompleteVBox" type="VBoxContainer" parent="RootControl/CompleteOverlay/CompletePanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CompleteTitle" type="Label" parent="RootControl/CompleteOverlay/CompletePanel/CompleteVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 32
+text = "¡TUTORIAL COMPLETADO!"
+horizontal_alignment = 1
+
+[node name="CompleteSub" type="Label" parent="RootControl/CompleteOverlay/CompletePanel/CompleteVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.09, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Ya dominas movimiento, combos, bloqueo, objetos,
+habilidades especiales, Expansión de Dominio y relevo 2v2."
+horizontal_alignment = 1
+
+[node name="CompleteBtns" type="HBoxContainer" parent="RootControl/CompleteOverlay/CompletePanel/CompleteVBox"]
+layout_mode = 2
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="BtnReplay" type="Button" parent="RootControl/CompleteOverlay/CompletePanel/CompleteVBox/CompleteBtns"]
+custom_minimum_size = Vector2(210, 56)
+layout_mode = 2
+text = "REPETIR"
+
+[node name="BtnFinishMenu" type="Button" parent="RootControl/CompleteOverlay/CompletePanel/CompleteVBox/CompleteBtns"]
+custom_minimum_size = Vector2(230, 56)
+layout_mode = 2
+text = "IR AL MENÚ"

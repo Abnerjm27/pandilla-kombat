@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://brdjmt47h63e7" path="res://assets/ui/label_efectos.png" id="8"]
 [ext_resource type="Texture2D" uid="uid://b0hdrxgn8wddb" path="res://assets/ui/slider_knob.png" id="9"]
 [ext_resource type="Texture2D" uid="uid://cmc6vuaiviqkp" path="res://assets/ui/pause_panel_frame.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="11"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_main_frame"]
 content_margin_left = 68.0
@@ -18,41 +19,19 @@ content_margin_right = 68.0
 content_margin_bottom = 52.0
 texture = ExtResource("10")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_gold"]
-content_margin_left = 32.0
-content_margin_top = 24.0
-content_margin_right = 32.0
-content_margin_bottom = 24.0
-bg_color = Color(0.035, 0.05, 0.095, 0.94)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 8
-border_color = Color(1, 0.84, 0.36, 0.96)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-shadow_color = Color(0, 0, 0, 0.78)
-shadow_size = 16
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_combos_frame"]
+content_margin_left = 72.0
+content_margin_top = 74.0
+content_margin_right = 72.0
+content_margin_bottom = 54.0
+texture = ExtResource("11")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_cream"]
-content_margin_left = 32.0
-content_margin_top = 24.0
-content_margin_right = 32.0
-content_margin_bottom = 24.0
-bg_color = Color(0.035, 0.05, 0.095, 0.94)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 8
-border_color = Color(0, 0.86, 1, 0.88)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-shadow_color = Color(0, 0, 0, 0.78)
-shadow_size = 16
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_options_frame"]
+content_margin_left = 68.0
+content_margin_top = 74.0
+content_margin_right = 68.0
+content_margin_bottom = 52.0
+texture = ExtResource("11")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_track"]
 content_margin_top = 8.0
@@ -151,10 +130,10 @@ stretch_mode = 5
 visible = false
 layout_mode = 0
 offset_left = 90.0
-offset_top = 52.0
+offset_top = 44.0
 offset_right = 1190.0
-offset_bottom = 668.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel_gold")
+offset_bottom = 676.0
+theme_override_styles/panel = SubResource("StyleBoxTexture_combos_frame")
 
 [node name="VBox" type="VBoxContainer" parent="Backdrop/CombosPanel" unique_id=576209547]
 layout_mode = 2
@@ -193,10 +172,10 @@ stretch_mode = 5
 visible = false
 layout_mode = 0
 offset_left = 290.0
-offset_top = 155.0
+offset_top = 120.0
 offset_right = 990.0
-offset_bottom = 555.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel_cream")
+offset_bottom = 600.0
+theme_override_styles/panel = SubResource("StyleBoxTexture_options_frame")
 
 [node name="VBox" type="VBoxContainer" parent="Backdrop/OptionsPanel" unique_id=1032647967]
 layout_mode = 2

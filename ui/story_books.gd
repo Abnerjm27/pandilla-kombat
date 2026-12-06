@@ -7,7 +7,7 @@ const RosterShared := preload("res://ui/ui_roster_shared.gd")
 const PAGE_TURN_SHADER := preload("res://shaders/page_turn.gdshader")
 const LOCK_TEX := preload("res://assets/ui/icono_candado.png")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
-const SIDE_FRAME_TEX := preload("res://assets/ui/setup_side_frame.png")
+const BOOK_COVER_TEX := preload("res://assets/ui/story_book_cover.png")
 
 const GOLD := Color("ffd166")
 const CYAN := Color("55f2ff")
@@ -234,83 +234,87 @@ func _build_shelf() -> void:
 		card.custom_minimum_size = Vector2(162, 206)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.focus_mode = Control.FOCUS_NONE
+		card.flat = true
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		card.pivot_offset = Vector2(81, 186)
 		card.text = ""
 
-		var spine_col := book.spine_color if (unlocked and book != null) else Color(0.08, 0.12, 0.20, 0.95)
+		var empty_sb := StyleBoxEmpty.new()
+		card.add_theme_stylebox_override("normal", empty_sb)
+		card.add_theme_stylebox_override("hover", empty_sb)
+		card.add_theme_stylebox_override("pressed", empty_sb)
+		card.add_theme_stylebox_override("focus", empty_sb)
 
-		var st_norm := StyleBoxTexture.new()
-		st_norm.texture = SIDE_FRAME_TEX
-		st_norm.texture_margin_left = 28.0
-		st_norm.texture_margin_top = 34.0
-		st_norm.texture_margin_right = 28.0
-		st_norm.texture_margin_bottom = 34.0
-		st_norm.modulate_color = Color(0.95, 0.96, 1.0, 1.0) if unlocked else Color(0.56, 0.60, 0.72, 0.94)
+		var book_tint := Color.WHITE.lerp(c.accent, 0.16) if unlocked else Color(0.46, 0.48, 0.56, 0.94)
+		var norm_mod := book_tint
+		var focus_mod := Color(1.16, 1.12, 0.96, 1.0) if unlocked else Color(0.78, 0.66, 0.72, 1.0)
+		_card_styles.append({"normal": norm_mod, "focus": focus_mod})
 
-		var st_focus := StyleBoxTexture.new()
-		st_focus.texture = SIDE_FRAME_TEX
-		st_focus.texture_margin_left = 28.0
-		st_focus.texture_margin_top = 34.0
-		st_focus.texture_margin_right = 28.0
-		st_focus.texture_margin_bottom = 34.0
-		st_focus.modulate_color = Color(1.22, 1.26, 1.38, 1.0) if unlocked else Color(1.12, 0.72, 0.80, 1.0)
+		var cover_tex := TextureRect.new()
+		cover_tex.name = "CoverTex"
+		cover_tex.position = Vector2(2, 0)
+		cover_tex.size = Vector2(158, 206)
+		cover_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cover_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cover_tex.texture = BOOK_COVER_TEX
+		cover_tex.modulate = norm_mod
+		cover_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(cover_tex)
 
-		card.add_theme_stylebox_override("normal", st_norm)
-		card.add_theme_stylebox_override("hover", st_focus)
-		card.add_theme_stylebox_override("pressed", st_focus)
-		_card_styles.append({"normal": st_norm, "focus": st_focus})
-
+		var spine_col := book.spine_color if (unlocked and book != null) else Color(0.20, 0.22, 0.30, 0.65)
 		var spine := ColorRect.new()
-		spine.position = Vector2(14, 16)
-		spine.size = Vector2(8, 174)
-		spine.color = spine_col
+		spine.position = Vector2(12, 22)
+		spine.size = Vector2(10, 152)
+		spine.color = Color(spine_col.r, spine_col.g, spine_col.b, 0.36)
 		spine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(spine)
 
 		var port := TextureRect.new()
-		port.position = Vector2(36, 24)
-		port.size = Vector2(104, 104)
+		port.position = Vector2(46, 28)
+		port.size = Vector2(84, 78)
 		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		port.texture = SpriteRig.get_portrait_texture(c.sprite_dir)
-		port.modulate = Color.WHITE if unlocked else Color(0.32, 0.34, 0.42, 0.88)
+		port.modulate = Color.WHITE if unlocked else Color(0.32, 0.34, 0.42, 0.90)
 		port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(port)
 
 		if not unlocked:
 			var lock_icon := TextureRect.new()
-			lock_icon.position = Vector2(120, 102)
-			lock_icon.size = Vector2(20, 20)
+			lock_icon.position = Vector2(110, 88)
+			lock_icon.size = Vector2(18, 18)
 			lock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			lock_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			lock_icon.texture = LOCK_TEX
-			lock_icon.modulate = Color(1.0, 0.85, 0.90, 0.92)
+			lock_icon.modulate = Color(1.0, 0.85, 0.90, 0.94)
 			lock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(lock_icon)
 
 		var title_lbl := Label.new()
-		title_lbl.position = Vector2(24, 134)
-		title_lbl.size = Vector2(130, 38)
+		title_lbl.position = Vector2(40, 108)
+		title_lbl.size = Vector2(96, 36)
 		title_lbl.text = (book.title.to_upper() if (unlocked and book != null) else c.display_name.to_upper())
 		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title_lbl.add_theme_font_size_override("font_size", 11)
-		title_lbl.add_theme_color_override("font_color", GOLD if unlocked else Color(0.62, 0.65, 0.74, 0.90))
-		title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 1.0))
-		title_lbl.add_theme_constant_override("outline_size", 4)
+		title_lbl.add_theme_font_size_override("font_size", 9)
+		title_lbl.add_theme_color_override("font_color", Color("261409") if unlocked else Color(0.88, 0.90, 0.96, 0.94))
+		title_lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.72) if unlocked else Color(0.05, 0.06, 0.12, 0.92))
+		title_lbl.add_theme_constant_override("outline_size", 2 if unlocked else 3)
 		card.add_child(title_lbl)
 
 		var tag_lbl := Label.new()
-		tag_lbl.position = Vector2(24, 174)
-		tag_lbl.size = Vector2(130, 22)
+		tag_lbl.position = Vector2(40, 145)
+		tag_lbl.size = Vector2(96, 16)
 		tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag_lbl.add_theme_font_size_override("font_size", 10)
-		tag_lbl.text = "★ DESBLOQUEADO" if unlocked else ("BLOQUEADO" if book != null else "PRÓXIMAMENTE")
-		tag_lbl.add_theme_color_override("font_color", EMERALD if unlocked else Color(0.76, 0.56, 0.64, 0.88))
+		tag_lbl.add_theme_font_size_override("font_size", 8)
+		tag_lbl.text = "★ ABIERTO" if unlocked else ("BLOQUEADO" if book != null else "PRÓXIMO")
+		tag_lbl.add_theme_color_override("font_color", Color("0c6b3b") if unlocked else Color("ffb4c2"))
+		if not unlocked:
+			tag_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.10, 0.90))
+			tag_lbl.add_theme_constant_override("outline_size", 2)
 		card.add_child(tag_lbl)
 
 		var idx_copy := i
@@ -334,7 +338,9 @@ func _refresh_shelf_selection(play_pop: bool) -> void:
 		var card := _cards[i]
 		var styles: Dictionary = _card_styles[i]
 		var is_sel := (i == _cursor_idx)
-		card.add_theme_stylebox_override("normal", styles["focus"] if is_sel else styles["normal"])
+		var cover := card.get_node_or_null("CoverTex") as TextureRect
+		if cover != null:
+			cover.modulate = styles["focus"] if is_sel else styles["normal"]
 		card.z_index = 4 if is_sel else 0
 		var target_scale := Vector2(1.08, 1.08) if is_sel else Vector2.ONE
 		if DisplayServer.get_name() == "headless" or not play_pop:

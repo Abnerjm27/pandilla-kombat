@@ -7,7 +7,6 @@ const ANIMS := {
 	"walk": {"fps": 14.0, "loop": true},
 	"crouch": {"fps": 12.0, "loop": false},
 	"jump": {"fps": 12.0, "loop": false},
-	"jump_fwd": {"fps": 12.0, "loop": false},
 	"jump_back": {"fps": 12.0, "loop": false},
 	"l1": {"fps": 24.0, "loop": false},
 	"l2": {"fps": 24.0, "loop": false},
@@ -282,7 +281,7 @@ func sync(state: int, atk: AttackData, facing: int, col_mod: Color, squash_y: fl
 	if not sprite_frames.has_animation(target):
 		if target == "blockstun" and sprite_frames.has_animation("block"):
 			target = "block"
-		elif (target == "jump_fwd" or target == "jump_back") and sprite_frames.has_animation("jump"):
+		elif target == "jump_back" and sprite_frames.has_animation("jump"):
 			target = "jump"
 		elif target in ["cast_sudo", "espresso", "coldbrew", "throw"] and sprite_frames.has_animation("cast_code"):
 			target = "cast_code"
@@ -306,7 +305,7 @@ func sync(state: int, atk: AttackData, facing: int, col_mod: Color, squash_y: fl
 			target = "block"
 		else:
 			target = "idle"
-	if target in ["jump", "jump_fwd", "jump_back"]:
+	if target in ["jump", "jump_back"]:
 		if animation != target:
 			animation = target
 		pause()
@@ -336,9 +335,7 @@ func sync(state: int, atk: AttackData, facing: int, col_mod: Color, squash_y: fl
 				fidx = cnt - 1
 		frame = fidx
 		# Inclinación dinámica según dirección del salto
-		if target == "jump_fwd":
-			rotation = 0.06 * signf(vel.x) * signf(facing)
-		elif target == "jump_back":
+		if target == "jump_back":
 			rotation = -0.06 * signf(vel.x) * signf(facing)
 		elif absf(vel.x) > 30.0:
 			rotation = 0.10 * signf(vel.x) * signf(facing)
@@ -358,10 +355,8 @@ func _resolve_anim(state: int, atk: AttackData, blocking: bool, vel: Vector2, fa
 		Fighter.S.CROUCH: return "block" if blocking else "crouch"
 		Fighter.S.JUMP:
 			var dir := vel.x * float(facing)
-			if dir > 30.0:
-				return "jump_fwd" if sprite_frames.has_animation("jump_fwd") else "jump"
-			elif dir < -30.0:
-				return "jump_back" if sprite_frames.has_animation("jump_back") else ("jump_fwd" if sprite_frames.has_animation("jump_fwd") else "jump")
+			if dir < -30.0:
+				return "jump_back" if sprite_frames.has_animation("jump_back") else "jump"
 			return "jump"
 		Fighter.S.HITSTUN: return "hitstun"
 		Fighter.S.FINISH_STUN: return "hitstun"

@@ -45,6 +45,8 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 		and has_key.call("p2_light", KEY_F)
 		and has_key.call("p2_light", KEY_K)
 		and has_joy_btn.call("p1_light", 0, JOY_BUTTON_B)
+		and gs.get_action_prompt(1, "tag") in ["RB", "R1"]
+		and gs.get_action_prompt(2, "tag") == "Q"
 	)
 	t._check(one_gp_ok, "Con 1 mando: J1 usa Mando (sin teclas) y J2 acepta WASD y Flechas")
 
@@ -72,7 +74,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 
 	gs.test_joy_count_override = 0
 	gs.refresh_input_bindings()
-	var zero_gp_ok: bool = gs.get_player_input_scheme(1) == "wasd" and gs.get_player_input_scheme(2) == "arrows" and has_key.call("p1_left", KEY_A) and has_key.call("p2_left", KEY_LEFT)
+	var zero_gp_ok: bool = gs.get_player_input_scheme(1) == "wasd" and gs.get_player_input_scheme(2) == "arrows" and has_key.call("p1_left", KEY_A) and has_key.call("p2_left", KEY_LEFT) and gs.get_action_prompt(1, "tag") == "Q" and gs.get_action_prompt(2, "tag") == "U"
 	t._check(zero_gp_ok, "Con 0 mandos: J1 vuelve a WASD y J2 vuelve a Flechas")
 	gs.test_joy_count_override = -1
 	gs.refresh_input_bindings()
@@ -96,6 +98,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 		and (btn_up as TouchScreenButton).passby_press
 		and not gs.can_play_local_2p()
 		and gs.get_player_input_scheme(1) == "touch"
+		and gs.get_action_prompt(1, "tag") == "TAG"
 	)
 	t._check(mob_touch_ok, "En móvil sin mando se muestran TouchScreenButton p1_* y se oculta en PC")
 
@@ -111,7 +114,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	gs.test_joy_count_override = 2
 	gs.refresh_input_bindings()
 	await t._frames(2)
-	t._check(gs.can_play_local_2p() and not tc.visible, "En móvil con 2 mandos se habilita 2P y se ocultan los controles táctiles")
+	t._check(gs.can_play_local_2p() and not tc.visible and gs.get_action_prompt(1, "tag") in ["RB", "R1"] and gs.get_action_prompt(2, "tag") in ["RB", "R1"], "En móvil con 2 mandos se habilita 2P y se ocultan los controles táctiles")
 
 	gs.test_joy_count_override = 0
 	gs.refresh_input_bindings()

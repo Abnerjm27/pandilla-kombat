@@ -18,24 +18,15 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_cronicas.png" id="16_cronicas"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_torre.png" id="17_torre"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_torneo.png" id="18_torneo"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_tutorial.png" id="19_tutorial"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="20_center_frame"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opt_panel"]
-content_margin_left = 36.0
-content_margin_top = 28.0
-content_margin_right = 36.0
-content_margin_bottom = 26.0
-bg_color = Color(0.121569, 0.0862745, 0.231373, 1)
-border_width_left = 6
-border_width_top = 6
-border_width_right = 6
-border_width_bottom = 10
-border_color = Color(1, 0.819608, 0.4, 1)
-corner_radius_top_left = 28
-corner_radius_top_right = 28
-corner_radius_bottom_right = 28
-corner_radius_bottom_left = 28
-shadow_color = Color(0, 0, 0, 0.7)
-shadow_size = 16
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_opt_panel"]
+content_margin_left = 54.0
+content_margin_top = 74.0
+content_margin_right = 54.0
+content_margin_bottom = 48.0
+texture = ExtResource("20_center_frame")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_track"]
 content_margin_top = 8.0
@@ -144,9 +135,9 @@ stretch_mode = 5
 [node name="BtnSalir" type="TextureButton" parent="." unique_id=1733417491]
 custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 788.0
+offset_left = 910.0
 offset_top = 516.0
-offset_right = 1028.0
+offset_right = 1150.0
 offset_bottom = 602.0
 pivot_offset = Vector2(120, 43)
 size_flags_horizontal = 4
@@ -157,9 +148,9 @@ stretch_mode = 5
 [node name="BtnOpciones" type="TextureButton" parent="." unique_id=107496159]
 custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 520.0
+offset_left = 650.0
 offset_top = 516.0
-offset_right = 760.0
+offset_right = 890.0
 offset_bottom = 602.0
 pivot_offset = Vector2(120, 43)
 texture_normal = ExtResource("7")
@@ -169,13 +160,26 @@ stretch_mode = 5
 [node name="BtnCronicas" type="TextureButton" parent="."]
 custom_minimum_size = Vector2(240, 86)
 layout_mode = 0
-offset_left = 252.0
+offset_left = 390.0
 offset_top = 516.0
-offset_right = 492.0
+offset_right = 630.0
 offset_bottom = 602.0
 pivot_offset = Vector2(120, 43)
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("16_cronicas")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BtnTutorial" type="TextureButton" parent="."]
+custom_minimum_size = Vector2(240, 86)
+layout_mode = 0
+offset_left = 130.0
+offset_top = 516.0
+offset_right = 370.0
+offset_bottom = 602.0
+pivot_offset = Vector2(120, 43)
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("19_tutorial")
 ignore_texture_size = true
 stretch_mode = 5
 
@@ -218,10 +222,10 @@ color = Color(0.04, 0.02, 0.1, 0.78)
 [node name="OptionsPanel" type="PanelContainer" parent="OptionsOverlay" unique_id=858757838]
 layout_mode = 0
 offset_left = 270.0
-offset_top = 125.0
+offset_top = 105.0
 offset_right = 1010.0
-offset_bottom = 595.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_opt_panel")
+offset_bottom = 615.0
+theme_override_styles/panel = SubResource("StyleBoxTexture_opt_panel")
 
 [node name="OptionsVBox" type="VBoxContainer" parent="OptionsOverlay/OptionsPanel" unique_id=1584395213]
 layout_mode = 2

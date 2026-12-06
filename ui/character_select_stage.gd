@@ -1,6 +1,8 @@
 extends RefCounted
 ## Submódulo de selección de escenario (overlay, ruleta aleatoria, precarga y zoom) para CharacterSelect.
 
+const CENTER_FRAME_TEX := preload("res://assets/ui/setup_center_frame.png")
+
 
 static func open_stage_select(cs: Control) -> void:
 	if cs._stage_overlay == null:
@@ -230,23 +232,24 @@ static func build_stage_overlay(cs: Control) -> void:
 	ov.add_child(bg)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(90.0, 54.0)
-	panel.size = Vector2(1100.0, 612.0)
-	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color(0.06, 0.04, 0.14, 0.96)
-	pst.border_color = Color("ffd166")
-	pst.set_border_width_all(3)
-	pst.set_corner_radius_all(18)
-	pst.content_margin_left = 22
-	pst.content_margin_right = 22
-	pst.content_margin_top = 14
-	pst.content_margin_bottom = 14
+	panel.position = Vector2(80.0, 38.0)
+	panel.size = Vector2(1120.0, 644.0)
+	var pst := StyleBoxTexture.new()
+	pst.texture = CENTER_FRAME_TEX
+	pst.texture_margin_left = 68.0
+	pst.texture_margin_top = 84.0
+	pst.texture_margin_right = 68.0
+	pst.texture_margin_bottom = 68.0
+	pst.content_margin_left = 64.0
+	pst.content_margin_right = 64.0
+	pst.content_margin_top = 56.0
+	pst.content_margin_bottom = 44.0
 	panel.add_theme_stylebox_override("panel", pst)
 	ov.add_child(panel)
 	cs._stage_panel = panel
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 
 	var hdr := HBoxContainer.new()
@@ -254,24 +257,33 @@ static func build_stage_overlay(cs: Control) -> void:
 	var title := Label.new()
 	title.text = "ELIGE EL ESCENARIO"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color("ffd166"))
+	title.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.10, 1.0))
+	title.add_theme_constant_override("outline_size", 5)
 	hdr.add_child(title)
 
 	var timer_lbl := Label.new()
 	timer_lbl.text = "15s"
-	timer_lbl.add_theme_font_size_override("font_size", 28)
+	timer_lbl.add_theme_font_size_override("font_size", 24)
 	timer_lbl.add_theme_color_override("font_color", Color("ffd166"))
+	timer_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.10, 1.0))
+	timer_lbl.add_theme_constant_override("outline_size", 5)
 	hdr.add_child(timer_lbl)
 	cs._stage_timer_lbl = timer_lbl
 
 	var prev_box := PanelContainer.new()
-	prev_box.custom_minimum_size = Vector2(0.0, 146.0)
+	prev_box.custom_minimum_size = Vector2(0.0, 134.0)
+	prev_box.clip_contents = true
 	var pbox_st := StyleBoxFlat.new()
-	pbox_st.bg_color = Color(0.03, 0.02, 0.09, 1.0)
-	pbox_st.border_color = Color("38bdf8")
+	pbox_st.bg_color = Color(0.05, 0.04, 0.14, 1.0)
+	pbox_st.border_color = Color("00e5ff")
 	pbox_st.set_border_width_all(3)
 	pbox_st.set_corner_radius_all(12)
+	pbox_st.content_margin_left = 0.0
+	pbox_st.content_margin_right = 0.0
+	pbox_st.content_margin_top = 0.0
+	pbox_st.content_margin_bottom = 0.0
 	prev_box.add_theme_stylebox_override("panel", pbox_st)
 	vb.add_child(prev_box)
 	cs._stage_preview_box = prev_box
@@ -285,14 +297,26 @@ static func build_stage_overlay(cs: Control) -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.0, 0.0, 0.0, 0.34)
+	shade.color = Color(0.02, 0.02, 0.08, 0.36)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prev_box.add_child(shade)
+
+	var prev_frame := Panel.new()
+	prev_frame.name = "PrevBorder"
+	prev_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	prev_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pframe_st := StyleBoxFlat.new()
+	pframe_st.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	pframe_st.border_color = Color(0.0, 0.90, 1.0, 0.85)
+	pframe_st.set_border_width_all(3)
+	pframe_st.set_corner_radius_all(12)
+	prev_frame.add_theme_stylebox_override("panel", pframe_st)
+	prev_box.add_child(prev_frame)
 
 	var nm_lbl_main := Label.new()
 	nm_lbl_main.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	nm_lbl_main.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm_lbl_main.add_theme_font_size_override("font_size", 32)
+	nm_lbl_main.add_theme_font_size_override("font_size", 30)
 	nm_lbl_main.add_theme_color_override("font_color", Color.WHITE)
 	nm_lbl_main.add_theme_color_override("font_outline_color", Color.BLACK)
 	nm_lbl_main.add_theme_constant_override("outline_size", 6)
@@ -315,7 +339,7 @@ static func build_stage_overlay(cs: Control) -> void:
 		if not ppath.is_empty() and not cs._stage_preview_cache.has(ppath) and ResourceLoader.exists(ppath):
 			cs._stage_preview_cache[ppath] = load(ppath) as Texture2D
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(200.0, 82.0)
+		card.custom_minimum_size = Vector2(188.0, 74.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.clip_contents = true
 		card.flat = true
@@ -325,17 +349,23 @@ static func build_stage_overlay(cs: Control) -> void:
 		if i == 0:
 			var rand_bg := ColorRect.new()
 			rand_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			rand_bg.color = Color(0.11, 0.08, 0.24, 1.0)
+			rand_bg.color = Color(0.09, 0.08, 0.22, 1.0)
 			rand_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(rand_bg)
 			var dice_lbl := Label.new()
-			dice_lbl.text = "🎲 ?"
-			dice_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-			dice_lbl.position.y = 8.0
-			dice_lbl.size = Vector2(200.0, 44.0)
+			dice_lbl.text = "🎲  ?"
+			dice_lbl.anchor_left = 0.0
+			dice_lbl.anchor_right = 1.0
+			dice_lbl.anchor_top = 0.0
+			dice_lbl.anchor_bottom = 1.0
+			dice_lbl.offset_top = 4.0
+			dice_lbl.offset_bottom = -20.0
 			dice_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			dice_lbl.add_theme_font_size_override("font_size", 28)
+			dice_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			dice_lbl.add_theme_font_size_override("font_size", 26)
 			dice_lbl.add_theme_color_override("font_color", Color("ffd166"))
+			dice_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+			dice_lbl.add_theme_constant_override("outline_size", 4)
 			dice_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(dice_lbl)
 		else:
@@ -348,14 +378,21 @@ static func build_stage_overlay(cs: Control) -> void:
 				thumb.texture = cs._stage_preview_cache[ppath] as Texture2D
 			card.add_child(thumb)
 
+		var dim := ColorRect.new()
+		dim.name = "SelDim"
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dim.color = Color(0.0, 0.0, 0.0, 0.24)
+		card.add_child(dim)
+
 		var bar := ColorRect.new()
 		bar.anchor_left = 0.0
 		bar.anchor_right = 1.0
 		bar.anchor_top = 1.0
 		bar.anchor_bottom = 1.0
-		bar.offset_top = -24.0
+		bar.offset_top = -22.0
 		bar.offset_bottom = 0.0
-		bar.color = Color(0.03, 0.02, 0.08, 0.86)
+		bar.color = Color(0.03, 0.03, 0.10, 0.88)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(bar)
 
@@ -365,8 +402,8 @@ static func build_stage_overlay(cs: Control) -> void:
 		nm_lbl.anchor_right = 1.0
 		nm_lbl.anchor_top = 1.0
 		nm_lbl.anchor_bottom = 1.0
-		nm_lbl.offset_top = -23.0
-		nm_lbl.offset_bottom = -1.0
+		nm_lbl.offset_top = -22.0
+		nm_lbl.offset_bottom = -2.0
 		nm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm_lbl.add_theme_font_size_override("font_size", 12)
@@ -381,12 +418,11 @@ static func build_stage_overlay(cs: Control) -> void:
 		frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var fsb := StyleBoxFlat.new()
-		fsb.bg_color = Color(0.0, 0.0, 0.0, 0.28)
-		fsb.border_color = Color("334155")
+		fsb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		fsb.border_color = Color(0.32, 0.42, 0.62, 0.88)
 		fsb.set_border_width_all(2)
 		fsb.set_corner_radius_all(8)
 		frame.add_theme_stylebox_override("panel", fsb)
-		cs._stage_frame_styles.append(fsb)
 		card.add_child(frame)
 
 		var idx_copy := i
@@ -410,7 +446,7 @@ static func build_stage_overlay(cs: Control) -> void:
 	var make_tex_foot := func(tex_path: String, fallback_text: String, cb: Callable) -> Control:
 		if ResourceLoader.exists(tex_path):
 			var tb := TextureButton.new()
-			var sz := Vector2(210.0, 68.0)
+			var sz := Vector2(190.0, 56.0)
 			tb.custom_minimum_size = sz
 			tb.pivot_offset = sz * 0.5
 			tb.focus_mode = Control.FOCUS_NONE
@@ -462,12 +498,23 @@ static func refresh_stage_overlay(cs: Control) -> void:
 		var ppath := str(st.get("preview", ""))
 		cs._stage_preview_tex.texture = (cs._stage_preview_cache.get(ppath, null) as Texture2D) if not ppath.is_empty() else null
 	for i in cs._stage_cards.size():
+		var card: Button = cs._stage_cards[i]
 		var sel: bool = (i == s_idx)
-		if i < cs._stage_frame_styles.size():
-			var fsb: StyleBoxFlat = cs._stage_frame_styles[i]
-			fsb.bg_color = Color(0.0, 0.0, 0.0, 0.0) if sel else Color(0.0, 0.0, 0.0, 0.28)
-			fsb.border_color = acc if sel else Color("334155")
-			fsb.set_border_width_all(4 if sel else 2)
+		var dim := card.get_node_or_null("SelDim") as ColorRect
+		if dim != null:
+			dim.color = Color(0.0, 0.0, 0.0, 0.0) if sel else Color(0.0, 0.0, 0.0, 0.24)
+		var frame := card.get_node_or_null("SelFrame") as Panel
+		if frame != null:
+			var fsb := frame.get_theme_stylebox("panel") as StyleBoxFlat
+			if fsb != null:
+				fsb.border_color = Color("ffd166") if sel else Color(0.32, 0.42, 0.62, 0.88)
+				fsb.set_border_width_all(3 if sel else 2)
+	if cs._stage_preview_box != null:
+		var pb := cs._stage_preview_box.get_node_or_null("PrevBorder") as Panel
+		if pb != null:
+			var pbs := pb.get_theme_stylebox("panel") as StyleBoxFlat
+			if pbs != null:
+				pbs.border_color = acc
 
 
 static func handle_stage_overlay_input(cs: Control, event: InputEvent) -> void:

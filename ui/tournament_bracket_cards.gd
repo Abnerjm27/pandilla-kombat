@@ -1,21 +1,25 @@
 extends RefCounted
 ## Submódulo de tarjetas del bracket, overlay de campeón y Salón de la Fama para TournamentBracket.
 
-const SIDE_FRAME_TEX := preload("res://assets/ui/setup_side_frame.png")
+const PLATE_FRAME_TEX := preload("res://assets/ui/cyber_plate_frame.png")
 
 
 static func _make_card_style(tint: Color) -> StyleBoxTexture:
 	var sb := StyleBoxTexture.new()
-	sb.texture = SIDE_FRAME_TEX
+	sb.texture = PLATE_FRAME_TEX
+	sb.texture_margin_left = 30.0
+	sb.texture_margin_right = 30.0
+	sb.texture_margin_top = 24.0
+	sb.texture_margin_bottom = 24.0
 	sb.modulate_color = tint
-	sb.expand_margin_left = 14.0
-	sb.expand_margin_right = 14.0
+	sb.expand_margin_left = 10.0
+	sb.expand_margin_right = 10.0
 	sb.expand_margin_top = 4.0
 	sb.expand_margin_bottom = 4.0
 	sb.content_margin_left = 18.0
 	sb.content_margin_right = 18.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 5.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
 	return sb
 
 

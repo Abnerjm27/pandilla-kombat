@@ -13,9 +13,9 @@ const EMERALD := Color("80ed99")
 const ERR_RED := Color("ff4d6d")
 const HEX_UNSEL := Color(0.38, 0.42, 0.54, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
-const COLS := 8
-const HEX_W := 92.0
-const HEX_H := 102.0
+const COLS := 9
+const HEX_W := 86.0
+const HEX_H := 96.0
 
 @onready var _fx_canvas: Control = $FxCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
@@ -354,7 +354,7 @@ func _update_stat_bars(c: CharacterData, animate: bool) -> void:
 
 
 func _hex_center_for(idx: int) -> Vector2:
-	return RosterShared.hex_center_for(idx, COLS, 276.0, 325.0, 74.0, 98.0, 84.0)
+	return RosterShared.hex_center_for(idx, COLS, 280.0, 325.0, 84.0, 90.0, 80.0)
 
 
 func _build_roster_grid() -> void:
@@ -521,7 +521,7 @@ func _refresh_hero_stage(animate: bool) -> void:
 		if _hero_portrait == null:
 			_hero_portrait = Sprite2D.new()
 			_hero_portrait.offset = Vector2(0, -232)
-			_hero_portrait.scale = Vector2(0.66, 0.66)
+			_hero_portrait.scale = Vector2(0.45, 0.45)
 			_sprite_anchor.add_child(_hero_portrait)
 		_hero_portrait.texture = SpriteRig.get_portrait_texture(pdir)
 		_hero_portrait.visible = true
@@ -555,7 +555,7 @@ func _refresh_hero_stage(animate: bool) -> void:
 
 
 func _attach_hero_rig(frames: SpriteFrames) -> void:
-	_hero_rig = RosterShared.attach_hero_rig(_sprite_anchor, _hero_rig, _hero_portrait, frames)
+	_hero_rig = RosterShared.attach_hero_rig(_sprite_anchor, _hero_rig, _hero_portrait, frames, 0.45, -232.0)
 
 
 func _build_difficulty_modal() -> void:
@@ -768,32 +768,32 @@ func _go_back_to_menu() -> void:
 
 func _on_fx_draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_fx_time * 3.2)
-	var center := Vector2(640.0, 372.0)
+	var center := Vector2(640.0, 324.0)
 	var accent := _hero_accent
 
-	_fx_canvas.draw_circle(Vector2(640.0, 266.0), 152.0 + pulse * 10.0, Color(accent.r, accent.g, accent.b, 0.10))
-	_fx_canvas.draw_circle(Vector2(640.0, 266.0), 104.0, Color(accent.r, accent.g, accent.b, 0.12))
+	_fx_canvas.draw_circle(Vector2(640.0, 240.0), 146.0 + pulse * 10.0, Color(accent.r, accent.g, accent.b, 0.10))
+	_fx_canvas.draw_circle(Vector2(640.0, 240.0), 98.0, Color(accent.r, accent.g, accent.b, 0.12))
 
 	_fx_canvas.draw_set_transform(center, 0.0, Vector2(1.0, 0.24))
-	_fx_canvas.draw_circle(Vector2.ZERO, 132.0 + pulse * 6.0, Color(accent.r, accent.g, accent.b, 0.16))
-	_fx_canvas.draw_arc(Vector2.ZERO, 126.0 + pulse * 4.0, 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.78), 4.0)
+	_fx_canvas.draw_circle(Vector2.ZERO, 130.0 + pulse * 6.0, Color(accent.r, accent.g, accent.b, 0.16))
+	_fx_canvas.draw_arc(Vector2.ZERO, 124.0 + pulse * 4.0, 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.78), 4.0)
 	_fx_canvas.draw_arc(Vector2.ZERO, 96.0, _fx_time * 0.8, _fx_time * 0.8 + PI * 1.4, 32, Color(CYAN.r, CYAN.g, CYAN.b, 0.58), 2.5)
 	_fx_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	var slash := PackedVector2Array([
-		Vector2(455.0, 382.0),
-		Vector2(842.0, 382.0),
-		Vector2(822.0, 422.0),
-		Vector2(435.0, 422.0),
+		Vector2(455.0, 344.0),
+		Vector2(842.0, 344.0),
+		Vector2(822.0, 380.0),
+		Vector2(435.0, 380.0),
 	])
 	_fx_canvas.draw_colored_polygon(slash, Color(0.025, 0.04, 0.10, 0.86))
 	_fx_canvas.draw_line(slash[0], slash[1], Color(accent.r, accent.g, accent.b, 0.85), 2.5)
 	_fx_canvas.draw_line(slash[2], slash[3], Color(CYAN.r, CYAN.g, CYAN.b, 0.55), 2.0)
 
-	_fx_canvas.draw_line(Vector2(246.0, 504.0), Vector2(278.0, 504.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.45), 2.0)
-	_fx_canvas.draw_line(Vector2(246.0, 504.0), Vector2(246.0, 610.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.30), 2.0)
-	_fx_canvas.draw_line(Vector2(1002.0, 504.0), Vector2(1034.0, 504.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.45), 2.0)
-	_fx_canvas.draw_line(Vector2(1034.0, 504.0), Vector2(1034.0, 610.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.30), 2.0)
+	_fx_canvas.draw_line(Vector2(198.0, 486.0), Vector2(224.0, 486.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.45), 2.0)
+	_fx_canvas.draw_line(Vector2(198.0, 486.0), Vector2(198.0, 618.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.30), 2.0)
+	_fx_canvas.draw_line(Vector2(1056.0, 486.0), Vector2(1082.0, 486.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.45), 2.0)
+	_fx_canvas.draw_line(Vector2(1082.0, 486.0), Vector2(1082.0, 618.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.30), 2.0)
 
 	if not _diff_open and not _trophy_overlay.visible:
 		GF.draw_sparkles(_fx_canvas, _card_sparkles)

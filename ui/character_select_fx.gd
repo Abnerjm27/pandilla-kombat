@@ -70,8 +70,8 @@ static func draw_fx(cs: Control) -> void:
 	var show_p1_cursor := (not p1_locked) and (not GameState.vs_cpu or active_owner == 1 or p2_locked)
 	var show_p2_cursor := (not p2_locked) and (not GameState.vs_cpu or p1_locked or active_owner == 2)
 
-	draw_pedestal_halo(cs, Vector2(176.0, 420.0), p1_col, show_p1_cursor)
-	draw_pedestal_halo(cs, Vector2(1104.0, 420.0), p2_col, show_p2_cursor)
+	draw_pedestal_halo(cs, Vector2(176.0, 404.0), p1_col, show_p1_cursor)
+	draw_pedestal_halo(cs, Vector2(1104.0, 404.0), p2_col, show_p2_cursor)
 
 	draw_nameplate_slash(cs, Vector2(176.0, 469.0), p1_col, 1.0)
 	draw_nameplate_slash(cs, Vector2(1104.0, 469.0), p2_col, -1.0)

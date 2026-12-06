@@ -104,24 +104,27 @@ func _build_ui() -> void:
 
 	_build_preview_nodes()
 
-	# Barra compacta de controles arriba (deja despejado PAUSA debajo en y=108)
+	# Barra compacta cyber-biselada arriba (y=4..70, deja totalmente despejado PAUSA en y=108)
 	var bar := PanelContainer.new()
-	bar.position = Vector2(46, 6)
-	bar.size = Vector2(1188, 76)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.06, 0.16, 0.94)
-	st.border_color = Color("ffd166")
-	st.set_border_width_all(3)
-	st.set_corner_radius_all(14)
-	st.content_margin_left = 14
-	st.content_margin_right = 14
-	st.content_margin_top = 6
-	st.content_margin_bottom = 6
+	bar.name = "Toolbar"
+	bar.position = Vector2(36, 4)
+	bar.size = Vector2(1208, 66)
+	var st := StyleBoxTexture.new()
+	if ResourceLoader.exists("res://assets/ui/setup_side_frame.png"):
+		st.texture = load("res://assets/ui/setup_side_frame.png") as Texture2D
+	st.texture_margin_left = 22.0
+	st.texture_margin_right = 22.0
+	st.texture_margin_top = 22.0
+	st.texture_margin_bottom = 22.0
+	st.content_margin_left = 22.0
+	st.content_margin_right = 22.0
+	st.content_margin_top = 6.0
+	st.content_margin_bottom = 6.0
 	bar.add_theme_stylebox_override("panel", st)
 	add_child(bar)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", 2)
 	bar.add_child(vbox)
 
 	var top_row := HBoxContainer.new()
@@ -252,7 +255,7 @@ func _build_ui() -> void:
 func _make_action_btn(txt: String, col: Color) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.custom_minimum_size = Vector2(0, 34)
+	b.custom_minimum_size = Vector2(0, 26)
 	var variant := "blue"
 	if col == Color("15803d"):
 		variant = "green"
@@ -260,7 +263,7 @@ func _make_action_btn(txt: String, col: Color) -> Button:
 		variant = "red"
 	elif col == Color("334155"):
 		variant = "slate"
-	ArcadeButtonStyle.apply(b, variant, 13, true)
+	ArcadeButtonStyle.apply(b, variant, 12, true)
 	return b
 
 
@@ -423,7 +426,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _begin_drag(pt: Vector2) -> void:
-	if pt.y <= 88.0 and pt.x >= 40.0 and pt.x <= 1240.0:
+	if pt.y <= 76.0 and pt.x >= 32.0 and pt.x <= 1248.0:
 		return
 	var best_k := ""
 	var best_d := 9999.0

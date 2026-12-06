@@ -47,6 +47,7 @@ var guard_breaks_caused: int = 0
 var ground_y: float = 600.0
 var stage_half: float = 1100.0
 var active: bool = false
+var tutorial_freeze: bool = false
 var atk: AttackData = null
 var hit_done: bool = false
 var lunged: bool = false
@@ -271,6 +272,9 @@ func grounded() -> bool:
 # ---------------------------------------------------------------- bucle principal
 
 func _physics_process(delta: float) -> void:
+	if tutorial_freeze:
+		_sync_rig()
+		return
 	flash = maxf(0.0, flash - delta * 4.0)
 	pose_timer = maxf(0.0, pose_timer - delta)
 	if active:

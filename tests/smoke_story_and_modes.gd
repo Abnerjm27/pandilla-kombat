@@ -657,3 +657,45 @@ static func run(t: SceneTree) -> void:
 	hud_go.queue_free()
 	await t._frames(2)
 	t._check(ts_hex_ok and zero_cred_active_ok and mult_ok and hud_go_ok, "Regresión UI/Torre: 15 hexágonos sin solapamiento, has_active_arcade_run con 0 créditos, multiplicador y Game Over sin Revancha")
+
+	# --- Modo Tutorial Interactivo (MainMenu BtnTutorial, pausa, adaptabilidad y avance) ---
+	var mm_tut: Node = load("res://scenes/main_menu.tscn").instantiate()
+	t.root.add_child(mm_tut)
+	await t._frames(2)
+	var mm_tut_btn: TextureButton = mm_tut._btn_tutorial
+	var mm_tut_ok: bool = (mm_tut_btn != null and mm_tut_btn.texture_normal != null)
+	mm_tut.queue_free()
+	await t._frames(2)
+
+	gs.reset_mode_flags()
+	gs.tutorial_mode = true
+	gs.tag_mode = true
+	gs.vs_cpu = true
+	gs.p1_id = "c1"
+	gs.p1_partner_id = "c8"
+	gs.p2_id = "c2"
+	gs.p2_partner_id = "c3"
+	var m_tut: Node = load("res://scenes/match.tscn").instantiate()
+	t.root.add_child(m_tut)
+	for _ti in 140:
+		await t._frames(1)
+		if int(m_tut.mode) == m_tut.M.FIGHT and m_tut.tutorial_overlay != null:
+			break
+	var ov: Node = m_tut.tutorial_overlay
+	var tut_init_ok: bool = (
+		mm_tut_ok
+		and m_tut.tutorial_mode
+		and m_tut.tutorial_paused
+		and m_tut.f1.tutorial_freeze
+		and ov != null
+		and int(ov.call("get_current_step_index")) == 0
+		and str(ov.call("get_phase")) == "wait"
+	)
+	ov.call("_trigger_step_success", "move_or_jump")
+	var tut_play_ok: bool = (not m_tut.tutorial_paused and not m_tut.f1.tutorial_freeze and str(ov.call("get_phase")) == "play")
+	ov.call("_advance_step")
+	var tut_step2_ok: bool = (int(ov.call("get_current_step_index")) == 1 and m_tut.tutorial_paused)
+	m_tut.queue_free()
+	await t._frames(2)
+	gs.reset_mode_flags()
+	t._check(tut_init_ok and tut_play_ok and tut_step2_ok, "Modo Tutorial carga BtnTutorial, congela lección 1 y avanza al completar acción")

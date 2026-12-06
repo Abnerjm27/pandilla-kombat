@@ -15,6 +15,7 @@ const MatchDomainFx := preload("res://core/match/match_domain_fx.gd")
 const MatchExtras := preload("res://core/match/match_extras.gd")
 const MatchTag := preload("res://core/match/match_tag.gd")
 const MatchPostgame := preload("res://core/match/match_postgame.gd")
+const TutorialOverlayScene := preload("res://scenes/tutorial_overlay.tscn")
 
 @onready var f1: Fighter = $P1
 @onready var f2: Fighter = $P2
@@ -69,20 +70,26 @@ var _video_seq: int = 0
 var _lan_aborted: bool = false
 var _match_over_shown: bool = false
 var _arcade_revancha_consumed: bool = false
+var tutorial_mode: bool = false
+var tutorial_paused: bool = false
+var tutorial_overlay: Node = null
 
 
 func _ready() -> void:
+	tutorial_mode = GameState.tutorial_mode
 	var init_layers := GameState.story_stage_layers if (GameState.story_mode and not GameState.story_stage_layers.is_empty()) else GameState.resolve_versus_stage_layers()
 	stage.setup({"layers": init_layers})
-	tag_mode = GameState.tag_mode
-	coop_mode = tag_mode and GameState.coop_mode and GameState.story_gauntlet_ids.is_empty()
+	tag_mode = true if tutorial_mode else GameState.tag_mode
+	coop_mode = false if tutorial_mode else (tag_mode and GameState.coop_mode and GameState.story_gauntlet_ids.is_empty())
+	if tutorial_mode:
+		skip_intro = true
 	if coop_mode:
 		GameState.vs_cpu = true
 	hud.set_coop_mode(coop_mode)
 
 	_init_fighter(f1, GameState.p1_id, 1, "p1_")
 	_init_fighter(f2, GameState.p2_id, 2, "p2_")
-	f2.set_cpu(GameState.vs_cpu, GameState.cpu_level)
+	f2.set_cpu(false if tutorial_mode else GameState.vs_cpu, GameState.cpu_level)
 	f2.alt_palette = (GameState.p1_id == GameState.p2_id)
 	f2._sync_rig()
 	f1.opp = f2
@@ -105,7 +112,7 @@ func _ready() -> void:
 		p2b.z_index = 10
 		add_child(p2b)
 		_init_fighter(p2b, GameState.p2_partner_id, 2)
-		p2b.set_cpu(GameState.vs_cpu, GameState.cpu_level)
+		p2b.set_cpu(false if tutorial_mode else GameState.vs_cpu, GameState.cpu_level)
 		p2b.alt_palette = (GameState.p2_partner_id in [GameState.p1_id, GameState.p1_partner_id, GameState.p2_id])
 		p2b._sync_rig()
 		p2b.visible = false
@@ -292,6 +299,11 @@ func _start_round() -> void:
 	if touch_controls != null:
 		touch_controls.setup(f1, tag_mode, f2)
 		touch_controls.set_combat_visible(true)
+	if tutorial_mode:
+		if tutorial_overlay == null or not is_instance_valid(tutorial_overlay):
+			tutorial_overlay = TutorialOverlayScene.instantiate()
+			add_child(tutorial_overlay)
+			tutorial_overlay.call("setup", self)
 
 
 func play_match_intro() -> Node:
@@ -308,6 +320,17 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 	match mode:
 		M.FIGHT:
+			if tutorial_mode:
+				if is_instance_valid(f1):
+					f1.tutorial_freeze = tutorial_paused
+					f1.hp = maxf(f1.hp, f1.data.max_hp * 0.45)
+				if is_instance_valid(f2):
+					f2.tutorial_freeze = tutorial_paused
+					f2.hp = maxf(f2.hp, f2.data.max_hp * 0.45)
+				if tutorial_paused:
+					round_time = 99.0
+					hud.set_time(round_time)
+					return
 			if not _domain_busy and (_domain_fade_tween == null or not _domain_fade_tween.is_valid()) and overlay != null and overlay.color.a > 0.01:
 				overlay.color = Color(0, 0, 0, 0.0)
 			var props_active := not _domain_busy and (domain_stage == null or not domain_stage.visible)
@@ -325,7 +348,10 @@ func _physics_process(delta: float) -> void:
 			if gauntlet != null:
 				gauntlet.tick(delta, self)
 			if not _ko_swap_pending and (gauntlet == null or not gauntlet._swapping):
-				round_time = maxf(0.0, round_time - delta)
+				if tutorial_mode:
+					round_time = 99.0
+				else:
+					round_time = maxf(0.0, round_time - delta)
 				hud.set_time(round_time)
 				if tag_mode:
 					for side in 2:

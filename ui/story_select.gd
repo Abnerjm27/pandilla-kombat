@@ -654,7 +654,7 @@ func _go_back_to_menu() -> void:
 
 func _on_fx_draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_fx_time * 3.2)
-	var center := Vector2(640.0, 372.0)
+	var center := Vector2(640.0, 356.0)
 	var accent := _hero_accent if _hero_unlocked else Color(0.32, 0.36, 0.45, 1.0)
 
 	# Spotlight detrás del protagonista

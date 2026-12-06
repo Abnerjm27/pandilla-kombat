@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_resetear.png" id="7_resetear"]
 [ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="8_side_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="9_center_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="10_pedestal"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_side_frame"]
 texture = ExtResource("8_side_frame")
@@ -529,12 +530,17 @@ offset_bottom = 342.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_hero_box")
 
 [node name="Pedestal" type="Polygon2D" parent="CenterPanel/HeroPreview"]
-position = Vector2(106, 188)
-color = Color(0, 0.898, 1, 0.32)
+position = Vector2(106, 178)
+color = Color(0, 0, 0, 0)
 polygon = PackedVector2Array(-64, 0, 64, 0, 50, 12, -50, 12)
 
+[node name="PedestalSprite" type="Sprite2D" parent="CenterPanel/HeroPreview"]
+position = Vector2(106, 176)
+scale = Vector2(0.32, 0.30)
+texture = ExtResource("10_pedestal")
+
 [node name="SpriteAnchor" type="Node2D" parent="CenterPanel/HeroPreview"]
-position = Vector2(106, 186)
+position = Vector2(106, 172)
 
 [node name="FallbackPortrait" type="TextureRect" parent="CenterPanel/HeroPreview"]
 layout_mode = 0

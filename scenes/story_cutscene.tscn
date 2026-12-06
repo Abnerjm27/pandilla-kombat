@@ -1,14 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/story_cutscene.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="2_side_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/cyber_plate_frame.png" id="2_plate_frame"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_banner"]
-texture = ExtResource("2_side_frame")
-texture_margin_left = 32.0
-texture_margin_top = 22.0
-texture_margin_right = 32.0
-texture_margin_bottom = 22.0
+texture = ExtResource("2_plate_frame")
+texture_margin_left = 44.0
+texture_margin_top = 36.0
+texture_margin_right = 44.0
+texture_margin_bottom = 36.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialog"]
 bg_color = Color(0.04, 0.05, 0.12, 0.92)
@@ -131,28 +131,28 @@ grow_vertical = 2
 
 [node name="ChapterBanner" type="Panel" parent="DialogueLayer"]
 layout_mode = 0
-offset_left = 40.0
-offset_top = 24.0
+offset_left = 36.0
+offset_top = 20.0
 offset_right = 680.0
-offset_bottom = 96.0
+offset_bottom = 112.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_banner")
 
 [node name="ChapterTagLabel" type="Label" parent="DialogueLayer/ChapterBanner"]
 layout_mode = 0
-offset_left = 18.0
-offset_top = 8.0
-offset_right = 620.0
-offset_bottom = 32.0
+offset_left = 48.0
+offset_top = 24.0
+offset_right = 596.0
+offset_bottom = 44.0
 theme_override_colors/font_color = Color(0.35, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "CAPÍTULO 1 · HISTORIA DE ABNER"
 
 [node name="ChapterTitleLabel" type="Label" parent="DialogueLayer/ChapterBanner"]
 layout_mode = 0
-offset_left = 18.0
-offset_top = 30.0
-offset_right = 620.0
-offset_bottom = 64.0
+offset_left = 48.0
+offset_top = 44.0
+offset_right = 596.0
+offset_bottom = 72.0
 theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
 theme_override_font_sizes/font_size = 22
 text = "Café y Calentamiento"
@@ -260,9 +260,9 @@ expand = true
 [node name="VideoTitleBar" type="Panel" parent="VideoLayer"]
 layout_mode = 0
 offset_left = 36.0
-offset_top = 24.0
+offset_top = 20.0
 offset_right = 680.0
-offset_bottom = 78.0
+offset_bottom = 96.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_banner")
 
 [node name="VideoChapterLabel" type="Label" parent="VideoLayer/VideoTitleBar"]
@@ -270,8 +270,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 18.0
-offset_right = -18.0
+offset_left = 48.0
+offset_top = 18.0
+offset_right = -48.0
+offset_bottom = -18.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)

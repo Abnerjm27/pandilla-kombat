@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/story_books.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/menu_bg.jpg" id="2_bg"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_volver.png" id="3_volver"]
-[ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="4_side_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/story_hook_frame.png" id="4_hook_frame"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.03, 0.04, 0.10, 0.86)
@@ -11,11 +11,11 @@ border_width_bottom = 2
 border_color = Color(1, 0.82, 0.35, 0.65)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hook"]
-texture = ExtResource("4_side_frame")
-texture_margin_left = 40.0
-texture_margin_top = 36.0
-texture_margin_right = 40.0
-texture_margin_bottom = 36.0
+texture = ExtResource("4_hook_frame")
+texture_margin_left = 88.0
+texture_margin_top = 56.0
+texture_margin_right = 88.0
+texture_margin_bottom = 56.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_leather"]
 bg_color = Color(0.16, 0.09, 0.05, 1)
@@ -195,26 +195,26 @@ columns = 6
 [node name="HookPanel" type="Panel" parent="ShelfView"]
 layout_mode = 0
 offset_left = 96.0
-offset_top = 496.0
+offset_top = 482.0
 offset_right = 1184.0
-offset_bottom = 638.0
+offset_bottom = 648.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_hook")
 
 [node name="HookPortrait" type="TextureRect" parent="ShelfView/HookPanel"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 22.0
-offset_right = 122.0
-offset_bottom = 118.0
+offset_left = 56.0
+offset_top = 28.0
+offset_right = 146.0
+offset_bottom = 138.0
 expand_mode = 1
 stretch_mode = 5
 
 [node name="HookTag" type="Label" parent="ShelfView/HookPanel"]
 layout_mode = 0
-offset_left = 140.0
-offset_top = 14.0
+offset_left = 160.0
+offset_top = 26.0
 offset_right = 820.0
-offset_bottom = 36.0
+offset_bottom = 46.0
 theme_override_colors/font_color = Color(0.5, 0.98, 0.65, 1)
 theme_override_font_sizes/font_size = 12
 text = "★ HISTORIA DESBLOQUEADA · 5 PÁGINAS"
@@ -222,10 +222,10 @@ clip_text = true
 
 [node name="HookTitle" type="Label" parent="ShelfView/HookPanel"]
 layout_mode = 0
-offset_left = 140.0
-offset_top = 36.0
+offset_left = 160.0
+offset_top = 46.0
 offset_right = 820.0
-offset_bottom = 66.0
+offset_bottom = 76.0
 theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.09, 1)
 theme_override_constants/outline_size = 4
@@ -235,21 +235,21 @@ clip_text = true
 
 [node name="HookText" type="Label" parent="ShelfView/HookPanel"]
 layout_mode = 0
-offset_left = 140.0
-offset_top = 68.0
-offset_right = 830.0
-offset_bottom = 128.0
+offset_left = 160.0
+offset_top = 76.0
+offset_right = 826.0
+offset_bottom = 138.0
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Gancho de la historia..."
 autowrap_mode = 3
 
 [node name="BtnOpenBook" type="Button" parent="ShelfView/HookPanel"]
 layout_mode = 0
-offset_left = 842.0
-offset_top = 42.0
-offset_right = 1056.0
-offset_bottom = 100.0
+offset_left = 840.0
+offset_top = 52.0
+offset_right = 1044.0
+offset_bottom = 114.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)

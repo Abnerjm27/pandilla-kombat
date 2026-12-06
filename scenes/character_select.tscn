@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://bwlnf1rqfu7vd" path="res://assets/ui/btn_arrow_p2_right.png" id="9_p2r"]
 [ext_resource type="Texture2D" uid="uid://n1hup852p41y" path="res://assets/ui/btn_pelear.png" id="10_pelear"]
 [ext_resource type="Texture2D" uid="uid://44ywd6h8wkii" path="res://assets/ui/select_roster_frame.png" id="11_roster_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="12_pedestal"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.0235294, 0.0392157, 0.0862745, 0.72)
@@ -224,16 +225,21 @@ offset_bottom = 320.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_placeholder")
 
+[node name="PedestalSprite" type="Sprite2D" parent="P1Panel/StageArea" unique_id=1881101102]
+position = Vector2(166, 336)
+scale = Vector2(0.46, 0.34)
+texture = ExtResource("12_pedestal")
+
 [node name="SpriteSlot" type="Node2D" parent="P1Panel/StageArea" unique_id=727476492]
-position = Vector2(166, 355)
+position = Vector2(166, 332)
 scale = Vector2(1.05, 1.05)
 
 [node name="BadgeLabel" type="Label" parent="P1Panel" unique_id=2068010069]
 layout_mode = 0
 offset_left = 10.0
-offset_top = 358.0
+offset_top = 362.0
 offset_right = 322.0
-offset_bottom = 378.0
+offset_bottom = 380.0
 theme_override_colors/font_color = Color(0, 0.9, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.1, 0.95)
 theme_override_constants/outline_size = 4
@@ -356,16 +362,22 @@ offset_bottom = 320.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_placeholder")
 
+[node name="PedestalSprite" type="Sprite2D" parent="P2Panel/StageArea" unique_id=1882202203]
+modulate = Color(1.12, 0.88, 0.92, 1)
+position = Vector2(166, 336)
+scale = Vector2(0.46, 0.34)
+texture = ExtResource("12_pedestal")
+
 [node name="SpriteSlot" type="Node2D" parent="P2Panel/StageArea" unique_id=651442413]
-position = Vector2(166, 355)
+position = Vector2(166, 332)
 scale = Vector2(1.05, 1.05)
 
 [node name="BadgeLabel" type="Label" parent="P2Panel" unique_id=865265292]
 layout_mode = 0
 offset_left = 10.0
-offset_top = 358.0
+offset_top = 362.0
 offset_right = 322.0
-offset_bottom = 378.0
+offset_bottom = 380.0
 theme_override_colors/font_color = Color(1, 0.2, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.1, 0.95)
 theme_override_constants/outline_size = 4

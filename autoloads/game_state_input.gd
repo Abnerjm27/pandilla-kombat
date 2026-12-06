@@ -44,6 +44,73 @@ static func get_player_input_scheme(gs: Node, pid: int) -> String:
 	return "gamepad" if jc >= 2 else ("wasd" if jc == 1 else "arrows")
 
 
+static func is_playstation_pad(gs: Node, pid: int) -> bool:
+	var dev: int = get_player_joypad_device(gs, pid)
+	if dev < 0:
+		return false
+	var jname: String = Input.get_joy_name(dev).to_lower()
+	return jname.find("ps") != -1 or jname.find("playstation") != -1 or jname.find("dualshock") != -1 or jname.find("dualsense") != -1 or jname.find("sony") != -1
+
+
+static func get_action_prompt(gs: Node, pid: int, action: String) -> String:
+	var scheme: String = get_player_input_scheme(gs, pid)
+	match scheme:
+		"touch":
+			match action:
+				"tag": return "TAG"
+				"assist": return "ESP"
+				"interact": return "OBJ"
+				"domain": return "DOMINIO"
+				"light": return "GOLPE"
+				"heavy": return "FUERTE"
+				"special": return "ESP"
+				"block": return "BLOQ"
+				"jump": return "ARRIBA"
+				"crouch": return "ABAJO"
+				"move": return "CRUCETA / STICK"
+		"gamepad":
+			var ps: bool = is_playstation_pad(gs, pid)
+			match action:
+				"tag": return "R1" if ps else "RB"
+				"assist": return "□" if ps else "X"
+				"interact": return "L1" if ps else "LB"
+				"domain": return "L2+R2" if ps else "LT+RT"
+				"light": return "○" if ps else "B"
+				"heavy": return "✕" if ps else "A"
+				"special": return "□" if ps else "X"
+				"block": return "△" if ps else "Y"
+				"jump": return "D-PAD ↑ / STICK"
+				"crouch": return "D-PAD ↓ / STICK"
+				"move": return "D-PAD / STICK"
+		"wasd":
+			match action:
+				"tag": return "Q"
+				"assist": return "H"
+				"interact": return "E"
+				"domain": return "T"
+				"light": return "F"
+				"heavy": return "G"
+				"special": return "H"
+				"block": return "R"
+				"jump": return "W"
+				"crouch": return "S"
+				"move": return "W A S D"
+		"arrows":
+			match action:
+				"tag": return "U"
+				"assist": return "P"
+				"interact": return "J"
+				"domain": return "I"
+				"light": return "K"
+				"heavy": return "L"
+				"special": return "P"
+				"block": return "O"
+				"jump": return "↑"
+				"crouch": return "↓"
+				"move": return "FLECHAS"
+	return action.to_upper()
+
+
 static func get_default_touch_positions() -> Dictionary:
 	return {
 		"dpad": Vector2(142.0, 568.0),

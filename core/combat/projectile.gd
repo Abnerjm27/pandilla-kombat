@@ -662,12 +662,12 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_miss_english:
 		var pulse_me := sin(_anim_t * 14.0)
-		var mer := 98.0 if _is_miss_english_exam else 74.0
+		var mer := 108.0 if _is_miss_english_exam else 84.0
 		draw_circle(Vector2.ZERO, mer + pulse_me * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _miss_english_frames.is_empty():
 			var idx_me := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _miss_english_frames.size() - 2)))
 			var metex: Texture2D = _miss_english_frames[idx_me]
-			var mesz := 268.0 if _is_miss_english_exam else 224.0
+			var mesz := 290.0 if _is_miss_english_exam else 248.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(metex, Rect2(-mesz * 0.5, -mesz * 0.5, mesz, mesz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

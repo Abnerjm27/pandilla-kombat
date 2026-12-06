@@ -232,7 +232,10 @@ func set_coop_assist(enabled: bool, cd: float, charges: int, bench_pre: String) 
 		_coop_assist_lbl.text = "%s ASIST: %ds (%d)" % [who, ceili(cd), charges]
 		_coop_assist_lbl.add_theme_color_override("font_color", Color("ffb703"))
 	else:
-		_coop_assist_lbl.text = "%s ASIST [X]: %d LISTO" % [who, charges]
+		var assist_pid := 1 if bench_pre == "p1_" else 2
+		var gs := get_node_or_null("/root/GameState")
+		var assist_key := str(gs.call("get_action_prompt", assist_pid, "assist")) if gs != null else "X"
+		_coop_assist_lbl.text = "%s ASIST [%s]: %d LISTO" % [who, assist_key, charges]
 		_coop_assist_lbl.add_theme_color_override("font_color", Color("80ed99"))
 
 
@@ -282,8 +285,8 @@ func _ensure_tag_widgets() -> void:
 		box.add_child(dummy_bar)
 
 		var badge := Label.new()
-		badge.position = Vector2(194.0 if is_p1 else 2.0, 14.0)
-		badge.size = Vector2(42.0, 24.0)
+		badge.position = Vector2(192.0 if is_p1 else 0.0, 14.0)
+		badge.size = Vector2(46.0, 24.0)
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		badge.add_theme_font_size_override("font_size", 12)
@@ -398,7 +401,14 @@ func _process(delta: float) -> void:
 				_last_tag_label[i] = next_tag_lbl
 				_tag_labels[i].text = next_tag_lbl
 			var bdg := _tag_badges[i]
-			var key_hint := ("RB" if (i == 0 and _coop_enabled) else ("Q" if i == 0 else ("IA" if f.is_cpu else "U")))
+			var key_hint := "IA"
+			if not (i == 1 and f.is_cpu):
+				var tag_pid := (1 if p.pre == "p1_" else 2) if (i == 0 and _coop_enabled) else (1 if i == 0 else 2)
+				var gs_tag := get_node_or_null("/root/GameState")
+				if gs_tag != null:
+					key_hint = str(gs_tag.call("get_action_prompt", tag_pid, "tag"))
+				else:
+					key_hint = "RB" if (i == 0 and _coop_enabled) else ("Q" if i == 0 else "U")
 			var next_state := 0
 			var next_txt := key_hint
 			if p.hp <= 0.0:

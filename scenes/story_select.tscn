@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_volver.png" id="3_volver"]
 [ext_resource type="Texture2D" path="res://assets/ui/icono_candado.png" id="4_lock"]
 [ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="5_side_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="6_pedestal"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.0235, 0.0392, 0.0862, 0.78)
@@ -13,10 +14,10 @@ border_color = Color(0, 0.898, 1, 0.38)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_sidecard"]
 texture = ExtResource("5_side_frame")
-texture_margin_left = 40.0
-texture_margin_top = 50.0
-texture_margin_right = 40.0
-texture_margin_bottom = 50.0
+texture_margin_left = 44.0
+texture_margin_top = 52.0
+texture_margin_right = 44.0
+texture_margin_bottom = 52.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_diffpanel"]
 bg_color = Color(0.038, 0.058, 0.14, 0.97)
@@ -125,8 +126,13 @@ offset_right = 1280.0
 offset_bottom = 426.0
 mouse_filter = 2
 
+[node name="PedestalSprite" type="Sprite2D" parent="HeroStage"]
+position = Vector2(640, 294)
+scale = Vector2(0.48, 0.36)
+texture = ExtResource("6_pedestal")
+
 [node name="SpriteAnchor" type="Node2D" parent="HeroStage"]
-position = Vector2(640, 312)
+position = Vector2(640, 288)
 
 [node name="NameBanner" type="Label" parent="HeroStage"]
 layout_mode = 0
@@ -173,18 +179,18 @@ vertical_alignment = 1
 
 [node name="FighterCard" type="Panel" parent="HeroStage"]
 layout_mode = 0
-offset_left = 34.0
-offset_top = 24.0
-offset_right = 378.0
-offset_bottom = 324.0
+offset_left = 22.0
+offset_top = 14.0
+offset_right = 398.0
+offset_bottom = 338.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_sidecard")
 
 [node name="FighterTag" type="Label" parent="HeroStage/FighterCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 22.0
-offset_right = 318.0
-offset_bottom = 42.0
+offset_left = 48.0
+offset_top = 52.0
+offset_right = 328.0
+offset_bottom = 70.0
 theme_override_colors/font_color = Color(0, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 11
 text = "PERFIL DEL LUCHADOR"
@@ -192,31 +198,31 @@ clip_text = true
 
 [node name="FighterRole" type="Label" parent="HeroStage/FighterCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 42.0
-offset_right = 318.0
-offset_bottom = 74.0
+offset_left = 48.0
+offset_top = 70.0
+offset_right = 328.0
+offset_bottom = 100.0
 theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "ABNER"
 clip_text = true
 
 [node name="StatsVBox" type="VBoxContainer" parent="HeroStage/FighterCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 80.0
-offset_right = 318.0
-offset_bottom = 152.0
-theme_override_constants/separation = 6
+offset_left = 48.0
+offset_top = 104.0
+offset_right = 328.0
+offset_bottom = 172.0
+theme_override_constants/separation = 5
 
 [node name="FighterDomain" type="Label" parent="HeroStage/FighterCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 160.0
-offset_right = 318.0
-offset_bottom = 220.0
+offset_left = 48.0
+offset_top = 176.0
+offset_right = 328.0
+offset_bottom = 224.0
 theme_override_colors/font_color = Color(0.86, 0.9, 0.98, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.09, 1)
 theme_override_constants/outline_size = 3
@@ -226,76 +232,76 @@ autowrap_mode = 3
 
 [node name="ActionPrompt" type="Label" parent="HeroStage/FighterCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 226.0
-offset_right = 318.0
-offset_bottom = 276.0
+offset_left = 48.0
+offset_top = 228.0
+offset_right = 328.0
+offset_bottom = 272.0
 theme_override_colors/font_color = Color(0.55, 0.98, 0.68, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "▶ Pulsa [A] o clic para elegir dificultad y jugar."
 autowrap_mode = 3
 
 [node name="RouteCard" type="Panel" parent="HeroStage"]
 layout_mode = 0
-offset_left = 902.0
-offset_top = 24.0
-offset_right = 1246.0
-offset_bottom = 324.0
+offset_left = 882.0
+offset_top = 14.0
+offset_right = 1258.0
+offset_bottom = 338.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_sidecard")
 
 [node name="StatusBadge" type="Label" parent="HeroStage/RouteCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 22.0
-offset_right = 318.0
-offset_bottom = 42.0
+offset_left = 48.0
+offset_top = 52.0
+offset_right = 328.0
+offset_bottom = 70.0
 theme_override_colors/font_color = Color(0.45, 0.98, 0.65, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "★ CAMPAÑA DISPONIBLE · 12 CAPÍTULOS"
 clip_text = true
 
 [node name="RouteTitle" type="Label" parent="HeroStage/RouteCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 44.0
-offset_right = 318.0
-offset_bottom = 74.0
+offset_left = 48.0
+offset_top = 70.0
+offset_right = 328.0
+offset_bottom = 98.0
 theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "Acceso Root: Crónicas del Parche"
 clip_text = true
 
 [node name="RouteDesc" type="Label" parent="HeroStage/RouteCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 74.0
-offset_right = 318.0
-offset_bottom = 142.0
+offset_left = 48.0
+offset_top = 98.0
+offset_right = 328.0
+offset_bottom = 160.0
 theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "Descripción de la historia."
 autowrap_mode = 3
 
 [node name="ProgressHeader" type="Label" parent="HeroStage/RouteCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 152.0
-offset_right = 318.0
-offset_bottom = 172.0
+offset_left = 48.0
+offset_top = 164.0
+offset_right = 328.0
+offset_bottom = 182.0
 theme_override_colors/font_color = Color(0, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 11
 text = "PROGRESO POR DIFICULTAD"
 
 [node name="DiffSummary" type="Label" parent="HeroStage/RouteCard"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 174.0
-offset_right = 318.0
-offset_bottom = 276.0
+offset_left = 48.0
+offset_top = 184.0
+offset_right = 328.0
+offset_bottom = 272.0
 theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Fácil: 0/12\nNormal: 0/12\nDifícil: 0/12\nImposible: 0/12"
 
 [node name="HexRoster" type="Control" parent="."]

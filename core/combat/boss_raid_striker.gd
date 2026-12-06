@@ -53,7 +53,7 @@ func setup(boss_id: String, boss_idx: int, target: Fighter) -> void:
 
 func _load_profile() -> void:
 	var c_dir := _char_dir(_boss_id)
-	_enter_frames = _load_seq("res://assets/characters/%s/jump_fwd/jump_fwd_%%02d.png" % c_dir, 8)
+	_enter_frames = _load_seq("res://assets/characters/%s/jump/jump_%%02d.png" % c_dir, 8)
 	_exit_frames = _load_seq("res://assets/characters/%s/jump_back/jump_back_%%02d.png" % c_dir, 8)
 	match _boss_id:
 		"c2":

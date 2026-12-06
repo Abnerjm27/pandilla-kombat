@@ -15,11 +15,11 @@ const CREAM := Color("fff5d6")
 const HEX_UNSEL := Color(0.38, 0.42, 0.56, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
 
-const HEX_COLS := 8
-const HEX_W := 54.0
-const HEX_H := 62.0
-const HEX_STEP_X := 54.0
-const HEX_STEP_Y := 56.0
+const HEX_COLS := 9
+const HEX_W := 50.0
+const HEX_H := 58.0
+const HEX_STEP_X := 50.0
+const HEX_STEP_Y := 52.0
 
 @onready var _glow_canvas: Control = $GlowCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
@@ -421,7 +421,7 @@ func _update_stat_bars(c: CharacterData, animate: bool) -> void:
 
 
 func _hex_center_for(idx: int) -> Vector2:
-	return RosterShared.hex_center_for(idx, HEX_COLS, 36.0, 63.0, 44.0, HEX_STEP_X, HEX_STEP_Y)
+	return RosterShared.hex_center_for(idx, HEX_COLS, 42.0, 67.0, 56.0, HEX_STEP_X, HEX_STEP_Y)
 
 
 func _build_roster_cards() -> void:

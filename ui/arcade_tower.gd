@@ -5,8 +5,9 @@ const GF := preload("res://ui/gamepad_focus.gd")
 const RosterShared := preload("res://ui/ui_roster_shared.gd")
 const ChromeHelper := preload("res://ui/ui_chrome_helper.gd")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
+const PLATE_FRAME_TEX := preload("res://assets/ui/cyber_plate_frame.png")
 const FLOOR_STEP := 124.0
-const TOP_FLOOR_Y := 112.0
+const TOP_FLOOR_Y := 100.0
 
 @onready var _tower_bg: TextureRect = $TowerBg
 @onready var _glow_canvas: Control = $GlowCanvas
@@ -144,24 +145,22 @@ func _build_floor_plaques() -> void:
 		var panel := PanelContainer.new()
 		panel.position = Vector2(215.0, _floor_y(idx) - 44.0)
 		panel.size = Vector2(404.0, 88.0)
-		var st := StyleBoxFlat.new()
+		var st := StyleBoxTexture.new()
+		st.texture = PLATE_FRAME_TEX
+		st.texture_margin_left = 38.0
+		st.texture_margin_right = 38.0
+		st.texture_margin_top = 30.0
+		st.texture_margin_bottom = 30.0
+		st.content_margin_left = 24.0
+		st.content_margin_right = 24.0
+		st.content_margin_top = 10.0
+		st.content_margin_bottom = 10.0
 		if active:
-			st.bg_color = Color(0.14, 0.11, 0.34, 0.96)
-			st.border_color = Color("ffd166")
-			st.set_border_width_all(3)
+			st.modulate_color = Color(1.22, 1.12, 0.86, 1.0)
 		elif done:
-			st.bg_color = Color(0.05, 0.16, 0.14, 0.88)
-			st.border_color = Color("33ff73")
-			st.set_border_width_all(2)
+			st.modulate_color = Color(0.76, 1.16, 0.90, 0.95)
 		else:
-			st.bg_color = Color(0.05, 0.06, 0.14, 0.84)
-			st.border_color = Color(0.32, 0.36, 0.52, 0.75)
-			st.set_border_width_all(2)
-		st.set_corner_radius_all(14)
-		st.content_margin_left = 12
-		st.content_margin_right = 12
-		st.content_margin_top = 8
-		st.content_margin_bottom = 8
+			st.modulate_color = Color(0.66, 0.74, 0.90, 0.88)
 		panel.add_theme_stylebox_override("panel", st)
 
 		var hb := HBoxContainer.new()
@@ -286,6 +285,12 @@ func _attach_rig_to(slot_key: String, frames: SpriteFrames) -> void:
 			_champ_slot.add_child(rig)
 
 
+func _snap_scroll(y_pos: float, view_h: float, track_h: float) -> float:
+	var win_idx := clampi(roundi((y_pos - view_h * 0.52) / FLOOR_STEP), 0, 3)
+	var scroll := -426.0 + float(3 - win_idx) * FLOOR_STEP
+	return clampf(scroll, -(track_h - view_h), 0.0)
+
+
 func _animate_camera_and_ascent() -> void:
 	var cur_idx := clampi(GameState.arcade_floor_idx, 0, GameState.arcade_floors.size() - 1)
 	var target_y := _floor_y(cur_idx) + 34.0
@@ -295,8 +300,8 @@ func _animate_camera_and_ascent() -> void:
 
 	var view_h := _viewport.size.y
 	var track_h := _track.size.y
-	var desired_scroll := clampf(-(target_y - view_h * 0.52), -(track_h - view_h), 0.0)
-	var start_scroll := clampf(-(_floor_y(start_idx) + 34.0 - view_h * 0.52), -(track_h - view_h), 0.0)
+	var desired_scroll := _snap_scroll(target_y, view_h, track_h)
+	var start_scroll := _snap_scroll(_floor_y(start_idx) + 34.0, view_h, track_h)
 	_track.position.y = start_scroll
 
 	var bg_shift := -float(cur_idx) * 14.0

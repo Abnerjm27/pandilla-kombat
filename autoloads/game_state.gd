@@ -52,6 +52,9 @@ var tournament_active_round: int = -1
 var tournament_active_match: int = -1
 var tournament_hall_of_fame: Array[Dictionary] = []
 
+var tutorial_mode: bool = false
+var tutorial_completed: bool = false
+
 signal input_schemes_changed()
 signal touch_layout_changed()
 
@@ -60,6 +63,7 @@ const ARCADE_SAVE_PATH := "user://arcade_save.cfg"
 const TOURNAMENT_SAVE_PATH := "user://tournament_save.cfg"
 const TOURNAMENT_ACTIVE_PATH := "user://tournament_active.cfg"
 const TOUCH_LAYOUT_PATH := "user://touch_layout.cfg"
+const TUTORIAL_SAVE_PATH := "user://tutorial_save.cfg"
 const TOUCH_PRESET_COUNT := 3
 const TOUCH_PRESET_NAMES := ["1 · Clásico", "2 · Joystick", "3 · 4 Dedos"]
 const ACTIONS := ["left", "right", "up", "down", "light", "heavy", "special", "domain", "block", "tag", "interact"]
@@ -141,6 +145,7 @@ func _ready() -> void:
 	load_tournament_hall_of_fame()
 	load_active_tournament()
 	load_touch_layout()
+	load_tutorial_progress()
 	_ensure_bus("Musica")
 	_ensure_bus("Efectos")
 	set_music_vol(music_vol)
@@ -185,6 +190,12 @@ func get_joypad_player(device_id: int) -> int:
 
 func get_player_input_scheme(pid: int) -> String:
 	return GsInput.get_player_input_scheme(self, pid)
+
+func is_playstation_pad(pid: int) -> bool:
+	return GsInput.is_playstation_pad(self, pid)
+
+func get_action_prompt(pid: int, action: String) -> String:
+	return GsInput.get_action_prompt(self, pid, action)
 
 static func get_default_touch_positions() -> Dictionary:
 	return GsInput.get_default_touch_positions()
@@ -346,6 +357,7 @@ func reset_story_progress() -> void:
 
 
 func reset_mode_flags() -> void:
+	tutorial_mode = false
 	story_mode = false
 	arcade_mode = false
 	tournament_mode = false
@@ -461,6 +473,38 @@ func leave_lan_client_tournament() -> void:
 
 func reset_tournament() -> void:
 	GsTournament.reset_tournament(self)
+
+
+func load_tutorial_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(TUTORIAL_SAVE_PATH) == OK:
+		tutorial_completed = bool(cfg.get_value("tutorial", "completed", false))
+	else:
+		tutorial_completed = false
+
+
+func save_tutorial_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("tutorial", "completed", tutorial_completed)
+	cfg.save(TUTORIAL_SAVE_PATH)
+
+
+func start_tutorial() -> void:
+	reset_mode_flags()
+	tutorial_mode = true
+	tag_mode = true
+	vs_cpu = true
+	cpu_level = 1
+	p1_id = "c1"
+	p1_partner_id = "c8"
+	p2_id = "c2"
+	p2_partner_id = "c3"
+	selected_stage_layers = "res://assets/stages/campus_cafe"
+	var st := get_node_or_null("/root/SceneTransition")
+	if st != null:
+		st.call("change_scene", "res://scenes/match.tscn")
+	elif get_tree() != null:
+		get_tree().change_scene_to_file("res://scenes/match.tscn")
 
 
 func _apply_bus_vol(bus_name: String, lin: float) -> void:

@@ -12,6 +12,7 @@ var _btn_touch_cfg: Button
 @onready var _btn_cronicas: TextureButton = $BtnCronicas
 @onready var _btn_torre: TextureButton = $BtnTorre
 @onready var _btn_torneo: TextureButton = $BtnTorneo
+@onready var _btn_tutorial: TextureButton = $BtnTutorial
 @onready var _btn_salir: TextureButton = $BtnSalir
 @onready var _btn_opciones: TextureButton = $BtnOpciones
 
@@ -63,6 +64,10 @@ var _btn_tourney_back: TextureButton
 var _btn_tourney_confirm_yes: TextureButton
 var _btn_tourney_confirm_no: TextureButton
 
+var _first_tutorial_overlay: ColorRect
+var _btn_first_tut_yes: Button
+var _btn_first_tut_no: Button
+
 
 func _ready() -> void:
 	GameState.reset_mode_flags()
@@ -71,6 +76,7 @@ func _ready() -> void:
 	_build_versus_modal()
 	_build_arcade_modal()
 	_build_tournament_modal()
+	_build_first_tutorial_modal()
 
 	_wire_button(_btn_versus, func() -> void:
 		if _btn_vs_coop != null:
@@ -87,6 +93,8 @@ func _ready() -> void:
 		SceneTransition.change_scene("res://scenes/story_select.tscn"))
 	_wire_button(_btn_cronicas, func() -> void:
 		SceneTransition.change_scene("res://scenes/story_books.tscn"))
+	_wire_button(_btn_tutorial, func() -> void:
+		GameState.start_tutorial())
 	_wire_button(_btn_torre, func() -> void:
 		_open_arcade_modal())
 	_wire_button(_btn_torneo, func() -> void:
@@ -120,25 +128,32 @@ func _ready() -> void:
 		_btn_touch_cfg.visible = GameState.is_mobile()
 
 	GF.wire_horizontal([_btn_versus, _btn_historia, _btn_torre, _btn_torneo])
+	_btn_tutorial.focus_mode = Control.FOCUS_ALL
 	_btn_cronicas.focus_mode = Control.FOCUS_ALL
 	_btn_torre.focus_mode = Control.FOCUS_ALL
 	_btn_torneo.focus_mode = Control.FOCUS_ALL
-	_btn_versus.focus_neighbor_bottom = _btn_versus.get_path_to(_btn_cronicas)
+	_btn_versus.focus_neighbor_bottom = _btn_versus.get_path_to(_btn_tutorial)
 	_btn_historia.focus_neighbor_bottom = _btn_historia.get_path_to(_btn_cronicas)
 	_btn_torre.focus_neighbor_bottom = _btn_torre.get_path_to(_btn_opciones)
 	_btn_torneo.focus_neighbor_bottom = _btn_torneo.get_path_to(_btn_salir)
-	_btn_versus.focus_neighbor_top = _btn_versus.get_path_to(_btn_cronicas)
+	_btn_versus.focus_neighbor_top = _btn_versus.get_path_to(_btn_tutorial)
 	_btn_historia.focus_neighbor_top = _btn_historia.get_path_to(_btn_cronicas)
 	_btn_torre.focus_neighbor_top = _btn_torre.get_path_to(_btn_opciones)
 	_btn_torneo.focus_neighbor_top = _btn_torneo.get_path_to(_btn_salir)
-	_btn_cronicas.focus_neighbor_top = _btn_cronicas.get_path_to(_btn_versus)
-	_btn_cronicas.focus_neighbor_bottom = _btn_cronicas.get_path_to(_btn_versus)
+	_btn_tutorial.focus_neighbor_top = _btn_tutorial.get_path_to(_btn_versus)
+	_btn_tutorial.focus_neighbor_bottom = _btn_tutorial.get_path_to(_btn_versus)
+	_btn_cronicas.focus_neighbor_top = _btn_cronicas.get_path_to(_btn_historia)
+	_btn_cronicas.focus_neighbor_bottom = _btn_cronicas.get_path_to(_btn_historia)
 	_btn_opciones.focus_neighbor_top = _btn_opciones.get_path_to(_btn_torre)
 	_btn_opciones.focus_neighbor_bottom = _btn_opciones.get_path_to(_btn_torre)
 	_btn_salir.focus_neighbor_top = _btn_salir.get_path_to(_btn_torneo)
 	_btn_salir.focus_neighbor_bottom = _btn_salir.get_path_to(_btn_torneo)
-	GF.wire_horizontal([_btn_cronicas, _btn_opciones, _btn_salir])
-	_btn_versus.grab_focus()
+	GF.wire_horizontal([_btn_tutorial, _btn_cronicas, _btn_opciones, _btn_salir])
+	if not GameState.tutorial_completed and DisplayServer.get_name() != "headless" and _first_tutorial_overlay != null:
+		_first_tutorial_overlay.visible = true
+		_btn_first_tut_yes.grab_focus()
+	else:
+		_btn_versus.grab_focus()
 
 	_music_slider.value = GameState.music_vol
 	_music_pct.text = "%d%%" % int(round(GameState.music_vol * 100.0))
@@ -194,7 +209,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if SceneTransition._busy:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if _reset_confirm_overlay.visible:
+		if _first_tutorial_overlay != null and _first_tutorial_overlay.visible:
+			Sfx.play("ui_click")
+			GameState.tutorial_completed = true
+			GameState.save_tutorial_progress()
+			_first_tutorial_overlay.visible = false
+			_btn_versus.grab_focus()
+			get_viewport().set_input_as_handled()
+		elif _reset_confirm_overlay.visible:
 			Sfx.play("ui_click")
 			_reset_confirm_overlay.visible = false
 			_btn_resetear.grab_focus()
@@ -253,6 +275,17 @@ func _wire_button(tb: TextureButton, cb: Callable) -> void:
 		cb.call())
 
 
+func _make_center_frame_style(margin_x: float = 48.0, margin_top: float = 74.0, margin_bottom: float = 48.0) -> StyleBoxTexture:
+	var st := StyleBoxTexture.new()
+	if ResourceLoader.exists("res://assets/ui/setup_center_frame.png"):
+		st.texture = load("res://assets/ui/setup_center_frame.png") as Texture2D
+	st.content_margin_left = margin_x
+	st.content_margin_right = margin_x
+	st.content_margin_top = margin_top
+	st.content_margin_bottom = margin_bottom
+	return st
+
+
 func _build_versus_modal() -> void:
 	_versus_overlay = ColorRect.new()
 	_versus_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -262,18 +295,9 @@ func _build_versus_modal() -> void:
 	add_child(_versus_overlay)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(350.0, 56.0)
-	panel.size = Vector2(580.0, 608.0)
-	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color(0.11, 0.08, 0.24, 0.97)
-	pst.border_color = Color("ffd166")
-	pst.set_border_width_all(4)
-	pst.set_corner_radius_all(22)
-	pst.content_margin_left = 34
-	pst.content_margin_right = 34
-	pst.content_margin_top = 18
-	pst.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", pst)
+	panel.position = Vector2(350.0, 44.0)
+	panel.size = Vector2(580.0, 632.0)
+	panel.add_theme_stylebox_override("panel", _make_center_frame_style(48.0, 74.0, 48.0))
 	_versus_overlay.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -348,18 +372,9 @@ func _build_arcade_modal() -> void:
 	add_child(_arcade_overlay)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(340.0, 56.0)
-	panel.size = Vector2(600.0, 608.0)
-	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color(0.11, 0.08, 0.24, 0.97)
-	pst.border_color = Color("ffd166")
-	pst.set_border_width_all(4)
-	pst.set_corner_radius_all(22)
-	pst.content_margin_left = 34
-	pst.content_margin_right = 34
-	pst.content_margin_top = 18
-	pst.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", pst)
+	panel.position = Vector2(340.0, 44.0)
+	panel.size = Vector2(600.0, 632.0)
+	panel.add_theme_stylebox_override("panel", _make_center_frame_style(48.0, 74.0, 48.0))
 	_arcade_overlay.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -533,21 +548,9 @@ func _build_tournament_modal() -> void:
 	add_child(_tournament_overlay)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(330.0, 96.0)
-	panel.size = Vector2(620.0, 528.0)
-	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color(0.11, 0.08, 0.24, 0.97)
-	pst.border_color = Color("ffd166")
-	pst.border_width_left = 4
-	pst.border_width_top = 4
-	pst.border_width_right = 4
-	pst.border_width_bottom = 8
-	pst.set_corner_radius_all(22)
-	pst.content_margin_left = 34
-	pst.content_margin_right = 34
-	pst.content_margin_top = 24
-	pst.content_margin_bottom = 24
-	panel.add_theme_stylebox_override("panel", pst)
+	panel.position = Vector2(330.0, 68.0)
+	panel.size = Vector2(620.0, 584.0)
+	panel.add_theme_stylebox_override("panel", _make_center_frame_style(48.0, 76.0, 50.0))
 	_tournament_overlay.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -735,3 +738,69 @@ func _show_tournament_confirm(show_confirm: bool) -> void:
 		_btn_tourney_confirm_no.grab_focus()
 	elif _tournament_overlay.visible:
 		_show_tournament_main()
+
+
+func _build_first_tutorial_modal() -> void:
+	_first_tutorial_overlay = ColorRect.new()
+	_first_tutorial_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_first_tutorial_overlay.color = Color(0.04, 0.02, 0.10, 0.80)
+	_first_tutorial_overlay.visible = false
+	_first_tutorial_overlay.z_index = 25
+	add_child(_first_tutorial_overlay)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(300.0, 170.0)
+	panel.size = Vector2(680.0, 380.0)
+	panel.add_theme_stylebox_override("panel", _make_center_frame_style(48.0, 74.0, 48.0))
+	_first_tutorial_overlay.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "¿PRIMERA VEZ EN PARCHE FIGHTER?"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color("ffd166"))
+	title.add_theme_color_override("font_outline_color", Color("0b0614"))
+	title.add_theme_constant_override("outline_size", 6)
+	vbox.add_child(title)
+
+	var sub := Label.new()
+	sub.text = "Aprende golpes, bloqueo, objetos, Dominio y relevo 2v2\ncon controles adaptados automáticamente a tu dispositivo."
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 17)
+	sub.add_theme_color_override("font_color", Color("e2e8f0"))
+	sub.add_theme_color_override("font_outline_color", Color("0b0614"))
+	sub.add_theme_constant_override("outline_size", 4)
+	vbox.add_child(sub)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	vbox.add_child(row)
+
+	_btn_first_tut_yes = Button.new()
+	_btn_first_tut_yes.text = "PROBAR TUTORIAL"
+	_btn_first_tut_yes.custom_minimum_size = Vector2(240, 56)
+	ArcadeButtonStyle.apply(_btn_first_tut_yes, "green", 18)
+	_btn_first_tut_yes.pressed.connect(func() -> void:
+		Sfx.play("ui_click")
+		_first_tutorial_overlay.visible = false
+		GameState.start_tutorial())
+	row.add_child(_btn_first_tut_yes)
+
+	_btn_first_tut_no = Button.new()
+	_btn_first_tut_no.text = "IR AL MENÚ"
+	_btn_first_tut_no.custom_minimum_size = Vector2(220, 56)
+	ArcadeButtonStyle.apply(_btn_first_tut_no, "blue", 18)
+	_btn_first_tut_no.pressed.connect(func() -> void:
+		Sfx.play("ui_click")
+		GameState.tutorial_completed = true
+		GameState.save_tutorial_progress()
+		_first_tutorial_overlay.visible = false
+		_btn_versus.grab_focus())
+	row.add_child(_btn_first_tut_no)
+	_trap_horizontal([_btn_first_tut_yes, _btn_first_tut_no])
