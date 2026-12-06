@@ -3,23 +3,19 @@
 [ext_resource type="Script" path="res://ui/story_books.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/menu_bg.jpg" id="2_bg"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_volver.png" id="3_volver"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="4_side_frame"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.03, 0.04, 0.10, 0.86)
 border_width_bottom = 2
 border_color = Color(1, 0.82, 0.35, 0.65)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hook"]
-bg_color = Color(0.05, 0.06, 0.14, 0.90)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 3
-border_color = Color(1, 0.82, 0.35, 0.65)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hook"]
+texture = ExtResource("4_side_frame")
+texture_margin_left = 40.0
+texture_margin_top = 36.0
+texture_margin_right = 40.0
+texture_margin_bottom = 36.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_leather"]
 bg_color = Color(0.16, 0.09, 0.05, 1)
@@ -202,14 +198,14 @@ offset_left = 96.0
 offset_top = 496.0
 offset_right = 1184.0
 offset_bottom = 638.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_hook")
+theme_override_styles/panel = SubResource("StyleBoxTexture_hook")
 
 [node name="HookPortrait" type="TextureRect" parent="ShelfView/HookPanel"]
 layout_mode = 0
-offset_left = 18.0
-offset_top = 18.0
+offset_left = 26.0
+offset_top = 22.0
 offset_right = 122.0
-offset_bottom = 122.0
+offset_bottom = 118.0
 expand_mode = 1
 stretch_mode = 5
 
@@ -250,9 +246,9 @@ autowrap_mode = 3
 
 [node name="BtnOpenBook" type="Button" parent="ShelfView/HookPanel"]
 layout_mode = 0
-offset_left = 850.0
+offset_left = 842.0
 offset_top = 42.0
-offset_right = 1064.0
+offset_right = 1056.0
 offset_bottom = 100.0
 focus_mode = 0
 mouse_default_cursor_shape = 2

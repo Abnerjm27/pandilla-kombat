@@ -261,42 +261,26 @@ func _build_roster_grid() -> void:
 
 		if not unlocked:
 			var lock_icon := TextureRect.new()
-			lock_icon.position = Vector2(36.0, 42.0)
-			lock_icon.size = Vector2(32.0, 32.0)
+			lock_icon.position = Vector2(74.0, 72.0)
+			lock_icon.size = Vector2(16.0, 16.0)
 			lock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			lock_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			lock_icon.texture = LOCK_TEX
+			lock_icon.modulate = Color(1.0, 0.82, 0.88, 0.92)
 			lock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(lock_icon)
 
-		var tag := Label.new()
-		tag.position = Vector2(16.0, 16.0)
-		tag.size = Vector2(HEX_W - 32.0, 16.0)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.add_theme_font_size_override("font_size", 9)
-		tag.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
-		tag.add_theme_constant_override("outline_size", 4)
-		if unlocked:
-			tag.text = "★ %d CAP." % total
-			tag.add_theme_color_override("font_color", EMERALD)
-		else:
-			tag.text = "PRÓX."
-			tag.add_theme_color_override("font_color", Color(0.75, 0.58, 0.65, 0.90))
-		card.add_child(tag)
-		_card_tags.append(tag)
-
 		var name_bg := ColorRect.new()
-		name_bg.position = Vector2(16.0, HEX_H - 32.0)
-		name_bg.size = Vector2(HEX_W - 32.0, 16.0)
-		name_bg.color = Color(0.03, 0.04, 0.09, 0.84)
+		name_bg.position = Vector2(14.0, HEX_H - 44.0)
+		name_bg.size = Vector2(HEX_W - 28.0, 15.0)
+		name_bg.color = Color(0.03, 0.04, 0.09, 0.86)
 		name_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(name_bg)
 
 		var nm := Label.new()
 		nm.text = c.display_name.to_upper()
-		nm.position = Vector2(10.0, HEX_H - 33.0)
-		nm.size = Vector2(HEX_W - 20.0, 18.0)
+		nm.position = Vector2(10.0, HEX_H - 45.0)
+		nm.size = Vector2(HEX_W - 20.0, 16.0)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm.clip_text = true
@@ -307,6 +291,36 @@ func _build_roster_grid() -> void:
 		nm.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
 		nm.add_theme_constant_override("outline_size", 3)
 		card.add_child(nm)
+
+		var tag_pill := Panel.new()
+		tag_pill.position = Vector2(23.0, HEX_H - 27.0)
+		tag_pill.size = Vector2(HEX_W - 46.0, 13.0)
+		tag_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pill_sb := StyleBoxFlat.new()
+		pill_sb.bg_color = Color(0.03, 0.08, 0.12, 0.92) if unlocked else Color(0.07, 0.04, 0.08, 0.90)
+		pill_sb.border_color = Color(0.35, 0.92, 0.62, 0.70) if unlocked else Color(0.75, 0.40, 0.50, 0.55)
+		pill_sb.set_border_width_all(1)
+		pill_sb.set_corner_radius_all(6)
+		tag_pill.add_theme_stylebox_override("panel", pill_sb)
+		card.add_child(tag_pill)
+
+		var tag := Label.new()
+		tag.position = Vector2(23.0, HEX_H - 28.0)
+		tag.size = Vector2(HEX_W - 46.0, 14.0)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_theme_font_size_override("font_size", 8)
+		tag.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
+		tag.add_theme_constant_override("outline_size", 3)
+		if unlocked:
+			tag.text = "★ %d CAP." % total
+			tag.add_theme_color_override("font_color", EMERALD)
+		else:
+			tag.text = "PRÓX."
+			tag.add_theme_color_override("font_color", Color(0.85, 0.62, 0.70, 0.92))
+		card.add_child(tag)
+		_card_tags.append(tag)
 
 		var idx_copy := i
 		card.mouse_entered.connect(func() -> void:
@@ -351,8 +365,28 @@ func _refresh_card_highlights() -> void:
 
 
 func _spawn_card_sparkle(card: Control) -> void:
+	if card == null or _fx_canvas == null:
+		return
 	var palette := [GOLD, CYAN, Color.WHITE] if _hero_unlocked else [LOCKED_RED, Color(1.0, 0.8, 0.85, 1.0)]
-	RosterShared.spawn_card_sparkle(_card_sparkles, _fx_canvas, card, palette, 28, 0.72)
+	var r := Rect2(card.global_position - _fx_canvas.global_position, card.size)
+	if r.size.x <= 2.0:
+		return
+	# Spawn sparkles strictly around the outer rim of the hex so they never overlap the portrait face
+	var angle := randf_range(-PI * 0.92, -PI * 0.08)
+	var rx := r.size.x * 0.52 + randf_range(2.0, 9.0)
+	var ry := r.size.y * 0.48 + randf_range(2.0, 9.0)
+	var pos := r.get_center() + Vector2(cos(angle) * rx, sin(angle) * ry)
+	_card_sparkles.append({
+		"pos": pos,
+		"vel": Vector2(cos(angle) * randf_range(6.0, 18.0), randf_range(-42.0, -18.0)),
+		"age": 0.0,
+		"life": randf_range(0.35, 0.60),
+		"size": randf_range(4.5, 8.0),
+		"rot": randf_range(0.0, PI),
+		"color": palette[randi() % palette.size()],
+	})
+	if _card_sparkles.size() > 28:
+		_card_sparkles.pop_front()
 
 
 func _refresh_hero_stage(animate: bool) -> void:

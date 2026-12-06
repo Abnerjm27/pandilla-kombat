@@ -1,18 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/story_cutscene.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="2_side_frame"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
-bg_color = Color(0.03, 0.05, 0.12, 0.88)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 3
-border_color = Color(0.95, 0.78, 0.25, 0.85)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_banner"]
+texture = ExtResource("2_side_frame")
+texture_margin_left = 32.0
+texture_margin_top = 22.0
+texture_margin_right = 32.0
+texture_margin_bottom = 22.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialog"]
 bg_color = Color(0.04, 0.05, 0.12, 0.92)
@@ -139,7 +135,7 @@ offset_left = 40.0
 offset_top = 24.0
 offset_right = 680.0
 offset_bottom = 96.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+theme_override_styles/panel = SubResource("StyleBoxTexture_banner")
 
 [node name="ChapterTagLabel" type="Label" parent="DialogueLayer/ChapterBanner"]
 layout_mode = 0
@@ -267,7 +263,7 @@ offset_left = 36.0
 offset_top = 24.0
 offset_right = 680.0
 offset_bottom = 78.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+theme_override_styles/panel = SubResource("StyleBoxTexture_banner")
 
 [node name="VideoChapterLabel" type="Label" parent="VideoLayer/VideoTitleBar"]
 layout_mode = 1

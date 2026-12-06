@@ -7,6 +7,7 @@ const RosterShared := preload("res://ui/ui_roster_shared.gd")
 const PAGE_TURN_SHADER := preload("res://shaders/page_turn.gdshader")
 const LOCK_TEX := preload("res://assets/ui/icono_candado.png")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
+const SIDE_FRAME_TEX := preload("res://assets/ui/setup_side_frame.png")
 
 const GOLD := Color("ffd166")
 const CYAN := Color("55f2ff")
@@ -237,28 +238,23 @@ func _build_shelf() -> void:
 		card.pivot_offset = Vector2(81, 186)
 		card.text = ""
 
-		var cover_col := book.cover_color if (unlocked and book != null) else Color(0.08, 0.09, 0.13, 0.94)
-		var spine_col := book.spine_color if (unlocked and book != null) else Color(0.04, 0.05, 0.08, 0.98)
+		var spine_col := book.spine_color if (unlocked and book != null) else Color(0.08, 0.12, 0.20, 0.95)
 
-		var st_norm := StyleBoxFlat.new()
-		st_norm.bg_color = cover_col
-		st_norm.border_color = GOLD if unlocked else Color(0.28, 0.30, 0.38, 0.72)
-		st_norm.set_border_width_all(2)
-		st_norm.border_width_bottom = 5
-		st_norm.set_corner_radius_all(10)
-		st_norm.shadow_color = Color(0, 0, 0, 0.5)
-		st_norm.shadow_size = 5
-		st_norm.shadow_offset = Vector2(0, 4)
+		var st_norm := StyleBoxTexture.new()
+		st_norm.texture = SIDE_FRAME_TEX
+		st_norm.texture_margin_left = 28.0
+		st_norm.texture_margin_top = 34.0
+		st_norm.texture_margin_right = 28.0
+		st_norm.texture_margin_bottom = 34.0
+		st_norm.modulate_color = Color(0.95, 0.96, 1.0, 1.0) if unlocked else Color(0.56, 0.60, 0.72, 0.94)
 
-		var st_focus := StyleBoxFlat.new()
-		st_focus.bg_color = cover_col.lightened(0.12)
-		st_focus.border_color = CYAN if unlocked else LOCKED_RED
-		st_focus.set_border_width_all(3)
-		st_focus.border_width_bottom = 6
-		st_focus.set_corner_radius_all(10)
-		st_focus.shadow_color = Color(0, 0, 0, 0.65)
-		st_focus.shadow_size = 8
-		st_focus.shadow_offset = Vector2(0, 6)
+		var st_focus := StyleBoxTexture.new()
+		st_focus.texture = SIDE_FRAME_TEX
+		st_focus.texture_margin_left = 28.0
+		st_focus.texture_margin_top = 34.0
+		st_focus.texture_margin_right = 28.0
+		st_focus.texture_margin_bottom = 34.0
+		st_focus.modulate_color = Color(1.22, 1.26, 1.38, 1.0) if unlocked else Color(1.12, 0.72, 0.80, 1.0)
 
 		card.add_theme_stylebox_override("normal", st_norm)
 		card.add_theme_stylebox_override("hover", st_focus)
@@ -266,29 +262,30 @@ func _build_shelf() -> void:
 		_card_styles.append({"normal": st_norm, "focus": st_focus})
 
 		var spine := ColorRect.new()
-		spine.position = Vector2(5, 5)
-		spine.size = Vector2(14, 194)
+		spine.position = Vector2(14, 16)
+		spine.size = Vector2(8, 174)
 		spine.color = spine_col
 		spine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(spine)
 
 		var port := TextureRect.new()
-		port.position = Vector2(36, 26)
-		port.size = Vector2(106, 106)
+		port.position = Vector2(36, 24)
+		port.size = Vector2(104, 104)
 		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		port.texture = SpriteRig.get_portrait_texture(c.sprite_dir)
-		port.modulate = Color.WHITE if unlocked else Color(0.25, 0.27, 0.34, 0.85)
+		port.modulate = Color.WHITE if unlocked else Color(0.32, 0.34, 0.42, 0.88)
 		port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(port)
 
 		if not unlocked:
 			var lock_icon := TextureRect.new()
-			lock_icon.position = Vector2(68, 56)
-			lock_icon.size = Vector2(42, 42)
+			lock_icon.position = Vector2(120, 102)
+			lock_icon.size = Vector2(20, 20)
 			lock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			lock_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			lock_icon.texture = LOCK_TEX
+			lock_icon.modulate = Color(1.0, 0.85, 0.90, 0.92)
 			lock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(lock_icon)
 
