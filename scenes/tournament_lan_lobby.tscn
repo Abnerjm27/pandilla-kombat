@@ -357,7 +357,7 @@ layout_mode = 0
 offset_left = 44.0
 offset_top = 272.0
 offset_right = 530.0
-offset_bottom = 398.0
+offset_bottom = 390.0
 horizontal_scroll_mode = 0
 
 [node name="RoomsVBox" type="VBoxContainer" parent="JoinPanel/RoomsScroll"]
@@ -368,9 +368,9 @@ theme_override_constants/separation = 8
 [node name="ManualIpLbl" type="Label" parent="JoinPanel"]
 layout_mode = 0
 offset_left = 44.0
-offset_top = 404.0
+offset_top = 396.0
 offset_right = 530.0
-offset_bottom = 426.0
+offset_bottom = 418.0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 13
 text = "CONEXIÓN DIRECTA POR IP DEL HOST"
@@ -378,9 +378,9 @@ text = "CONEXIÓN DIRECTA POR IP DEL HOST"
 [node name="ManualRow" type="HBoxContainer" parent="JoinPanel"]
 layout_mode = 0
 offset_left = 44.0
-offset_top = 428.0
+offset_top = 420.0
 offset_right = 530.0
-offset_bottom = 500.0
+offset_bottom = 490.0
 theme_override_constants/separation = 12
 alignment = 1
 
@@ -406,10 +406,10 @@ stretch_mode = 5
 
 [node name="StatusLabel" type="Label" parent="JoinPanel"]
 layout_mode = 0
-offset_left = 44.0
-offset_top = 504.0
-offset_right = 530.0
-offset_bottom = 550.0
+offset_left = 48.0
+offset_top = 492.0
+offset_right = 526.0
+offset_bottom = 534.0
 theme_override_colors/font_color = Color(0.85, 0.92, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "Listo para crear una sala o conectarse al Host."

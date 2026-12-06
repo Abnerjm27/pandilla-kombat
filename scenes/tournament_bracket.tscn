@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/btn_confirmar.png" id="9_confirmar"]
 [ext_resource type="Texture2D" path="res://assets/ui/btn_cancelar.png" id="10_cancelar"]
 [ext_resource type="Texture2D" path="res://assets/ui/vs_banner_frame.png" id="11_vs_banner"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="12_side_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="13_center_frame"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.03, 0.045, 0.085, 0.94)
@@ -19,19 +21,19 @@ border_color = Color(1, 0.82, 0.34, 0.95)
 shadow_color = Color(0, 0, 0, 0.72)
 shadow_size = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bracket_bg"]
-bg_color = Color(0.03, 0.045, 0.085, 0.72)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 6
-border_color = Color(0, 0.86, 1, 0.84)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.68)
-shadow_size = 12
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bracket_bg"]
+texture = ExtResource("12_side_frame")
+texture_margin_left = 55.0
+texture_margin_top = 59.0
+texture_margin_right = 55.0
+texture_margin_bottom = 57.0
+expand_margin_left = 16.0
+expand_margin_top = 10.0
+expand_margin_right = 16.0
+expand_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hall_panel"]
+texture = ExtResource("13_center_frame")
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_next_banner"]
 texture = ExtResource("11_vs_banner")
@@ -199,17 +201,17 @@ offset_left = 20.0
 offset_top = 74.0
 offset_right = 1260.0
 offset_bottom = 524.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bracket_bg")
+theme_override_styles/panel = SubResource("StyleBoxTexture_bracket_bg")
 
 [node name="BracketScroll" type="ScrollContainer" parent="BracketPanel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = 10.0
-offset_right = -10.0
-offset_bottom = -10.0
+offset_left = 40.0
+offset_top = 48.0
+offset_right = -40.0
+offset_bottom = -48.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -242,14 +244,14 @@ offset_left = 20.0
 offset_top = 74.0
 offset_right = 1260.0
 offset_bottom = 704.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bracket_bg")
+theme_override_styles/panel = SubResource("StyleBoxTexture_bracket_bg")
 
 [node name="LiveHeaderLbl" type="Label" parent="LiveArenaPanel"]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 10.0
-offset_right = 1010.0
-offset_bottom = 42.0
+offset_left = 44.0
+offset_top = 46.0
+offset_right = 1000.0
+offset_bottom = 76.0
 theme_override_colors/font_color = Color(0, 0.92, 1, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.1, 1)
 theme_override_constants/outline_size = 5
@@ -260,10 +262,10 @@ vertical_alignment = 1
 [node name="ZoomBackBtn" type="Button" parent="LiveArenaPanel"]
 visible = false
 layout_mode = 0
-offset_left = 1030.0
-offset_top = 8.0
-offset_right = 1220.0
-offset_bottom = 42.0
+offset_left = 1010.0
+offset_top = 44.0
+offset_right = 1196.0
+offset_bottom = 78.0
 focus_mode = 2
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
@@ -290,10 +292,10 @@ autowrap_mode = 2
 
 [node name="LiveGrid" type="GridContainer" parent="LiveArenaPanel"]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 50.0
-offset_right = 1224.0
-offset_bottom = 614.0
+offset_left = 44.0
+offset_top = 84.0
+offset_right = 1196.0
+offset_bottom = 582.0
 theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 14
 columns = 2
@@ -624,14 +626,14 @@ offset_left = 220.0
 offset_top = 64.0
 offset_right = 1060.0
 offset_bottom = 656.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_next_card")
+theme_override_styles/panel = SubResource("StyleBoxTexture_hall_panel")
 
 [node name="HallTitle" type="Label" parent="HallOverlay/HallPanel"]
 layout_mode = 0
-offset_left = 30.0
-offset_top = 20.0
-offset_right = 810.0
-offset_bottom = 64.0
+offset_left = 56.0
+offset_top = 72.0
+offset_right = 784.0
+offset_bottom = 110.0
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
@@ -641,9 +643,9 @@ horizontal_alignment = 1
 
 [node name="HallEmptyLbl" type="Label" parent="HallOverlay/HallPanel"]
 layout_mode = 0
-offset_left = 60.0
+offset_left = 72.0
 offset_top = 220.0
-offset_right = 780.0
+offset_right = 768.0
 offset_bottom = 300.0
 theme_override_colors/font_color = Color(0.75, 0.82, 0.96, 1)
 theme_override_font_sizes/font_size = 18
@@ -653,10 +655,10 @@ vertical_alignment = 1
 
 [node name="HallScroll" type="ScrollContainer" parent="HallOverlay/HallPanel"]
 layout_mode = 0
-offset_left = 36.0
-offset_top = 78.0
-offset_right = 804.0
-offset_bottom = 504.0
+offset_left = 56.0
+offset_top = 114.0
+offset_right = 784.0
+offset_bottom = 462.0
 horizontal_scroll_mode = 0
 
 [node name="HallVBox" type="VBoxContainer" parent="HallOverlay/HallPanel/HallScroll"]
@@ -667,9 +669,9 @@ theme_override_constants/separation = 8
 [node name="BtnCloseHall" type="TextureButton" parent="HallOverlay/HallPanel"]
 layout_mode = 0
 offset_left = 310.0
-offset_top = 514.0
+offset_top = 468.0
 offset_right = 530.0
-offset_bottom = 584.0
+offset_bottom = 526.0
 pivot_offset = Vector2(110, 35)
 focus_mode = 2
 mouse_default_cursor_shape = 2

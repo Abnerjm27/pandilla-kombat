@@ -1,6 +1,23 @@
 extends RefCounted
 ## Submódulo de tarjetas del bracket, overlay de campeón y Salón de la Fama para TournamentBracket.
 
+const SIDE_FRAME_TEX := preload("res://assets/ui/setup_side_frame.png")
+
+
+static func _make_card_style(tint: Color) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = SIDE_FRAME_TEX
+	sb.modulate_color = tint
+	sb.expand_margin_left = 14.0
+	sb.expand_margin_right = 14.0
+	sb.expand_margin_top = 4.0
+	sb.expand_margin_bottom = 4.0
+	sb.content_margin_left = 18.0
+	sb.content_margin_right = 18.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_bottom = 5.0
+	return sb
+
 
 static func build_bracket_cards(tb: Control) -> void:
 	for ch in tb._cards_layer.get_children():
@@ -115,52 +132,19 @@ static func create_match_card(tb: Control, md: Dictionary, round_idx: int, match
 	var is_bye := bool(md.get("is_bye", false))
 	var m_status := TournamentData.get_match_status(md)
 	var in_prog := (m_status == "in_progress")
-	var sb := StyleBoxFlat.new()
+	var tint := Color(0.68, 0.74, 0.86, 0.92)
 	if in_prog:
 		var info: Dictionary = tb._fmt_elapsed(int(md.get("started_at_ms", 0)))
-		sb.bg_color = Color(0.04, 0.12, 0.22, 0.96)
-		sb.border_color = tb.GOLD if bool(info["delayed"]) else tb.CYAN
-		sb.border_width_left = 3
-		sb.border_width_top = 3
-		sb.border_width_right = 3
-		sb.border_width_bottom = 5
+		tint = Color(1.15, 0.95, 0.65, 1.0) if bool(info["delayed"]) else Color(0.85, 1.12, 1.2, 1.0)
 	elif is_active:
-		sb.bg_color = Color(0.11, 0.09, 0.04, 0.97)
-		sb.border_color = tb.GOLD
-		sb.border_width_left = 3
-		sb.border_width_top = 3
-		sb.border_width_right = 3
-		sb.border_width_bottom = 5
+		tint = Color(1.15, 1.02, 0.72, 1.0)
 	elif is_bye:
-		sb.bg_color = Color(0.035, 0.08, 0.14, 0.88)
-		sb.border_color = Color(0.25, 0.72, 0.9, 0.65)
-		sb.set_border_width_all(2)
+		tint = Color(0.75, 0.92, 1.05, 0.88)
 	elif played:
-		sb.bg_color = Color(0.035, 0.10, 0.09, 0.94)
-		sb.border_color = tb.EMERALD
-		sb.border_width_left = 2
-		sb.border_width_top = 2
-		sb.border_width_right = 2
-		sb.border_width_bottom = 4
+		tint = Color(0.72, 1.08, 0.85, 0.96)
 	elif is_ready:
-		sb.bg_color = Color(0.045, 0.07, 0.14, 0.95)
-		sb.border_color = Color(0.0, 0.86, 1.0, 0.88)
-		sb.border_width_left = 2
-		sb.border_width_top = 2
-		sb.border_width_right = 2
-		sb.border_width_bottom = 4
-	else:
-		sb.bg_color = Color(0.03, 0.045, 0.09, 0.92)
-		sb.border_color = Color(0.28, 0.36, 0.52, 0.78)
-		sb.border_width_left = 2
-		sb.border_width_top = 2
-		sb.border_width_right = 2
-		sb.border_width_bottom = 4
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+		tint = Color(0.95, 1.05, 1.15, 1.0)
+	var sb := _make_card_style(tint)
 	card.add_theme_stylebox_override("panel", sb)
 
 	if is_ready and not TournamentLan.spectator_only:

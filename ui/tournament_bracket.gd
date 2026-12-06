@@ -350,7 +350,7 @@ func _fmt_elapsed(started_at_ms: int) -> Dictionary:
 func _update_live_timers() -> void:
 	for entry: Dictionary in _in_progress_timers:
 		var lbl: Label = entry.get("lbl")
-		var sb: StyleBoxFlat = entry.get("sb")
+		var sb: StyleBox = entry.get("sb")
 		if lbl == null or not is_instance_valid(lbl):
 			continue
 		var st_nm := str(entry.get("station", ""))
@@ -358,8 +358,10 @@ func _update_live_timers() -> void:
 		var is_delayed := bool(info["delayed"])
 		lbl.text = ("%s %s · %s" % ["⚠" if is_delayed else "🔥", st_nm, str(info["text"])]).strip_edges()
 		lbl.add_theme_color_override("font_color", GOLD if is_delayed else CYAN)
-		if sb != null:
-			sb.border_color = GOLD if is_delayed else CYAN
+		if sb is StyleBoxFlat:
+			(sb as StyleBoxFlat).border_color = GOLD if is_delayed else CYAN
+		elif sb is StyleBoxTexture:
+			(sb as StyleBoxTexture).modulate_color = Color(1.15, 0.95, 0.65, 1.0) if is_delayed else Color(0.85, 1.12, 1.2, 1.0)
 	if _waiting_lbl.visible:
 		_waiting_lbl.text = _build_waiting_summary()
 
