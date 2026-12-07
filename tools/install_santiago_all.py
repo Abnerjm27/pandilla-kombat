@@ -39,10 +39,10 @@ BASE_SHEETS = [
     ("sweep", "Character_performing_low_sweep_kick_fe8a0a70.jpg", True),
     ("air", "Character_flying_knee_attack_spr*fdae1235.jpg", False),
     ("block", "Muscular_man_blocking_sprite_sheet_d7437a4a.jpg", False),
-    ("hitstun", "Character_animation_sprite_sheet*bc779b9e.jpg", False),
+    ("hitstun", "Character_animation_sprite_sheet*7c76ad2f.jpg", False),
     ("ko", "Man_falling_backward_knockout_an*1ad10dc6.jpg", False),
     ("intro", "Character_flexing_in_gym_pose_0786be36.jpg", False),
-    ("cast_sudo", "Character_animation_sprite_sheet*7c76ad2f.jpg", False),
+    ("cast_sudo", "Character_animation_sprite_sheet*bc779b9e.jpg", False),
     ("espresso", "Character_flexing_in_gym_pose_0786be36.jpg", False),
 ]
 

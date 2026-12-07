@@ -23,7 +23,7 @@ import sys
 from collections import deque
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
 PROJECT_ROOT = r"c:\Users\abner\.gemini\antigravity\scratch\pandilla-kombat"
@@ -47,7 +47,6 @@ BASE_SHEETS: list[tuple[str, str, bool, str]] = [
     ("walk", "Young_man_walking_sprite_sheet_1c16b662.jpg", False, "body_bot"),
     ("crouch", "Character_crouching_defensive_gu*03e8727b.jpg", False, "body_bot"),
     ("jump", "Character_jumping_animation_spri*fd9f3788.jpg", False, "full_bot"),
-    ("jump_fwd", "Character_performing_forward_vau*449ead78.jpg", False, "full_bot"),
     ("jump_back", "Character_performing_backward_ev*050ccc1b.jpg", False, "full_bot"),
     ("l1", "Character_throwing_left_jab_033eaa4f.jpg", False, "body_bot"),
     ("l2", "Character_performing_ice_palm_st*e8d4117f.jpg", False, "body_bot"),
@@ -68,7 +67,6 @@ DOMAIN_SHEETS: list[tuple[str, str, bool, str]] = [
     ("walk", "Character_walking_animation_spri*1d77dd25.jpg", False, "body_bot"),
     ("crouch", "Character_crouching_animation_sp*976153c1.jpg", False, "body_bot"),
     ("jump", "Character_jumping_sprite_sheet_a*750597da.jpg", False, "full_bot"),
-    ("jump_fwd", "Character_sprite_sheet_flip_anim*4c275626.jpg", False, "full_bot"),
     ("jump_back", "Character_leaping_backward_anima*f821d982.jpg", True, "full_bot"),
     ("l1", "Character_sprite_sheet_punching_*537e434b.jpg", False, "body_bot"),
     ("l2", "Anime_character_animation_sprite*bf79a1bc.jpg", False, "body_bot"),
@@ -176,29 +174,27 @@ def chroma_key_glasses_safe(rgb_arr: np.ndarray, grid_lines: bool = False, clear
             if sz >= float(clear_enclosed_min):
                 bg_mask[lbl == cid] = True
 
-    dilated = ndimage.binary_dilation(bg_mask, iterations=1)
-    edge = dilated & (~bg_mask)
-    edge2 = ndimage.binary_dilation(bg_mask, iterations=2) & (~bg_mask)
-    lum = np.maximum(np.maximum(r, g), b)
+    # Smooth antialiased alpha on the 2px exterior frontier (including dark outlines!) so edges are crisp without jaggies
+    edge1 = ndimage.binary_dilation(bg_mask, iterations=1) & (~bg_mask)
+    edge2 = ndimage.binary_dilation(bg_mask, iterations=2) & (~bg_mask) & (~edge1)
+    edge3 = ndimage.binary_dilation(bg_mask, iterations=3) & (~bg_mask)
 
     alpha = np.where(bg_mask, 0.0, 255.0)
-    soft_edge = edge & (lum >= 110.0) & (mag_excess > 18.0) & (r > g + 16.0) & (b > g + 16.0)
-    alpha = np.where(
-        soft_edge,
-        np.clip(255.0 * (1.0 - (mag_excess - 18.0) / 52.0), 48.0, 235.0),
-        alpha,
-    )
+    m1 = np.clip((mag_excess - 8.0) / 145.0, 0.0, 1.0)
+    has_mag1 = edge1 & (mag_excess > 8.0)
+    alpha = np.where(has_mag1, np.clip(255.0 * (1.0 - m1 * 0.85), 28.0, 242.0), alpha)
+    # Soften dark 1px contour pixels slightly so diagonal dark lines anti-alias cleanly on upscale
+    alpha = np.where(edge1 & (~has_mag1) & ((r + b) > g * 2.0 + 18.0), 215.0, alpha)
 
-    # Also dissolve detached pale-magenta/violet halo pixels on edges of glowing ice FX
-    edge3 = ndimage.binary_dilation(bg_mask, iterations=3) & (~bg_mask)
-    violet_edge = edge3 & (mag_excess > 16.0) & (r > g + 16.0) & (b > g + 16.0) & (np.abs(r - b) < 95.0)
-    alpha = np.where(violet_edge & (lum >= 120.0), np.minimum(alpha, 90.0), alpha)
+    m2 = np.clip((mag_excess - 16.0) / 170.0, 0.0, 1.0)
+    has_mag2 = edge2 & (mag_excess > 16.0)
+    alpha = np.where(has_mag2, np.minimum(alpha, np.clip(255.0 * (1.0 - m2 * 0.65), 85.0, 248.0)), alpha)
 
-    # Also neutralize any magenta-tinted frost mist pixels (skin always has R > G > B, so B > G + 14 never hits skin)
-    despill = edge3 & (mag_excess > 8.0) & (r > g + 8.0) & (b > g + 8.0)
-    mag_mist = (~bg_mask) & (lum >= 95.0) & (r > g + 14.0) & (b > g + 14.0)
-    clean_r = np.where(despill | mag_mist, np.minimum(r, g + 4.0), r)
-    clean_b = np.where(despill & (b > r + 20.0), b, np.where(despill, np.minimum(b, g + 16.0), b))
+    # Neutralize residual magenta fringe on outer 3px contour and pale mist without touching skin/cyan
+    despill = edge3 & (mag_excess > 6.0) & (r > g + 6.0) & (b > g + 6.0)
+    mag_mist = (~bg_mask) & (np.maximum(np.maximum(r, g), b) >= 100.0) & (r > g + 16.0) & (b > g + 16.0)
+    clean_r = np.where(despill | mag_mist, np.minimum(r, g + 12.0), r)
+    clean_b = np.where(despill & (b > r + 24.0), b, np.where(despill, np.minimum(b, g + 16.0), b))
 
     out = np.zeros((h, w, 4), dtype=np.uint8)
     out[..., 0] = np.clip(clean_r, 0, 255).astype(np.uint8)
@@ -369,27 +365,34 @@ def extract_sheet_smart(raw_path: str, has_grid_lines: bool = False) -> list[Ima
     return extract_row_frames_smart(arr[:split_y, :], 4) + extract_row_frames_smart(arr[split_y:, :], 4)
 
 
-def fit_unclipped_frames(frames: list[Image.Image], raw_ref_h: float, anchor_mode: str = "body_bot") -> list[Image.Image]:
-    """Scale uniformly by TARGET_STAND_H / raw_ref_h into even W x 512 (NEVER shrink body for overhead VFX)."""
+def sharpen_rgba(img: Image.Image) -> Image.Image:
+    """Gentle cel-shaded line sharpening after LANCZOS upscale to keep glasses/outlines crisp."""
+    r, g, b, a = img.split()
+    rgb = Image.merge("RGB", (r, g, b)).filter(ImageFilter.UnsharpMask(radius=0.75, percent=36, threshold=4))
+    sr, sg, sb = rgb.split()
+    return Image.merge("RGBA", (sr, sg, sb, a))
+
+
+def fit_unclipped_frames(frames: list[Image.Image], anim: str, raw_ref_h: float, anchor_mode: str = "body_bot") -> list[Image.Image]:
+    """Scale uniformly by TARGET_STAND_H / raw_ref_h into even W x 512 with zero top/bottom/side clipping."""
     boxes = [f.getchannel("A").point(lambda v: 255 if v > 15 else 0).getbbox() for f in frames]
     core_boxes = [true_body_bbox(f) for f in frames]
     scale = TARGET_STAND_H / max(1.0, raw_ref_h)
 
-    # Clamp ONLY so Rrota's own head (cb[1]) never clips above y = 8 — never shrink body for overhead ice FX!
     max_req_scale = scale
     for bb, cb in zip(boxes, core_boxes):
         if cb is not None:
             head_to_bot = float(cb[3] - cb[1])
             if head_to_bot > 1.0:
                 max_req_scale = min(max_req_scale, float(BASELINE - 8) / head_to_bot)
-        elif bb is not None and anchor_mode == "full_bot":
+        if bb is not None and (anchor_mode == "full_bot" or anim in ("heavy", "l2", "l3", "sweep", "espresso", "ko")):
             h_bb = float(bb[3] - bb[1])
             if h_bb > 1.0:
                 max_req_scale = min(max_req_scale, float(BASELINE - 8) / h_bb)
     scale = max_req_scale
 
     req_half_w = 256.0
-    placements: list[tuple[Image.Image, float, float] | None] = []
+    placements: list[tuple[Image.Image, float, float, tuple[int, int, int, int] | None, tuple[int, int, int, int]] | None] = []
     for f_img, bb, cb in zip(frames, boxes, core_boxes):
         if not bb:
             placements.append(None)
@@ -397,15 +400,15 @@ def fit_unclipped_frames(frames: list[Image.Image], raw_ref_h: float, anchor_mod
         crop = f_img.crop(bb)
         nw = max(1, int(round(crop.width * scale)))
         nh = max(1, int(round(crop.height * scale)))
-        resized = crop.resize((nw, nh), Image.Resampling.LANCZOS)
+        resized = sharpen_rgba(crop.resize((nw, nh), Image.Resampling.LANCZOS))
         if cb is not None:
             core_cx = ((cb[0] + cb[2]) * 0.5 - bb[0]) * scale
             core_bot = (cb[3] - bb[1]) * scale if anchor_mode == "body_bot" else float(nh)
         else:
             core_cx = nw * 0.5
             core_bot = float(nh)
-        req_half_w = max(req_half_w, core_cx + 6.0, (nw - core_cx) + 6.0)
-        placements.append((resized, core_cx, core_bot))
+        req_half_w = max(req_half_w, core_cx + 10.0, (nw - core_cx) + 10.0)
+        placements.append((resized, core_cx, core_bot, cb, bb))
 
     W = max(512, int(math.ceil((req_half_w * 2.0) / 16.0)) * 16)
     if W % 2 != 0:
@@ -415,19 +418,22 @@ def fit_unclipped_frames(frames: list[Image.Image], raw_ref_h: float, anchor_mod
     for item in placements:
         canvas = Image.new("RGBA", (W, CELL_H), (0, 0, 0, 0))
         if item is not None:
-            resized, core_cx, core_bot = item
-            x = int(round(W * 0.5 - core_cx))
-            y = int(round(BASELINE - core_bot))
-            # Always keep feet pinned cleanly at BASELINE = 488 (crop-paste if overhead FX rises past y=0)
-            src_x0 = max(0, -x)
-            src_y0 = max(0, -y)
-            dst_x0 = max(0, x)
-            dst_y0 = max(0, y)
-            cw_clip = min(resized.width - src_x0, W - dst_x0)
-            ch_clip = min(resized.height - src_y0, CELL_H - dst_y0)
-            if cw_clip > 0 and ch_clip > 0:
-                piece = resized.crop((src_x0, src_y0, src_x0 + cw_clip, src_y0 + ch_clip))
-                canvas.paste(piece, (dst_x0, dst_y0), piece)
+            resized, core_cx, core_bot, cb, bb = item
+            x = max(2, min(W - resized.width - 2, int(round(W * 0.5 - core_cx))))
+            if anchor_mode == "body_bot":
+                y = int(round(BASELINE - core_bot))
+                if y < 6:
+                    y = 6
+                if y + resized.height > 494:
+                    y = max(6, 494 - resized.height)
+            else:
+                if anim == "ko" and cb is not None:
+                    y = max(6, int(round(BASELINE - ((cb[3] - bb[1]) * scale))))
+                    if y + resized.height > 494:
+                        y = max(6, 494 - resized.height)
+                else:
+                    y = max(6, min(CELL_H - 6 - resized.height, int(round(BASELINE - resized.height))))
+            canvas.alpha_composite(resized, (x, y))
         canvases.append(canvas)
     return canvases
 
@@ -611,25 +617,18 @@ def build_audit_sheet(out_root: str, sheet_list: list[tuple[str, str, bool, str]
     sheet.save(out_png)
 
 
-def pick_raw_ref_h(anim: str, frames: list[Image.Image], idle_upright_h: float) -> float:
-    if anim in ("idle", "walk", "block", "espresso"):
-        raw_h = measure_upright_h(frames)
-        return float(max(idle_upright_h * 0.88, min(idle_upright_h * 1.12, raw_h)))
-    if anim in ("l1", "l2", "l3", "heavy", "hitstun", "cast_sudo", "throw"):
-        raw_h = measure_upright_h(frames, (0, 1, 6, 7))
-        return float(max(idle_upright_h * 0.88, min(idle_upright_h * 1.12, raw_h)))
+def pick_raw_ref_h(anim: str, frames: list[Image.Image], idle_f0_h: float) -> float:
+    cb0 = true_body_bbox(frames[0])
+    h0 = float(cb0[3] - cb0[1]) if cb0 is not None else idle_f0_h
+    if anim in ("idle", "walk", "block", "espresso", "l1", "l2", "l3", "hitstun", "cast_sudo"):
+        return float(max(idle_f0_h * 0.88, min(idle_f0_h * 1.12, h0)))
     if anim == "crouch":
-        cb0 = true_body_bbox(frames[0])
-        h0 = float(cb0[3] - cb0[1]) if cb0 is not None else 0.0
-        if h0 >= idle_upright_h * 0.90:
-            return float(max(idle_upright_h * 0.90, min(idle_upright_h * 1.12, h0)))
-        return idle_upright_h
-    if anim in ("jump", "jump_fwd", "jump_back"):
-        raw_h = measure_upright_h(frames, (0, 7))
-        if raw_h >= idle_upright_h * 0.88:
-            return float(max(idle_upright_h * 0.88, min(idle_upright_h * 1.12, raw_h)))
-        return idle_upright_h
-    return idle_upright_h
+        if h0 >= idle_f0_h * 0.88:
+            return float(max(idle_f0_h * 0.88, min(idle_f0_h * 1.12, h0)))
+        return idle_f0_h
+    if anim in ("heavy", "throw", "ko", "sweep", "air", "jump", "jump_back"):
+        return idle_f0_h
+    return idle_f0_h
 
 
 def audit_height_consistency(label: str, out_root: str) -> None:
@@ -648,44 +647,52 @@ def audit_height_consistency(label: str, out_root: str) -> None:
             print(f"  {anim_dir.name:<11} max_h={max(hs):3d} med_h={int(np.median(hs)):3d}{flag}")
 
 
-def main() -> None:
-    os.makedirs(SHEETS_DIR, exist_ok=True)
-    # 1. Measure idle standing body height (peak upright height, not bent median)
+def reprocess_rrota_sprites() -> None:
+    for legacy_root in (OUT_BASE, OUT_DOMAIN):
+        jf = os.path.join(legacy_root, "jump_fwd")
+        if os.path.isdir(jf):
+            shutil.rmtree(jf)
+
     base_idle_raw = resolve_raw(BASE_SHEETS[0][1])
-    shutil.copyfile(base_idle_raw, os.path.join(SHEETS_DIR, "idle.jpg"))
     base_idle_frames = extract_sheet_smart(base_idle_raw, False)
-    base_raw_ref_h = measure_upright_h(base_idle_frames)
+    cb_b0 = true_body_bbox(base_idle_frames[0])
+    base_raw_ref_h = float(cb_b0[3] - cb_b0[1]) if cb_b0 is not None else measure_upright_h(base_idle_frames)
 
     dom_idle_raw = resolve_raw(DOMAIN_SHEETS[0][1])
-    shutil.copyfile(dom_idle_raw, os.path.join(SHEETS_DIR, "domain_idle.jpg"))
     dom_idle_frames = extract_sheet_smart(dom_idle_raw, False)
-    dom_raw_ref_h = measure_upright_h(dom_idle_frames)
-    print(f"Base upright_h={base_raw_ref_h:.1f}, Domain upright_h={dom_raw_ref_h:.1f}")
+    cb_d0 = true_body_bbox(dom_idle_frames[0])
+    dom_raw_ref_h = float(cb_d0[3] - cb_d0[1]) if cb_d0 is not None else measure_upright_h(dom_idle_frames)
+    print(f"Base f0_h={base_raw_ref_h:.1f}, Domain f0_h={dom_raw_ref_h:.1f}")
 
-    # 2. Extract all 18 base animations (+ copy cast_sudo -> cast_code & coldbrew)
     for anim, pat, gl, amode in BASE_SHEETS:
         src = resolve_raw(pat)
         frames = base_idle_frames if anim == "idle" else extract_sheet_smart(src, gl)
         ref_h = pick_raw_ref_h(anim, frames, base_raw_ref_h)
-        fitted = fit_unclipped_frames(frames, ref_h, anchor_mode=amode)
+        fitted = fit_unclipped_frames(frames, anim, ref_h, anchor_mode=amode)
         clones = ["cast_code", "coldbrew"] if anim == "cast_sudo" else None
         save_anim_dir(OUT_BASE, anim, fitted, clones)
         if anim == "idle":
             fitted[0].save(REF_BASE_PATH)
         print(f"  [BASE] {anim:<10} ref_h={ref_h:.1f} -> {fitted[0].size}")
 
-    # 3. Extract all 18 domain animations (+ copy cast_sudo -> cast_code & coldbrew)
     for anim, pat, gl, amode in DOMAIN_SHEETS:
         src = resolve_raw(pat)
         frames = dom_idle_frames if anim == "idle" else extract_sheet_smart(src, gl)
+        if anim == "crouch" and len(frames) >= 4:
+            # Frames 4..7 in raw sheet stand back up; hold the deep crouch frames cleanly through frame 7
+            frames = [frames[0], frames[1], frames[2], frames[3], frames[2], frames[3], frames[2], frames[3]]
         ref_h = pick_raw_ref_h(anim, frames, dom_raw_ref_h)
-        fitted = fit_unclipped_frames(frames, ref_h, anchor_mode=amode)
+        fitted = fit_unclipped_frames(frames, anim, ref_h, anchor_mode=amode)
         clones = ["cast_code", "coldbrew"] if anim == "cast_sudo" else None
         save_anim_dir(OUT_DOMAIN, anim, fitted, clones)
         if anim == "idle":
             fitted[0].save(REF_DOMAIN_PATH)
         print(f"  [DOM ] {anim:<10} ref_h={ref_h:.1f} -> {fitted[0].size}")
 
+
+def main() -> None:
+    os.makedirs(SHEETS_DIR, exist_ok=True)
+    reprocess_rrota_sprites()
     audit_height_consistency("BASE", OUT_BASE)
     audit_height_consistency("DOM ", OUT_DOMAIN)
 

@@ -19,6 +19,7 @@ const SynthTrapClass = preload("res://core/combat/synth_trap.gd")
 const EnglishQuizTrapClass = preload("res://core/combat/english_quiz_trap.gd")
 const FrostTrapClass = preload("res://core/combat/frost_trap.gd")
 const HourglassTrapClass = preload("res://core/combat/hourglass_trap.gd")
+const MemoryLeakTrapClass = preload("res://core/combat/memory_leak_trap.gd")
 
 
 static func dispatch_effect(f: Node2D, effect: String) -> bool:
@@ -128,6 +129,12 @@ static func dispatch_effect(f: Node2D, effect: String) -> bool:
 		"hourglass_trap":
 			f.lunged = true
 			hourglass_trap(f)
+		"bug_hotfix":
+			f.lunged = true
+			bug_hotfix(f)
+		"memory_leak_trap":
+			f.lunged = true
+			memory_leak_trap(f)
 		_:
 			return false
 	return true
@@ -552,6 +559,19 @@ static func hourglass_trap(f: Node2D) -> void:
 	_spawn_trap(f, HourglassTrapClass, 100.0, 230.0, 190.0, "¡TIEMPO AGOTADO!", Color("ef4444"))
 
 
+static func bug_hotfix(f: Node2D) -> void:
+	f.coffee_time = 6.0
+	f.hp = minf(f.data.max_hp, float(f.hp) + 50.0)
+	f.meter = minf(100.0, float(f.meter) + 15.0)
+	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
+	Sfx.play("powerup")
+	f.spark.emit(f.position + Vector2(0, -205), "¡HOTFIX OVERCLOCK!", Color("22c55e"))
+
+
+static func memory_leak_trap(f: Node2D) -> void:
+	_spawn_trap(f, MemoryLeakTrapClass, 100.0, 230.0, 190.0, "¡MEMORY LEAK!", Color("22c55e"))
+
+
 static func teleport(f: Node2D) -> void:
 	if not is_instance_valid(f) or f.get_parent() == null:
 		return
@@ -587,6 +607,8 @@ static func teleport(f: Node2D) -> void:
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("38bdf8"))
 	elif f.data != null and f.data.id == "c17":
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("ef4444"))
+	elif f.data != null and f.data.id == "c18":
+		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("22c55e"))
 	else:
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)
 	await f.get_tree().create_timer(0.18).timeout
@@ -628,6 +650,10 @@ static func teleport(f: Node2D) -> void:
 	elif f.data != null and f.data.id == "c17":
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("facc15"))
 		f.spark.emit(f.position + Vector2(0, -195), "¡ENTREGA EL EXAMEN!", Color("ef4444"))
+		f.shake.emit(5.0)
+	elif f.data != null and f.data.id == "c18":
+		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("0ea5e9"))
+		f.spark.emit(f.position + Vector2(0, -195), "¡HOTFIX GLITCH!", Color("22c55e"))
 		f.shake.emit(5.0)
 	else:
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)

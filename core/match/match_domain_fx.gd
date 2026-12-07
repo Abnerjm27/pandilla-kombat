@@ -9,12 +9,13 @@ static func run(mc: Node2D, f: Fighter) -> void:
 	if is_instance_valid(f.opp):
 		var dx := f.opp.position.x - f.position.x
 		var facing_away := absf(dx) > 12.0 and (f.facing != (1 if dx >= 0.0 else -1))
-		var tp_evaded := f.opp.ghost or ((not f.opp.is_cpu) and f.opp.tp_evade_win > 0.0)
+		var tp_behind_active := (not f.opp.is_cpu) and f.opp.tp_evade_win > 0.0 and facing_away
+		var tp_evaded := f.opp.ghost or tp_behind_active
 		var pre_blocked := (not f.opp.is_cpu) and f.opp.is_blocking() and f.opp._parry_window > 0.0
-		if facing_away:
+		if tp_evaded:
+			skip_combo_reason = "¡ESQUIVE TELETRANSPORTE!" if (f.opp.ghost or f.opp.tp_evade_win > 0.0) else "¡DOMINIO SIN AGARRE!"
+		elif facing_away:
 			skip_combo_reason = "¡DOMINIO SIN AGARRE!"
-		elif tp_evaded:
-			skip_combo_reason = "¡ESQUIVE TELETRANSPORTE!"
 		elif pre_blocked:
 			skip_combo_reason = "¡BLOQUEO JUSTO A TIEMPO!"
 	mc.mode = mc.M.DOMAIN
@@ -155,6 +156,14 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		f.pose_text = "¡CORTE FINAL!"
 		f.pose_timer = 0.75
 		mc.hud.banner("AULA 404 · CORTE FINAL", Color("ef4444"), "¡Reloj a cero, sello carmesí y examen definitivo!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		f.set_aura_state(true, true)
+		_apply_domain_transform_frames(f)
+	elif f.data.id == "c18":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡KERNEL PANIC!"
+		f.pose_timer = 0.75
+		mc.hud.banner("KERNEL PANIC 0x00", Color("22c55e"), "¡Producción viernes 5 PM — sin backup ni rollback!", 0.7)
 		await mc.get_tree().create_timer(0.65).timeout
 		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)

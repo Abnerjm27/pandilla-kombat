@@ -8,7 +8,7 @@ static var _cache: Array = []
 
 static func get_all() -> Array:
 	if _cache.is_empty():
-		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12(), _c13(), _c14(), _c15(), _c16(), _c17()]
+		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12(), _c13(), _c14(), _c15(), _c16(), _c17(), _c18()]
 	return _cache
 
 
@@ -136,6 +136,7 @@ static func _c1() -> CharacterData:
 		"c15": "Miss, hoy le sustento todo... ¡hasta en inglés si toca!",
 		"c16": "Rrota, baja ese frío que me congelas el teclado.",
 		"c17": "El Parcial, ni con ese reloj de arena nos vas a rajar hoy.",
+		"c18": "El Bug, saca ese NullPointer de mi repo que voy con git revert.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -216,6 +217,7 @@ static func _c2() -> CharacterData:
 		"c15": "Miss, sorry... pero hoy la casa apuesta fuerte y en inglés.",
 		"c16": "Rrota, muy frío y todo, pero aquí el 16 también quema.",
 		"c17": "El Parcial, hoy apuesto el semestre entero a que saco 16 sobre 10.",
+		"c18": "El Bug, tus pantallazos azules no ganan ni contra un 16 de mano.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 22.0
@@ -285,6 +287,7 @@ static func _c3() -> CharacterData:
 		"c15": "Miss English! Watch out que hoy vine con moto y en inglés.",
 		"c16": "Rrota, traes hielo y yo traigo llantas calientes.",
 		"c17": "El Parcial, ¡ni pienses que ese bolígrafo rojo me alcanza en moto!",
+		"c18": "El Bug, acelero más rápido que tu bucle infinito en producción.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 22.0
@@ -355,6 +358,7 @@ static func _c4() -> CharacterData:
 		"c15": "Miss, excuse me! Hoy Amor y yo le debatimos hasta en inglés.",
 		"c16": "Rrota, con un par de argumentos te derrito ese cero absoluto.",
 		"c17": "El Parcial, aquí no se reprueba con argumentos sólidos y labia.",
+		"c18": "El Bug, hasta un Kernel Panic se rinde ante un buen discurso.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -416,6 +420,7 @@ static func _c5() -> CharacterData:
 		"c15": "¡Miss, no me saque pop quiz ahora que apenas estoy calentando!",
 		"c16": "Rrota, qué envidia esa calma tuya... ¡y qué frío hace!",
 		"c17": "¡Ay no, otro parcial sorpresa! ¡Sálvame estrés morado!",
+		"c18": "¡Viernes 5 PM y salió otro bug en producción! ¡Me va a dar algo!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 56.0
@@ -487,6 +492,7 @@ static func _c6() -> CharacterData:
 		"c15": "Miss, hoy sí aprendo inglés... ¡pero después de este brindis!",
 		"c16": "Rrota, préstame ese hielo para enfriar el trago pues.",
 		"c17": "El Parcial, ¿cómo que examen hoy si todavía tengo guayabo?",
+		"c18": "El Bug, ese error 404 parece mi cuenta bancaria después de la rumba.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 56.0
@@ -558,6 +564,7 @@ static func _c7() -> CharacterData:
 		"c15": "Colega de Inglés, ¡hoy mezclamos algoritmos con verbos irregulares!",
 		"c16": "Rrota, silencio absoluto en clase y lógica fría — ¡excelente!",
 		"c17": "El Parcial, calma: el verdadero jefe del examen en clase soy yo.",
+		"c18": "El Bug, ¿quién subió código sin probar? Hoy depuramos a punta de golpes.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 56.0
@@ -628,6 +635,7 @@ static func _c8() -> CharacterData:
 		"c15": "Miss, ¡tómese un tinto bien cargado antes de empezar el pop quiz!",
 		"c16": "Rrota, ¿hoy prefieres granizado de café o espresso caliente?",
 		"c17": "El Parcial, ¿un espresso doble mientras nos calificas suavecito?",
+		"c18": "El Bug, ni con tres cafés arreglas ese código en viernes por la tarde.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -701,6 +709,7 @@ static func _c9() -> CharacterData:
 		"c15": "Miss, ¡subamos el beat en clase de inglés! Showtime!",
 		"c16": "Rrota, este ritmo ochentoso derrite hasta un glaciar.",
 		"c17": "El Parcial, ¡ponle pausa a ese reloj que apenas voy por la pregunta 1!",
+		"c18": "El Bug, dale F5 al servidor que la fiesta sigue al ritmo disco.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -768,6 +777,7 @@ static func _c10() -> CharacterData:
 		"c15": "Miss, hoy los estudiantes practican lógica y speaking al tiempo.",
 		"c16": "Rrota, buena sangre fría... perfecta para depurar sin estrés.",
 		"c17": "El Parcial, veamos si tu rúbrica aguanta un análisis sin errores.",
+		"c18": "El Bug, hoy sí encapsulo tus excepciones en un try-catch definitivo.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -833,6 +843,7 @@ static func _c11() -> CharacterData:
 		"c15": "Miss, ¡no pain, no gain! Aprendimos bien esa frase en clase.",
 		"c16": "Rrota, ni el cero absoluto frena estas piernas en el gym.",
 		"c17": "El Parcial, hoy cargo este 0.0 en press banca hasta volverlo 5.0.",
+		"c18": "El Bug, tanta pantalla azul y cero fuerza física en los brazos.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -898,6 +909,7 @@ static func _c12() -> CharacterData:
 		"c15": "Miss, my homework? Qué pereza... mejor lo resumimos en dos líneas.",
 		"c16": "Rrota, ese aire acondicionado tuyo invita a echar siesta.",
 		"c17": "El Parcial, qué pereza otro examen... mejor déjame dormir 5 minutos.",
+		"c18": "El Bug, reinicia esa cosa mañana que hoy quiero dormir.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -964,6 +976,7 @@ static func _c13() -> CharacterData:
 		"c15": "Miss, hoy traemos energía al 100%... ¡let's go sin excusas!",
 		"c16": "Rrota, qué buena ruta nevada armaste — ¡a correr sin excusas!",
 		"c17": "El Parcial, sin excusas en el Aula 404 — hoy coronamos esa nota.",
+		"c18": "El Bug, sin excusas en el log: te arreglo a golpes y listo.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1030,6 +1043,7 @@ static func _c14() -> CharacterData:
 		"c15": "Miss, ¡time to drop the beat! Vamos a darle con estilo.",
 		"c16": "Rrota, buenas gafas... veamos si tu hielo vibra en frecuencia 39.",
 		"c17": "El Parcial, esa tinta carmesí tuya combina con la frecuencia 39.",
+		"c18": "El Bug, ese glitch tuyo suena bien sobre un bajo sintético en 39.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1096,6 +1110,7 @@ static func _c15() -> CharacterData:
 		"c14": "Sergio! Cool glasses and nice vibe — show me your English beat!",
 		"c16": "Rrota! So calm and cold today... let's melt that ice with Speaking!",
 		"c17": "El Parcial! Time is ticking — let's see your score in English too!",
+		"c18": "El Bug! Stop crashing the class — today we fix every error!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1162,6 +1177,7 @@ static func _c16() -> CharacterData:
 		"c14": "Sergio, frecuencia limpia... veamos si resuena en hielo sólido.",
 		"c15": "Miss, break time — hoy la clase se congela un momento.",
 		"c17": "El Parcial, ese reloj tuyo tampoco late cuando congelo el aula.",
+		"c18": "El Bug, bajo cero ningún servidor se calienta ni falla.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1228,6 +1244,7 @@ static func _c17() -> CharacterData:
 		"c14": "Sergio, silencio total en el Aula 404... corre el reloj.",
 		"c15": "Miss, ni en inglés te libras de esta rúbrica.",
 		"c16": "Rrota, mantén esa sangre fría... vas a necesitarla aquí.",
+		"c18": "El Bug, ni tus excepciones sin capturar salvan el examen final.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1257,6 +1274,73 @@ static func _c17() -> CharacterData:
 	d.moves["sc"] = sc
 	var sd := _mv("sd", 0, 12, 1, 22, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
 	sd.effect = "hourglass_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+## El Bug ("Kernel Panic 0x00"): espectro de error en producción; cubos NullPointer, Memory Leak y pantalla azul BSOD.
+static func _c18() -> CharacterData:
+	var d := _make("c18", "El Bug", Color("0b132b"), Color("22c55e"), 990.0, 394.0, 0.80, 1.01, 1.04,
+		"Segmentation Fault", {
+			"name": "Kernel Panic 0x00", "tagline": "¡Error en producción viernes 5 PM — sin backup ni rollback!",
+			"duration": 12.0, "dmg_mult": 1.56, "speed_mult": 1.40,
+			"combo": _dcombo(["Sin Backup", "¡NullPointer!", "Memory Leak", "Loop Infinito",
+				"Merge Conflict", "Pantallazo Azul", "Rollback Fallido", "¡KERNEL PANIC!"], 27.0, 112.0),
+			"palette": {"shape": "grid", "layers": "res://assets/stages/el_bug_domain", "sky_top": Color("050b1c"), "sky_bot": Color("0b2466"),
+				"far": Color("0f172a"), "mid": Color("0284c7"), "near": Color("090d16"),
+				"floor": Color("111827"), "accent": Color("22c55e")}})
+	d.exclude_from_story = true
+	d.fatality_style = "segfault_crash"
+	d.sprite_dir = "el_bug"
+	d.intro_line = "¡En mi máquina sí compilaba! Lástima que hoy peleamos en producción."
+	d.intro_vs = {
+		"c1": "Abner, ¿quién despliega a producción un viernes a las 5? Aquí nací yo.",
+		"c2": "Juls, tus 16 cartas tienen un bug de índice fuera de rango hoy.",
+		"c3": "David, sin frenos y sin try-catch... directo al pantallazo azul.",
+		"c4": "Miguel, mucha labia, pero esa promesa viene sin .catch().",
+		"c5": "Negro, respira hondo que el servidor acaba de reiniciar tres veces.",
+		"c6": "El Virgen, ni el mejor café arregla este Memory Leak.",
+		"c7": "Profe Cristian, ¡me pilló sin comentarios ni tests unitarios!",
+		"c8": "Carito, sirve otro espresso doble porque hoy toca depurar de madrugada.",
+		"c9": "Ronald, la pista disco se quedó pegada en un loop infinito.",
+		"c10": "Profe Fabian, ¿esto era variable global o referencia nula? Ya explotó.",
+		"c11": "Santiago, levantas pesas de hierro, pero no levantas este servicio caído.",
+		"c12": "Borrego, despierta que se cayó el backend otra vez.",
+		"c13": "Wilson, sin excusas en el log: el stack trace apunta directo a ti.",
+		"c14": "Sergio, tu frecuencia 39 entró en buffer overflow.",
+		"c15": "Miss English, today's error message only says FATAL EXCEPTION.",
+		"c16": "Rrota, hasta tu cero absoluto se congela cuando salta el Kernel Panic.",
+		"c17": "El Parcial, tú tumbas el promedio... y yo tumbo el servidor del aula.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 56.0
+	sa.startup = 8
+	sa.active = 1
+	sa.recovery = 17
+	sa.proj_speed = 820.0
+	sa.proj_text = "¡NULLPOINTER!"
+	sa.size = Vector2(124, 92)
+	sa.offset = Vector2(0, -112)
+	sa.knockback = 270.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 116.0
+	sb.startup = 13
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 860.0
+	sb.proj_text = "¡STACK OVERFLOW!"
+	sb.size = Vector2(162, 132)
+	sb.offset = Vector2(0, -112)
+	sb.knockback = 435.0
+	sb.launch = 620.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 12, 1, 19, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "bug_hotfix"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 21, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "memory_leak_trap"
 	d.moves["sd"] = sd
 	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
 	return d

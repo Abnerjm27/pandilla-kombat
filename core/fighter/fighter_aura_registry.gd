@@ -19,6 +19,7 @@ const SergioAuraClass := preload("res://core/combat/sergio_aura.gd")
 const MissEnglishAuraClass := preload("res://core/combat/miss_english_aura.gd")
 const RrotaAuraClass := preload("res://core/combat/rrota_aura.gd")
 const ElParcialAuraClass := preload("res://core/combat/el_parcial_aura.gd")
+const ElBugAuraClass := preload("res://core/combat/el_bug_aura.gd")
 
 const CONFIGS := {
 	"c1": {
@@ -155,6 +156,14 @@ const CONFIGS := {
 		"buff_timer": "coffee_time",
 		"domain_dir": "el_parcial_domain",
 		"merge_base": true,
+		"keep_after_domain": true,
+	},
+	"c18": {
+		"script": ElBugAuraClass,
+		"mode_prop": "kernel_panic_mode",
+		"buff_timer": "coffee_time",
+		"domain_dir": "el_bug_domain",
+		"merge_base": false,
 		"keep_after_domain": true,
 	},
 }

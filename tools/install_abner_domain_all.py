@@ -22,7 +22,7 @@ TARGET_STAND_H = 448.0  # Matches abner/idle (445..460 px)
 TARGET_CROUCH_H = 370.0
 
 DOMAIN_SHEETS = [
-    ("idle", "Character_animation_sprite_sheet*64160e70.jpg", True),
+    ("idle", "Character_transformation_sprite_*67657060.jpg", True),
     ("walk", "Character_walking_animation_spri*61113eb9.jpg", False),
     ("crouch", "Assassin_crouching_sprite_sheet_*8f67950b.jpg", False),
     ("jump", "Character_sprite_sheet_jump_anim*c874d7f6.jpg", False),
@@ -34,7 +34,7 @@ DOMAIN_SHEETS = [
     ("sweep", "Assassin_performing_sweep_kick_a*8b3b04d3.jpg", True),
     ("air", "Assassin_airborne_diving_kick_sp*560ebeb5.jpg", False),
     ("block", "Assassin_blocking_with_cyber_shield_3c045a4d.jpg", False),
-    ("hitstun", "Character_transformation_sprite_*67657060.jpg", True),
+    ("hitstun", "Character_animation_sprite_sheet*64160e70.jpg", True),
     ("ko", "Character_knockout_animation_spr*d3e77c44.jpg", False),
     ("espresso", "Character_performing_combat_anim*75bf3eb4.jpg", False),
     ("cast_sudo", "Assassin_throwing_digital_energy*19d437da.jpg", False),

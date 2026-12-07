@@ -387,7 +387,7 @@ static func run(t: SceneTree) -> void:
 	var arc_tower: Node = load("res://scenes/arcade_tower.tscn").instantiate()
 	t.root.add_child(arc_tower)
 	await t._frames(4)
-	var arc_tower_ok: bool = (arc_tower._floor_panels.size() == 8 and not arc_tower._victory_overlay.visible and arc_tower._rival_ally_anchor.visible and arc_tower._btn_fight is TextureButton and arc_tower._btn_new_tower is TextureButton and arc_tower._btn_main_menu is TextureButton and str(arc_tower._get_preview_sprite_dir(Roster.by_id("c1"))).ends_with("_domain"))
+	var arc_tower_ok: bool = (arc_tower._floor_panels.size() == 8 and not arc_tower._victory_overlay.visible and arc_tower._rival_ally_anchor.visible and arc_tower._p1_rig != null and arc_tower._rival_rig != null and arc_tower._rival_ally_rig != null and arc_tower._btn_fight is TextureButton and arc_tower._btn_new_tower is TextureButton and arc_tower._btn_main_menu is TextureButton and str(arc_tower._get_preview_sprite_dir(Roster.by_id("c1"))).ends_with("_domain"))
 	t._check(arc_tower_ok, "ArcadeTower usa botones gráficos, formas transformadas y muestra al aliado rival en 2v2")
 	arc_tower.queue_free()
 	await t._frames(2)

@@ -89,6 +89,8 @@ static func play(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		await _absolute_zero(mc, w, l)
 	elif w.data.fatality_style == "final_verdict":
 		await _final_verdict(mc, w, l)
+	elif w.data.fatality_style == "segfault_crash":
+		await _segfault_crash(mc, w, l)
 	else:
 		var n := 7
 		for i in n:
@@ -141,6 +143,7 @@ static func _profe_fail(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	await mc.get_tree().create_timer(0.45).timeout
 
 
+
 ## Fatality de Carito ("Nueve Vidas en Taza"): 9 michis arañan en ráfaga y remata con arte latte gigante.
 static func _cat_barista(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	w.scripted_anim = "espresso"
@@ -164,6 +167,7 @@ static func _cat_barista(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	explode(mc, l)
 	w.set_aura_state(false)
 	await mc.get_tree().create_timer(0.45).timeout
+
 
 
 ## Fatality de Ronald ("Último Baile Mortal"): luces 80s, pasos disco y explosión de bola de espejos.
@@ -191,6 +195,7 @@ static func _disco_fever(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	await mc.get_tree().create_timer(0.45).timeout
 
 
+
 static func _mugetsu_final(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	w.scripted_anim = "espresso"
 	w.pose_text = "VACÍO FINAL..."
@@ -214,6 +219,7 @@ static func _mugetsu_final(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	explode(mc, l)
 	w.set_aura_state(false)
 	await mc.get_tree().create_timer(0.45).timeout
+
 
 
 static func _titan_smash(mc: Node2D, w: Fighter, l: Fighter) -> void:
@@ -241,6 +247,7 @@ static func _titan_smash(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	await mc.get_tree().create_timer(0.45).timeout
 
 
+
 static func _angel_judgment(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	w.scripted_anim = "espresso"
 	w.pose_text = "¡AMÉN!"
@@ -264,6 +271,7 @@ static func _angel_judgment(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	explode(mc, l)
 	w.set_aura_state(false)
 	await mc.get_tree().create_timer(0.45).timeout
+
 
 
 static func _summit_rush(mc: Node2D, w: Fighter, l: Fighter) -> void:
@@ -291,6 +299,7 @@ static func _summit_rush(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	await mc.get_tree().create_timer(0.45).timeout
 
 
+
 static func _requiem_39(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	w.scripted_anim = "espresso"
 	w.pose_text = "¡RÉQUIEM 39!"
@@ -314,6 +323,7 @@ static func _requiem_39(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	explode(mc, l)
 	w.set_aura_state(false)
 	await mc.get_tree().create_timer(0.45).timeout
+
 
 
 static func _final_oral_exam(mc: Node2D, w: Fighter, l: Fighter) -> void:
@@ -341,6 +351,7 @@ static func _final_oral_exam(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	await mc.get_tree().create_timer(0.45).timeout
 
 
+
 static func _absolute_zero(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	w.scripted_anim = "espresso"
 	w.pose_text = "¡CERO ABSOLUTO!"
@@ -366,6 +377,7 @@ static func _absolute_zero(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	await mc.get_tree().create_timer(0.45).timeout
 
 
+
 static func _final_verdict(mc: Node2D, w: Fighter, l: Fighter) -> void:
 	w.scripted_anim = "espresso"
 	w.pose_text = "¡REPROBADO!"
@@ -386,6 +398,38 @@ static func _final_verdict(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		await mc.get_tree().create_timer(0.22).timeout
 	l.state = Fighter.S.KO
 	Sfx.play("ko")
+	explode(mc, l)
+	w.set_aura_state(false)
+	await mc.get_tree().create_timer(0.45).timeout
+
+
+
+static func _segfault_crash(mc: Node2D, w: Fighter, l: Fighter) -> void:
+	w.scripted_anim = "espresso"
+	w.pose_text = "¡KERNEL PANIC!"
+	w.pose_timer = 1.4
+	w.set_aura_state(true, true)
+	mc.create_tween().tween_property(mc.overlay, "color", Color(0.02, 0.08, 0.22, 0.85), 0.35)
+	mc.hud.banner("SEGMENTATION FAULT", Color("22c55e"), "0x0000DEAD · ¡Core dumped en producción!", 1.0)
+	await mc.get_tree().create_timer(0.55).timeout
+	var steps := ["¡NULL POINTER!", "¡STACK OVERFLOW!", "¡MEMORY LEAK!", "¡0x0000DEAD!", "¡CORE DUMPED!"]
+	for i in 5:
+		if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(w) or not is_instance_valid(l):
+			return
+		w.scripted_anim = ["l1", "l2", "heavy", "cast_sudo"][i % 4]
+		l.flash = 1.0
+		l.vel.y = -250.0
+		var col := Color("0ea5e9") if i >= 3 else Color("22c55e")
+		mc._on_spark(l.position + Vector2(randf_range(-42, 42), -130), steps[i % steps.size()], col)
+		BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 18, col)
+		Sfx.play("hit_heavy")
+		mc.shake_amt = 14.0 + float(i) * 2.5
+		await mc.get_tree().create_timer(0.22).timeout
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(w) or not is_instance_valid(l):
+		return
+	l.state = Fighter.S.KO
+	Sfx.play("ko")
+	BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 70, Color("22c55e"))
 	explode(mc, l)
 	w.set_aura_state(false)
 	await mc.get_tree().create_timer(0.45).timeout

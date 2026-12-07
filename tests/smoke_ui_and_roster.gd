@@ -653,7 +653,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var story_ids := []
 	for sc_c: CharacterData in Roster.get_story_roster():
 		story_ids.append(sc_c.id)
-	t._check(Roster.get_all().size() == 17 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids) and not ("c16" in story_ids) and not ("c17" in story_ids), "Wilson (c13), Sergio (c14), Miss English (c15), Rrota (c16) y El Parcial (c17) entran en plantel general (17) pero quedan fuera de Modo Historia (12)")
+	t._check(Roster.get_all().size() == 18 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids) and not ("c16" in story_ids) and not ("c17" in story_ids) and not ("c18" in story_ids), "Wilson (c13)..El Bug (c18) entran en plantel general (18) pero quedan fuera de Modo Historia (12)")
 	gs.p1_id = "c13"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -771,7 +771,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	await t._frames(3)
 
 	# --- Rrota ("Cero Absoluto", c16) ---
-	t._check(Roster.get_all().size() == 17 and Roster.get_story_roster().size() == 12, "Roster incluye 17 luchadores (Rrota c16 y El Parcial c17 fuera de Modo Historia)")
+	t._check(Roster.get_all().size() == 18 and Roster.get_story_roster().size() == 12, "Roster incluye 18 luchadores (c13..c18 fuera de Modo Historia)")
 	gs.p1_id = "c16"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -854,4 +854,49 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	await m_ep._do_fatality(pep, oppep)
 	t._check(not oppep.visible and int(m_ep.mode) == m_ep.M.OVER, "Remate de El Parcial 'Sentencia de Aula 404' completa")
 	m_ep.queue_free()
+	await t._frames(3)
+
+	# --- El Bug ("Kernel Panic 0x00", c18) ---
+	gs.p1_id = "c18"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_bug: Node = load("res://scenes/match.tscn").instantiate()
+	m_bug.skip_intro = true
+	t.root.add_child(m_bug)
+	await t._frames(100)
+	var pbug: Fighter = m_bug.f1
+	var oppbug: Fighter = m_bug.f2
+	pbug.position.x = -120.0
+	oppbug.position.x = 120.0
+	t._check(pbug.rig != null and pbug._domain_frames != null and pbug.active_aura != null and pbug.active_aura.z_index == -1 and pbug._base_frames.has_animation("throw") and pbug._domain_frames.has_animation("throw"), "El Bug carga sprites base, Transformación Kernel Panic 0x00, throw y ElBugAura detrás")
+	pbug.hp = 890.0
+	pbug.trigger_special_effect("bug_hotfix")
+	t._check(pbug.hp > 890.0 and pbug.coffee_time > 0.0 and bool(pbug.active_aura.get("active")) and not pbug.is_aura_domain_mode(), "El Bug 'Hotfix Overclock' cura, da velocidad y activa ElBugAura base detrás")
+	var hp_bug0: float = oppbug.hp
+	pbug.start_attack("sa")
+	await t._frames(40)
+	t._check(oppbug.hp < hp_bug0, "El Bug '¡NullPointer!' proyectil cubo ERR/404 impacta al rival (%.0f -> %.0f)" % [hp_bug0, oppbug.hp])
+	oppbug.meter = 100.0
+	var hp_bug1: float = oppbug.hp
+	pbug.start_attack("sb")
+	await t._frames(40)
+	t._check(oppbug.hp < hp_bug1 and oppbug.meter <= 92.5, "El Bug '¡Stack Overflow!' orbe FATAL impacta y quema barra rival (%.0f -> %.0f, meter %.1f)" % [hp_bug1, oppbug.hp, oppbug.meter])
+	oppbug.meter = 100.0
+	var hp_bug2: float = oppbug.hp
+	pbug.start_attack("sd")
+	await t._frames(15)
+	oppbug.position.x = pbug.position.x + 190.0
+	await t._frames(20)
+	t._check(oppbug.hp < hp_bug2 and oppbug.meter <= 82.5, "El Bug 'Memory Leak' trampa detona, daña y drena 18%% de barra rival (%.0f -> %.0f, meter %.1f)" % [hp_bug2, oppbug.hp, oppbug.meter])
+	pbug.meter = 100.0
+	pbug.start_domain()
+	t._check(pbug.domain_on and bool(pbug.active_aura.get("active")) and pbug.is_aura_domain_mode() and pbug.rig.sprite_frames == pbug._domain_frames and ResourceLoader.exists("res://assets/stages/el_bug_domain/sky.png") and ResourceLoader.exists("res://assets/stages/el_bug_domain/floor.png"), "Dominio de El Bug 'Kernel Panic 0x00' activa transformación, aura y escenario")
+	pbug.end_domain()
+	t._check(not pbug.domain_on and pbug.transform_time > 0.0 and pbug.rig.sprite_frames == pbug._domain_frames and pbug.is_aura_domain_mode(), "El Bug mantiene Transformación Kernel Panic tras acabar dominio (%.1fs)" % pbug.transform_time)
+	t._check(not MatchIntro.find_intro_video("el_bug").is_empty() and not MatchIntro.find_domain_video("el_bug").is_empty() and not MatchIntro.find_fatality_video("el_bug", false).is_empty() and not MatchIntro.find_fatality_video("el_bug", true).is_empty(), "Videos de El Bug instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_bug.mode = m_bug.M.FINISH
+	oppbug.visible = true
+	await m_bug._do_fatality(pbug, oppbug)
+	t._check(not oppbug.visible and int(m_bug.mode) == m_bug.M.OVER, "Remate de El Bug 'Segmentation Fault' completa")
+	m_bug.queue_free()
 	await t._frames(3)

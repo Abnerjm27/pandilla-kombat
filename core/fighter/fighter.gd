@@ -90,7 +90,9 @@ var _base_frames: SpriteFrames = null
 var _domain_frames: SpriteFrames = null
 var transform_time: float = 0.0
 var domain_invuln: bool = false
+const GUARD_BREAK_COOLDOWN := 2.3
 var ranged_cd: float = 0.0
+var guard_break_cd: float = 0.0
 var _parry_window: float = 0.0
 var _prev_block_in: bool = false
 var _gs_cache: Node = null
@@ -200,6 +202,7 @@ func reset_round(x: float, face: int) -> void:
 	tp_cd = 0.0
 	tp_evade_win = 0.0
 	ranged_cd = 0.0
+	guard_break_cd = 0.0
 	coffee_time = 0.0
 	curse_16_time = 0.0
 	fusion_16_active = false
@@ -306,6 +309,7 @@ func _tick(delta: float) -> void:
 	sf += spd_mult()
 	tp_cd = maxf(0.0, tp_cd - delta)
 	ranged_cd = maxf(0.0, ranged_cd - delta)
+	guard_break_cd = maxf(0.0, guard_break_cd - delta)
 	var blk_now := _in_block() or (_in_axis_h() * float(facing) < -0.5)
 	if blk_now and not _prev_block_in and grounded():
 		var gs_node := _get_gs()
@@ -479,7 +483,8 @@ func _try_attacks(down: bool) -> bool:
 	if ib.pressed_within("heavy", 10):
 		ib.consume("heavy")
 		var h_dir := int(roundf(_in_axis_h())) * facing
-		if not down and h_dir > 0 and data.moves.has("guard_break"):
+		if not down and h_dir > 0 and guard_break_cd <= 0.0 and data.moves.has("guard_break"):
+			guard_break_cd = GUARD_BREAK_COOLDOWN
 			start_attack("guard_break")
 			spark.emit(position + Vector2(facing * 35.0, -135.0), "¡ROMPEGUARDIA!", Color("ff7b00"))
 			return true
@@ -740,6 +745,9 @@ func take_hit(by: Fighter, a: AttackData, is_ranged: bool = false) -> bool:
 		connected = true
 		if valid_by and by.data != null and by.data.id in ["c16", "c17"] and (by.domain_on or by.transform_time > 0.0) and a.key in ["l3", "heavy", "sweep", "guard_break"]:
 			slow_time = maxf(slow_time, 1.5 if by.data.id == "c16" else 1.35)
+		elif valid_by and by.data != null and by.data.id == "c18" and (by.domain_on or by.transform_time > 0.0) and a.key in ["heavy", "sweep", "guard_break"]:
+			meter = maxf(0.0, meter - 6.0)
+			by.spark.emit(at + Vector2(0, -35), "-6% BARRA", Color("22c55e"))
 		dmg *= maxf(0.28, 1.0 - 0.10 * combo_taken)
 		combo_taken += 1
 		state = S.HITSTUN

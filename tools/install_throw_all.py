@@ -22,8 +22,8 @@ BASELINE = 488
 THROW_MAP = {
     # Formas Base (12)
     "abner": "Young_man_throwing_heavy_object_7377277f.jpg",
-    "juls": "Man_throwing_object_sprite_sheet_f0f2a86c.jpg",
-    "david": "Man_throwing_object_sprite_sheet_e3883419.jpg",
+    "juls": "Man_throwing_object_sprite_sheet_e3883419.jpg",
+    "david": "Man_throwing_object_sprite_sheet_f0f2a86c.jpg",
     "miguel": "Young_man_lifting_invisible_object_cdc1c326.jpg",
     "negro": "Man_throwing_heavy_object_sprite*fa894010.jpg",
     "cetina": "Young_man_throwing_object_animation_8cd825f8.jpg",

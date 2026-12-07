@@ -577,4 +577,67 @@ static func run(t: SceneTree) -> Dictionary:
 
 	t._check(single_gravity_ok and reset_clean_ok and michi_air_ok, "Regresión Combate: HITSTUN sin doble gravedad, reset_round limpia auras c8-c15/timers y MichiTrap ignora en el aire")
 	t._check(aura_reg_ok and trap_base_ok and aura_pose_ok, "Modularización Fighter: FighterAuraRegistry cubre c1..c15, trampas heredan FloorTrapBase y auras adaptan pose")
+
+	# Regresión: Cooldown 2.3s del Rompeguardia (en cooldown tira heavy normal y luego vuelve a permitirlo)
+	p7.reset_round(-120.0, 1)
+	p7.is_cpu = true
+	p7._ai_h = 1.0
+	p7.ib.inject("heavy")
+	p7._try_attacks(false)
+	var gb_first_ok := (p7.atk != null and p7.atk.key == "guard_break" and absf(p7.guard_break_cd - 2.3) < 0.05)
+	p7.state = Fighter.S.IDLE
+	p7.atk = null
+	p7.ib.inject("heavy")
+	p7._try_attacks(false)
+	var gb_cd_blocks_ok := (p7.atk != null and p7.atk.key == "heavy" and p7.guard_break_cd > 2.0)
+	p7.guard_break_cd = 0.0
+	p7.state = Fighter.S.IDLE
+	p7.atk = null
+	p7.ib.inject("heavy")
+	p7._try_attacks(false)
+	var gb_ready_again_ok := (p7.atk != null and p7.atk.key == "guard_break")
+	p7.is_cpu = false
+	p7._ai_h = 0.0
+	t._check(gb_first_ok and gb_cd_blocks_ok and gb_ready_again_ok, "Cooldown 2.3s en Rompeguardia evita spam y vuelve a habilitarlo al expirar")
+
+	# Regresión: Teletransporte frente al rival SÍ recibe primer combo del Dominio; atrás SÍ lo esquiva
+	m_profe.mode = m_profe.M.FIGHT
+	p7.setup(Roster.by_id("c1"), 1, float(m_profe.GROUND_Y), float(m_profe.STAGE_HALF))
+	opp7.setup(Roster.by_id("c2"), 2, float(m_profe.GROUND_Y), float(m_profe.STAGE_HALF))
+	p7.opp = opp7
+	opp7.opp = p7
+	p7.reset_round(140.0, 1)
+	opp7.reset_round(240.0, -1)
+	opp7.is_cpu = false
+	opp7.ghost = false
+	opp7.tp_evade_win = 0.25  # Reapareció AL FRENTE (e.g. por esquina): debe recibir el combo
+	opp7._parry_window = 0.0
+	p7.meter = 100.0
+	var hp_front_before := opp7.hp
+	m_profe._on_domain_requested(p7)
+	var w_dom := 0
+	while int(m_profe.mode) != 1 and w_dom < 60:
+		await t._frames(10)
+		w_dom += 1
+	var tp_front_hit_ok := (opp7.hp < hp_front_before - 50.0)
+	p7.end_domain()
+	await t._frames(5)
+	m_profe.mode = m_profe.M.FIGHT
+	p7.reset_round(140.0, 1)
+	opp7.reset_round(40.0, 1)  # Reapareció DETRÁS del atacante con tp_evade_win activo: debe anular el combo
+	opp7.is_cpu = false
+	opp7.ghost = false
+	opp7.tp_evade_win = 0.25
+	p7.meter = 100.0
+	var hp_back_before := opp7.hp
+	m_profe._on_domain_requested(p7)
+	w_dom = 0
+	while int(m_profe.mode) != 1 and w_dom < 45:
+		await t._frames(10)
+		w_dom += 1
+	var tp_back_evade_ok := (is_equal_approx(opp7.hp, hp_back_before) and int(m_profe.mode) == 1)
+	p7.end_domain()
+	await t._frames(5)
+	t._check(tp_front_hit_ok and tp_back_evade_ok, "Teletransporte en Dominio: al frente recibe primer combo, atrás lo anula")
+
 	return {"m_profe": m_profe, "p7": p7, "opp7": opp7}

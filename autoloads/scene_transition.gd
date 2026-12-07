@@ -94,6 +94,11 @@ func change_scene(path: String) -> void:
 		tw_bar.tween_property(_progress_bar, "value", 100.0, 0.08)
 		await tw_bar.finished
 
+	if path != "res://scenes/match.tscn":
+		SpriteRig.clear_menu_caches()
+		SpriteRig.prune_frames_cache([])
+		VfxCacheClass.clear_combat_caches()
+
 	get_tree().paused = false
 	if target_scene != null:
 		get_tree().change_scene_to_packed(target_scene)
@@ -102,10 +107,6 @@ func change_scene(path: String) -> void:
 
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if path != "res://scenes/match.tscn":
-		SpriteRig.clear_menu_caches()
-		SpriteRig.prune_frames_cache([])
-		VfxCacheClass.clear_combat_caches()
 
 	var tw_out := create_tween()
 	tw_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)

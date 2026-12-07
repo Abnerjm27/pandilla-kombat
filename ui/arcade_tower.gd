@@ -241,8 +241,9 @@ func _mount_fighters() -> void:
 func _request_rig(slot_key: String, sprite_dir: String) -> void:
 	if sprite_dir.is_empty():
 		return
-	if SpriteRig.has_preview_cache(sprite_dir):
-		_attach_rig_to(slot_key, SpriteRig.get_preview_frames(sprite_dir))
+	var frames := SpriteRig.get_preview_frames(sprite_dir)
+	if frames != null:
+		_attach_rig_to(slot_key, frames)
 	elif DisplayServer.get_name() != "headless":
 		_pending_dirs[slot_key] = sprite_dir
 		SpriteRig.request_preview_threaded(sprite_dir)
@@ -331,6 +332,7 @@ func _refresh_floor_card() -> void:
 		_rival_name.text = "VS %s + %s" % [rival.display_name.to_upper(), r2.display_name.to_upper()]
 	else:
 		_rival_name.text = "VS %s" % rival.display_name.to_upper()
+	_rival_name.add_theme_font_size_override("font_size", 18 if (GameState.arcade_tag_mode or _rival_name.text.length() > 15) else 24)
 	_rival_name.add_theme_color_override("font_color", rival.accent)
 	_stage_name.text = "Escenario: %s" % _stage_display_name(str(fl.get("stage_layers", "")))
 
