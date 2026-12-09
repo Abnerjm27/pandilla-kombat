@@ -66,7 +66,7 @@ const FLOOR_BOT_Y := 775.0
 const FLOOR_TOP_FRACS := {
 	"borrego_domain": 0.639, "campus_cafe": 0.621, "carito_cafe": 0.620,
 	"carito_domain": 0.672, "cetina_cantina": 0.555, "david_fury": 0.628,
-	"el_parcial_domain": 0.500, "fabian_domain": 0.653, "juls_campus": 0.621,
+	"el_parcial_domain": 0.500, "entrega_final_domain": 0.669, "fabian_domain": 0.653, "juls_campus": 0.621,
 	"mesa_final": 0.679, "miguel_debate": 0.628, "miss_english_domain": 0.500,
 	"negro_stress": 0.606, "profe_domain": 0.642, "profe_lab": 0.556,
 	"ronald_domain": 0.620, "ronald_studio": 0.622, "root_access": 0.601,
@@ -75,10 +75,12 @@ const FLOOR_TOP_FRACS := {
 	"story_abner_cap4": 0.628, "story_abner_cap5": 0.547, "story_abner_cap6": 0.593,
 	"story_abner_cap7": 0.602, "story_abner_cap8": 0.554, "story_abner_cap9": 0.598,
 	"story_abner_cap10": 0.589, "story_abner_cap11": 0.588, "story_abner_cap12": 0.499,
+	"story_abner_p2_entrega": 0.606,
 	"wilson_domain": 0.507,
 }
 const MID_BOUNDS := {
 	"carito_cafe": [0.174, 0.952], "carito_domain": [0.068, 0.924], "david_fury": [0.032, 0.968],
+	"entrega_final_domain": [0.009, 0.770],
 	"juls_campus": [0.560, 0.897], "mesa_final": [0.057, 0.936], "miguel_debate": [0.093, 0.968],
 	"miss_english_domain": [0.113, 0.953], "negro_stress": [0.101, 0.960], "profe_domain": [0.014, 0.687],
 	"profe_lab": [0.000, 0.712], "ronald_domain": [0.022, 0.937], "ronald_studio": [0.453, 0.816],
@@ -86,6 +88,7 @@ const MID_BOUNDS := {
 	"story_abner_cap1": [0.000, 0.942], "story_abner_cap2": [0.242, 0.877], "story_abner_cap3": [0.000, 0.878],
 	"story_abner_cap4": [0.017, 0.958], "story_abner_cap5": [0.081, 0.925], "story_abner_cap7": [0.116, 0.868],
 	"story_abner_cap8": [0.000, 0.896],
+	"story_abner_p2_entrega": [0.049, 0.760],
 }
 const FAR_BOUNDS := {
 	"carito_cafe": [0.098, 0.966], "fabian_domain": [0.143, 0.879], "mesa_final": [0.028, 0.839],
@@ -149,9 +152,10 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 	var is_profe_lab := dir.contains("profe_lab")
 	var is_miss := dir.contains("miss_english_domain")
 	var is_parcial := dir.contains("el_parcial_domain")
+	var is_entrega_dom := dir.contains("entrega_final_domain")
 	var is_ronald_studio := dir.contains("ronald_studio")
 	var is_gym := dir.contains("story_abner_cap10")
-	var center_framed := is_miss or is_parcial or is_profe_dom or is_root or is_profe_lab or is_ronald_studio
+	var center_framed := is_miss or is_parcial or is_entrega_dom or is_profe_dom or is_root or is_profe_lab or is_ronald_studio
 	var stage_key := dir.get_file()
 	var sky_path := "%s/sky.png" % dir if ResourceLoader.exists("%s/sky.png" % dir) else ("%s/sky.jpg" % dir)
 	var floor_path := "%s/floor.png" % dir
@@ -219,7 +223,7 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 		var x_comp := 640.0 * (1.0 - float(d[1])) if center_framed else 0.0
 		sp.position = Vector2(x_comp, d[3])
 		px.add_child(sp)
-		var skip_mirror := (int(d[2]) == -60 and (is_profe_dom or is_profe_lab or is_root)) or ((is_miss or is_parcial or is_ronald_studio) and int(d[2]) in [-60, -80])
+		var skip_mirror := (int(d[2]) == -60 and (is_profe_dom or is_profe_lab or is_root)) or ((is_miss or is_parcial or is_entrega_dom or is_ronald_studio) and int(d[2]) in [-60, -80])
 		_make_seamless_parallax(px, skip_mirror)
 		add_child(px)
 

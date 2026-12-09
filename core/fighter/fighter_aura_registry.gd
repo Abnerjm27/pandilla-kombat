@@ -20,6 +20,7 @@ const MissEnglishAuraClass := preload("res://core/combat/miss_english_aura.gd")
 const RrotaAuraClass := preload("res://core/combat/rrota_aura.gd")
 const ElParcialAuraClass := preload("res://core/combat/el_parcial_aura.gd")
 const ElBugAuraClass := preload("res://core/combat/el_bug_aura.gd")
+const EntregaFinalAuraClass := preload("res://core/combat/entrega_final_aura.gd")
 
 const CONFIGS := {
 	"c1": {
@@ -163,6 +164,14 @@ const CONFIGS := {
 		"mode_prop": "kernel_panic_mode",
 		"buff_timer": "coffee_time",
 		"domain_dir": "el_bug_domain",
+		"merge_base": false,
+		"keep_after_domain": true,
+	},
+	"c19": {
+		"script": EntregaFinalAuraClass,
+		"mode_prop": "deadline_zero_mode",
+		"buff_timer": "coffee_time",
+		"domain_dir": "entrega_final_domain",
 		"merge_base": false,
 		"keep_after_domain": true,
 	},

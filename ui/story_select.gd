@@ -38,6 +38,9 @@ const HEX_H := 118.0
 @onready var _diff_overlay: ColorRect = $DifficultyOverlay
 @onready var _diff_title: Label = $DifficultyOverlay/DiffPanel/DiffTitle
 @onready var _diff_vbox: VBoxContainer = $DifficultyOverlay/DiffPanel/DiffVBox
+@onready var _act_overlay: ColorRect = $ActOverlay
+@onready var _act_title: Label = $ActOverlay/ActPanel/ActTitle
+@onready var _act_vbox: VBoxContainer = $ActOverlay/ActPanel/ActVBox
 
 var _chars: Array = []
 var _cursor_idx: int = 0
@@ -46,9 +49,14 @@ var _hex_materials: Array[ShaderMaterial] = []
 var _card_tags: Array[Label] = []
 var _stat_bars: Dictionary = {}
 var _diff_open: bool = false
+var _act_open: bool = false
+var _selected_route_id: String = ""
 var _diff_buttons: Array[Button] = []
 var _diff_card_ui: Array[Dictionary] = []
+var _act_buttons: Array[Button] = []
+var _act_card_ui: Array[Dictionary] = []
 var _btn_diff_cancel: BaseButton
+var _btn_act_cancel: BaseButton
 
 var _hero_rig: SpriteRig
 var _hero_portrait: Sprite2D
@@ -75,9 +83,10 @@ func _ready() -> void:
 	_btn_volver.pressed.connect(_go_back_to_menu)
 	_fx_canvas.draw.connect(_on_fx_draw)
 
+	var target_hero_id := StoryRoutes.get_route(GameState.story_route_id).get_protagonist_id()
 	for i in _chars.size():
 		var ch: CharacterData = _chars[i]
-		if ch.id == GameState.story_route_id:
+		if ch.id == target_hero_id:
 			_cursor_idx = i
 			break
 	for c: CharacterData in _chars:
@@ -87,7 +96,9 @@ func _ready() -> void:
 
 	_build_stat_bars()
 	_build_roster_grid()
+	_build_act_modal()
 	_build_difficulty_modal()
+	GF.attach_glow(_act_overlay)
 	GF.attach_glow(_diff_overlay)
 	_refresh_hero_stage(false)
 	_refresh_card_highlights()
@@ -102,13 +113,13 @@ func _process(delta: float) -> void:
 		else:
 			_sprite_anchor.position.x = 640.0 + sin(_fx_time * 60.0) * 8.0 * (_shake_time / 0.25)
 
-	if not _diff_open and _cursor_idx >= 0 and _cursor_idx < _cards.size():
+	if not _diff_open and not _act_open and _cursor_idx >= 0 and _cursor_idx < _cards.size():
 		_sparkle_cd -= delta
 		if _sparkle_cd <= 0.0:
 			_sparkle_cd = 0.07
 			_spawn_card_sparkle(_cards[_cursor_idx])
 	GF.step_sparkles(_card_sparkles, delta)
-	if not _diff_open:
+	if not _diff_open and not _act_open:
 		_fx_canvas.queue_redraw()
 
 	if not _pending_preview_dir.is_empty():
@@ -137,6 +148,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_difficulty_modal()
 			get_viewport().set_input_as_handled()
 		return
+	if _act_open:
+		if event.is_action_pressed("ui_cancel"):
+			_close_act_modal()
+			get_viewport().set_input_as_handled()
+		return
 
 	if event.is_action_pressed("ui_cancel"):
 		_go_back_to_menu()
@@ -156,7 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move_cursor(0, 1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
-		_try_open_difficulty()
+		_on_confirm_character()
 		get_viewport().set_input_as_handled()
 
 
@@ -314,7 +330,8 @@ func _build_roster_grid() -> void:
 		tag.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 1.0))
 		tag.add_theme_constant_override("outline_size", 3)
 		if unlocked:
-			tag.text = "★ %d CAP." % total
+			var acts := StoryRoutes.get_acts_for_character(c.id)
+			tag.text = "★ TRILOGÍA" if not acts.is_empty() else ("★ %d CAP." % total)
 			tag.add_theme_color_override("font_color", EMERALD)
 		else:
 			tag.text = "PRÓX."
@@ -324,12 +341,12 @@ func _build_roster_grid() -> void:
 
 		var idx_copy := i
 		card.mouse_entered.connect(func() -> void:
-			if not _diff_open and _cursor_idx != idx_copy:
+			if not _diff_open and not _act_open and _cursor_idx != idx_copy:
 				_set_cursor(idx_copy, true))
 		card.pressed.connect(func() -> void:
-			if not _diff_open:
+			if not _diff_open and not _act_open:
 				_set_cursor(idx_copy, false)
-				_try_open_difficulty())
+				_on_confirm_character())
 
 		_roster_grid.add_child(card)
 		_cards.append(card)
@@ -359,7 +376,7 @@ func _refresh_card_highlights() -> void:
 			tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(card, "scale", target_scale, 0.14)
 			tw.tween_property(card, "self_modulate", target_mod, 0.14)
-		if is_sel and not _diff_open:
+		if is_sel and not _diff_open and not _act_open:
 			for k in 5:
 				_spawn_card_sparkle(card)
 
@@ -442,19 +459,32 @@ func _refresh_hero_stage(animate: bool) -> void:
 	_fighter_domain.text = "DOMINIO · %s\nREMATE · %s" % [dom_name, c.fatality_name.to_upper()]
 
 	if unlocked:
-		_action_prompt.text = "▶ Pulsa [A] o clic para elegir dificultad y jugar."
-		_action_prompt.add_theme_color_override("font_color", EMERALD)
-		_status_badge.text = "★ CAMPAÑA DISPONIBLE · %d CAPÍTULOS" % total
-		_status_badge.add_theme_color_override("font_color", EMERALD)
-		_route_title.text = route.title
-		_route_title.add_theme_color_override("font_color", GOLD)
-		_route_desc.text = route.subtitle
-		var lines: Array[String] = []
-		for diff in [1, 2, 3, 4]:
-			var done := mini(total, GameState.get_story_completed(c.id, diff))
-			var state_txt := "★ COMPLETADA" if done >= total else ("Cap. %d / %d" % [done, total])
-			lines.append("• %-9s  %s" % [GameState.get_difficulty_name(diff) + ":", state_txt])
-		_diff_summary.text = "\n".join(lines)
+		var acts := StoryRoutes.get_acts_for_character(c.id)
+		if not acts.is_empty():
+			_action_prompt.text = "▶ Pulsa [A] o clic para elegir Parte (1, 2 o 3)."
+			_action_prompt.add_theme_color_override("font_color", EMERALD)
+			_status_badge.text = "★ TRILOGÍA · PARTE 1 + 2 DISPONIBLES"
+			_status_badge.add_theme_color_override("font_color", EMERALD)
+			_route_title.text = "Trilogía de Abner (3 Partes)"
+			_route_title.add_theme_color_override("font_color", GOLD)
+			_route_desc.text = "28 luchadores repartidos en 3 mapas independientes: El Parche (Parte 1), Nuevo Semestre (Parte 2) y Gran Final (Parte 3)."
+			var p1_best := _best_act_progress("c1")
+			var p2_best := _best_act_progress("c1_p2")
+			_diff_summary.text = "• Parte 1 (12 caps): %s\n• Parte 2 (7+1 caps): %s\n• Parte 3 (8 caps): Próximamente" % [p1_best, p2_best]
+		else:
+			_action_prompt.text = "▶ Pulsa [A] o clic para elegir dificultad y jugar."
+			_action_prompt.add_theme_color_override("font_color", EMERALD)
+			_status_badge.text = "★ CAMPAÑA DISPONIBLE · %d CAPÍTULOS" % total
+			_status_badge.add_theme_color_override("font_color", EMERALD)
+			_route_title.text = route.title
+			_route_title.add_theme_color_override("font_color", GOLD)
+			_route_desc.text = route.subtitle
+			var lines: Array[String] = []
+			for diff in [1, 2, 3, 4]:
+				var done := mini(total, GameState.get_story_completed(c.id, diff))
+				var state_txt := "★ COMPLETADA" if done >= total else ("Cap. %d / %d" % [done, total])
+				lines.append("• %-9s  %s" % [GameState.get_difficulty_name(diff) + ":", state_txt])
+			_diff_summary.text = "\n".join(lines)
 	else:
 		_action_prompt.text = "Este personaje aún no tiene historia desbloqueable."
 		_action_prompt.add_theme_color_override("font_color", LOCKED_RED)
@@ -469,6 +499,151 @@ func _refresh_hero_stage(animate: bool) -> void:
 func _attach_hero_rig(frames: SpriteFrames) -> void:
 	var tint := Color.WHITE if _hero_unlocked else Color(0.26, 0.28, 0.35, 0.90)
 	_hero_rig = RosterShared.attach_hero_rig(_sprite_anchor, _hero_rig, _hero_portrait, frames, 0.66, -232.0, tint)
+
+
+func _best_act_progress(route_id: String) -> String:
+	var total := StoryRoutes.get_chapter_count(route_id)
+	if total <= 0:
+		return "Próximamente"
+	var best := 0
+	for diff in [1, 2, 3, 4]:
+		best = maxi(best, mini(total, GameState.get_story_completed(route_id, diff)))
+	return "★ COMPLETADA" if best >= total else ("%d / %d" % [best, total])
+
+
+func _make_modal_card_style(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = border
+	st.set_border_width_all(bw)
+	st.border_width_bottom = bw + 2
+	st.set_corner_radius_all(12)
+	st.shadow_color = Color(0, 0, 0, 0.45)
+	st.shadow_size = 4
+	st.shadow_offset = Vector2(0, 3)
+	return st
+
+
+func _build_act_modal() -> void:
+	for ch in _act_vbox.get_children():
+		ch.queue_free()
+	_act_buttons.clear()
+	_act_card_ui.clear()
+
+	var acts := StoryRoutes.get_acts_for_character("c1")
+	for i in acts.size():
+		var act: Dictionary = acts[i]
+		var col: Color = act.get("accent", CYAN)
+		var is_open := bool(act.get("unlocked", false))
+		var bg := Color(col.r * 0.14 + 0.03, col.g * 0.14 + 0.04, col.b * 0.18 + 0.08, 0.96) if is_open else Color(0.08, 0.05, 0.08, 0.92)
+		var bg_hi := Color(col.r * 0.22 + 0.05, col.g * 0.22 + 0.06, col.b * 0.26 + 0.10, 1.0) if is_open else Color(0.11, 0.07, 0.10, 0.96)
+
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(580, 96)
+		btn.focus_mode = Control.FOCUS_ALL
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if is_open else Control.CURSOR_FORBIDDEN
+		btn.text = ""
+		btn.add_theme_stylebox_override("normal", _make_modal_card_style(bg, Color(col.r, col.g, col.b, 0.72 if is_open else 0.40), 2))
+		btn.add_theme_stylebox_override("hover", _make_modal_card_style(bg_hi, Color.WHITE if is_open else LOCKED_RED, 3))
+		btn.add_theme_stylebox_override("focus", _make_modal_card_style(bg_hi, GOLD if is_open else LOCKED_RED, 3))
+		btn.add_theme_stylebox_override("pressed", _make_modal_card_style(Color(0.03, 0.05, 0.10, 1.0), col, 2))
+
+		var stripe := ColorRect.new()
+		stripe.position = Vector2(12, 12)
+		stripe.size = Vector2(8, 70)
+		stripe.color = col
+		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(stripe)
+
+		var tag_lbl := Label.new()
+		tag_lbl.position = Vector2(32, 10)
+		tag_lbl.size = Vector2(340, 20)
+		tag_lbl.text = str(act.get("act_label", ""))
+		tag_lbl.add_theme_font_size_override("font_size", 12)
+		tag_lbl.add_theme_color_override("font_color", col)
+		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(tag_lbl)
+
+		var title_lbl := Label.new()
+		title_lbl.position = Vector2(32, 30)
+		title_lbl.size = Vector2(360, 28)
+		title_lbl.text = str(act.get("title", ""))
+		title_lbl.add_theme_font_size_override("font_size", 20)
+		title_lbl.add_theme_color_override("font_color", Color.WHITE if is_open else Color(0.65, 0.68, 0.76, 0.90))
+		title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 1.0))
+		title_lbl.add_theme_constant_override("outline_size", 4)
+		title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(title_lbl)
+
+		var sub_lbl := Label.new()
+		sub_lbl.position = Vector2(32, 60)
+		sub_lbl.size = Vector2(375, 24)
+		sub_lbl.text = str(act.get("subtitle", ""))
+		sub_lbl.clip_text = true
+		sub_lbl.add_theme_font_size_override("font_size", 11)
+		sub_lbl.add_theme_color_override("font_color", Color(0.84, 0.90, 0.98, 0.92))
+		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(sub_lbl)
+
+		var prog_lbl := Label.new()
+		prog_lbl.position = Vector2(414, 18)
+		prog_lbl.size = Vector2(150, 24)
+		prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		prog_lbl.text = "PRÓXIMAMENTE"
+		prog_lbl.add_theme_font_size_override("font_size", 13)
+		prog_lbl.add_theme_color_override("font_color", Color.WHITE if is_open else LOCKED_RED)
+		prog_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 1.0))
+		prog_lbl.add_theme_constant_override("outline_size", 3)
+		prog_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(prog_lbl)
+
+		var bar := ProgressBar.new()
+		bar.position = Vector2(418, 52)
+		bar.size = Vector2(144, 14)
+		bar.max_value = 12.0
+		bar.value = 0.0
+		bar.show_percentage = false
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var b_bg := StyleBoxFlat.new()
+		b_bg.bg_color = Color(0.03, 0.04, 0.09, 0.92)
+		b_bg.set_corner_radius_all(6)
+		var b_fill := StyleBoxFlat.new()
+		b_fill.bg_color = col
+		b_fill.set_corner_radius_all(6)
+		bar.add_theme_stylebox_override("background", b_bg)
+		bar.add_theme_stylebox_override("fill", b_fill)
+		btn.add_child(bar)
+
+		var rid_copy := str(act.get("route_id", ""))
+		var open_copy := is_open
+		btn.pressed.connect(func() -> void:
+			if not open_copy or not StoryRoutes.has_route(rid_copy):
+				Sfx.play("ui_hover", -8.0)
+				return
+			_close_act_modal(false)
+			_try_open_difficulty(rid_copy))
+		_act_vbox.add_child(btn)
+		_act_buttons.append(btn)
+		_act_card_ui.append({"route_id": rid_copy, "unlocked": is_open, "prog": prog_lbl, "bar": bar})
+
+	var back_tb := TextureButton.new()
+	back_tb.custom_minimum_size = Vector2(160, 52)
+	back_tb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back_tb.pivot_offset = Vector2(80, 26)
+	back_tb.focus_mode = Control.FOCUS_ALL
+	back_tb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	back_tb.ignore_texture_size = true
+	back_tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	back_tb.texture_normal = VOLVER_TEX
+	back_tb.pressed.connect(_close_act_modal)
+	_btn_act_cancel = back_tb
+	_act_vbox.add_child(back_tb)
+
+	var nav_items: Array = []
+	for b in _act_buttons:
+		nav_items.append(b)
+	nav_items.append(_btn_act_cancel)
+	GF.wire_vertical(nav_items)
 
 
 func _build_difficulty_modal() -> void:
@@ -593,7 +768,7 @@ func _build_difficulty_modal() -> void:
 	GF.wire_vertical(nav_items)
 
 
-func _try_open_difficulty() -> void:
+func _on_confirm_character() -> void:
 	if _cursor_idx < 0 or _cursor_idx >= _chars.size():
 		return
 	var c: CharacterData = _chars[_cursor_idx]
@@ -601,15 +776,73 @@ func _try_open_difficulty() -> void:
 		Sfx.play("ui_hover", -8.0)
 		_shake_time = 0.25
 		return
+	var acts := StoryRoutes.get_acts_for_character(c.id)
+	if not acts.is_empty():
+		_open_act_modal(c)
+	else:
+		_try_open_difficulty(c.id)
+
+
+func _open_act_modal(c: CharacterData) -> void:
+	Sfx.play("ui_click")
+	_act_open = true
+	_act_overlay.visible = true
+	_act_title.text = "TRILOGÍA DE %s · ELIGE PARTE" % c.display_name.to_upper()
+	var focus_idx := 0
+	for i in _act_card_ui.size():
+		var item: Dictionary = _act_card_ui[i]
+		var rid := str(item["route_id"])
+		var is_open := bool(item["unlocked"]) and StoryRoutes.has_route(rid)
+		var prog_lbl: Label = item["prog"]
+		var bar: ProgressBar = item["bar"]
+		if is_open:
+			var total := maxi(1, StoryRoutes.get_chapter_count(rid))
+			var best := 0
+			for diff in [1, 2, 3, 4]:
+				best = maxi(best, mini(total, GameState.get_story_completed(rid, diff)))
+			prog_lbl.text = "★ COMPLETADA" if best >= total else ("Mejor: %d / %d" % [best, total])
+			bar.max_value = float(total)
+			bar.value = float(best)
+			if GameState.story_route_id == rid:
+				focus_idx = i
+		else:
+			prog_lbl.text = "PRÓXIMAMENTE"
+			bar.max_value = 8.0
+			bar.value = 0.0
+	_act_buttons[focus_idx].grab_focus()
+
+
+func _close_act_modal(play_sfx: bool = true) -> void:
+	if play_sfx:
+		Sfx.play("ui_click")
+	_act_open = false
+	_act_overlay.visible = false
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused != null:
+		focused.release_focus()
+
+
+func _try_open_difficulty(route_id: String = "") -> void:
+	if _cursor_idx < 0 or _cursor_idx >= _chars.size():
+		return
+	var c: CharacterData = _chars[_cursor_idx]
+	var rid := route_id if not route_id.is_empty() else c.id
+	if not StoryRoutes.has_route(rid):
+		Sfx.play("ui_hover", -8.0)
+		_shake_time = 0.25
+		return
 
 	Sfx.play("ui_click")
+	_selected_route_id = rid
 	_diff_open = true
 	_diff_overlay.visible = true
-	_diff_title.text = "ELIGE DIFICULTAD · %s" % c.display_name.to_upper()
-	var total := maxi(1, StoryRoutes.get_chapter_count(c.id))
+	var r := StoryRoutes.get_route(rid)
+	var act_suffix := (" · " + r.act_label) if not r.act_label.is_empty() else ""
+	_diff_title.text = "ELIGE DIFICULTAD · %s%s" % [c.display_name.to_upper(), act_suffix]
+	var total := maxi(1, StoryRoutes.get_chapter_count(rid))
 	for i in _diff_buttons.size():
 		var diff := i + 1
-		var done := mini(total, GameState.get_story_completed(c.id, diff))
+		var done := mini(total, GameState.get_story_completed(rid, diff))
 		var ui: Dictionary = _diff_card_ui[i]
 		var prog_lbl: Label = ui["prog"]
 		var bar: ProgressBar = ui["bar"]
@@ -628,16 +861,21 @@ func _close_difficulty_modal() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused != null:
 		focused.release_focus()
+	if _cursor_idx >= 0 and _cursor_idx < _chars.size():
+		var c: CharacterData = _chars[_cursor_idx]
+		if not StoryRoutes.get_acts_for_character(c.id).is_empty() and _selected_route_id != "":
+			_open_act_modal(c)
 
 
 func _choose_difficulty(diff: int) -> void:
 	if SceneTransition._busy or _cursor_idx < 0 or _cursor_idx >= _chars.size():
 		return
 	var c: CharacterData = _chars[_cursor_idx]
-	if not StoryRoutes.has_route(c.id):
+	var rid := _selected_route_id if not _selected_route_id.is_empty() else c.id
+	if not StoryRoutes.has_route(rid):
 		return
 	Sfx.play("ui_click")
-	GameState.story_route_id = c.id
+	GameState.story_route_id = rid
 	GameState.story_difficulty = clampi(diff, 1, 4)
 	GameState.save_story_progress()
 	_diff_open = false
@@ -686,5 +924,5 @@ func _on_fx_draw() -> void:
 	_fx_canvas.draw_line(Vector2(1034.0, 504.0), Vector2(1034.0, 610.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.30), 2.0)
 
 	# Destellos ("brillitos") subiendo desde el hexágono seleccionado
-	if not _diff_open:
+	if not _diff_open and not _act_open:
 		GF.draw_sparkles(_fx_canvas, _card_sparkles)

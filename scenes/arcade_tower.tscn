@@ -175,17 +175,17 @@ offset_bottom = 700.0
 [node name="TowerTrack" type="Control" parent="TowerViewport"]
 layout_mode = 0
 offset_right = 834.0
-offset_bottom = 1030.0
+offset_bottom = 1180.0
 
 [node name="RailLine" type="Line2D" parent="TowerViewport/TowerTrack"]
-points = PackedVector2Array(417, 60, 417, 980)
+points = PackedVector2Array(417, 170, 417, 1110)
 width = 8.0
 default_color = Color(0, 0.898039, 1, 0.48)
 
 [node name="FloorsContainer" type="Control" parent="TowerViewport/TowerTrack"]
 layout_mode = 0
 offset_right = 834.0
-offset_bottom = 1030.0
+offset_bottom = 1180.0
 
 [node name="PlayerPlatform" type="Polygon2D" parent="TowerViewport/TowerTrack"]
 position = Vector2(114, 980)

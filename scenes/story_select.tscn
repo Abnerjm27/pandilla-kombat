@@ -365,3 +365,58 @@ offset_right = 560.0
 offset_bottom = 532.0
 theme_override_constants/separation = 12
 alignment = 1
+
+[node name="ActOverlay" type="ColorRect" parent="."]
+visible = false
+z_index = 40
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.08, 0.84)
+
+[node name="ActPanel" type="Panel" parent="ActOverlay"]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 86.0
+offset_right = 980.0
+offset_bottom = 636.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_diffpanel")
+
+[node name="ActTitle" type="Label" parent="ActOverlay/ActPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 656.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "ELIGE LA PARTE · ABNER"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="ActSubtitle" type="Label" parent="ActOverlay/ActPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 56.0
+offset_right = 656.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.72, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "La historia completa se divide en 3 mapas independientes (28 luchadores)."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActVBox" type="VBoxContainer" parent="ActOverlay/ActPanel"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 92.0
+offset_right = 640.0
+offset_bottom = 532.0
+theme_override_constants/separation = 14
+alignment = 1

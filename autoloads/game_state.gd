@@ -123,6 +123,7 @@ const VERSUS_STAGES := [
 	{"id": "story_abner_cap10", "name": "Gimnasio Templo", "layers": "res://assets/stages/story_abner_cap10", "preview": "res://assets/stages/story_abner_cap10/sky.jpg", "accent": "#fb923c"},
 	{"id": "story_abner_cap11", "name": "Santuario Celestial", "layers": "res://assets/stages/story_abner_cap11", "preview": "res://assets/stages/story_abner_cap11/sky.jpg", "accent": "#fde047"},
 	{"id": "story_abner_cap12", "name": "Consejo del Parche", "layers": "res://assets/stages/story_abner_cap12", "preview": "res://assets/stages/story_abner_cap12/sky.jpg", "accent": "#c084fc"},
+	{"id": "story_abner_p2_entrega", "name": "Plaza Nocturna 23:59", "layers": "res://assets/stages/story_abner_p2_entrega", "preview": "res://assets/stages/story_abner_p2_entrega/sky.jpg", "accent": "#f59e0b"},
 ]
 
 
@@ -320,6 +321,8 @@ func start_story_chapter(char_id: String, chapter_idx: int) -> bool:
 	var ch: StoryChapterData = StoryRoutes.get_chapter(char_id, chapter_idx)
 	if ch == null:
 		return false
+	var route := StoryRoutes.get_route(char_id)
+	var hero_id := route.get_protagonist_id() if route != null else char_id
 	arcade_mode = false
 	tournament_mode = false
 	coop_mode = false
@@ -330,9 +333,9 @@ func start_story_chapter(char_id: String, chapter_idx: int) -> bool:
 	vs_cpu = true
 	cpu_level = clampi(story_difficulty, 1, 4)
 	tag_mode = ch.tag_mode
-	p1_id = char_id
+	p1_id = hero_id
 	p2_id = ch.rival_id
-	p1_partner_id = ch.partner_id if not ch.partner_id.is_empty() else ("c8" if char_id != "c8" else "c1")
+	p1_partner_id = ch.partner_id if not ch.partner_id.is_empty() else ("c8" if hero_id != "c8" else "c1")
 	p2_partner_id = ch.rival_partner_id if not ch.rival_partner_id.is_empty() else ("c12" if p2_id != "c12" else "c7")
 	story_stage_layers = ch.stage_layers
 	story_gauntlet_ids = ch.gauntlet_ids.duplicate()

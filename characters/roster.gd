@@ -8,7 +8,7 @@ static var _cache: Array = []
 
 static func get_all() -> Array:
 	if _cache.is_empty():
-		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12(), _c13(), _c14(), _c15(), _c16(), _c17(), _c18()]
+		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12(), _c13(), _c14(), _c15(), _c16(), _c17(), _c18(), _c19()]
 	return _cache
 
 
@@ -137,6 +137,7 @@ static func _c1() -> CharacterData:
 		"c16": "Rrota, baja ese frío que me congelas el teclado.",
 		"c17": "El Parcial, ni con ese reloj de arena nos vas a rajar hoy.",
 		"c18": "El Bug, saca ese NullPointer de mi repo que voy con git revert.",
+		"c19": "Entrega Final... ya tengo el ZIP listo, ¡no me cierres a las 23:59!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -218,6 +219,7 @@ static func _c2() -> CharacterData:
 		"c16": "Rrota, muy frío y todo, pero aquí el 16 también quema.",
 		"c17": "El Parcial, hoy apuesto el semestre entero a que saco 16 sobre 10.",
 		"c18": "El Bug, tus pantallazos azules no ganan ni contra un 16 de mano.",
+		"c19": "Entrega Final, ni con el reloj en 23:59 vas a apostar más fuerte que yo.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 22.0
@@ -288,6 +290,7 @@ static func _c3() -> CharacterData:
 		"c16": "Rrota, traes hielo y yo traigo llantas calientes.",
 		"c17": "El Parcial, ¡ni pienses que ese bolígrafo rojo me alcanza en moto!",
 		"c18": "El Bug, acelero más rápido que tu bucle infinito en producción.",
+		"c19": "Entrega Final, subo ese archivo en moto antes de que marque 00:00.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 22.0
@@ -359,6 +362,7 @@ static func _c4() -> CharacterData:
 		"c16": "Rrota, con un par de argumentos te derrito ese cero absoluto.",
 		"c17": "El Parcial, aquí no se reprueba con argumentos sólidos y labia.",
 		"c18": "El Bug, hasta un Kernel Panic se rinde ante un buen discurso.",
+		"c19": "Entrega Final, dame cinco minutos de prórroga y te convenzo con hechos.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -421,6 +425,7 @@ static func _c5() -> CharacterData:
 		"c16": "Rrota, qué envidia esa calma tuya... ¡y qué frío hace!",
 		"c17": "¡Ay no, otro parcial sorpresa! ¡Sálvame estrés morado!",
 		"c18": "¡Viernes 5 PM y salió otro bug en producción! ¡Me va a dar algo!",
+		"c19": "¡23:59 y el PDF pesa 101 MB! ¡El servidor no me carga!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 56.0
@@ -493,6 +498,7 @@ static func _c6() -> CharacterData:
 		"c16": "Rrota, préstame ese hielo para enfriar el trago pues.",
 		"c17": "El Parcial, ¿cómo que examen hoy si todavía tengo guayabo?",
 		"c18": "El Bug, ese error 404 parece mi cuenta bancaria después de la rumba.",
+		"c19": "Entrega Final, mañana domingo sí la mando... ¿cómo que era hoy?",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 56.0
@@ -565,6 +571,7 @@ static func _c7() -> CharacterData:
 		"c16": "Rrota, silencio absoluto en clase y lógica fría — ¡excelente!",
 		"c17": "El Parcial, calma: el verdadero jefe del examen en clase soy yo.",
 		"c18": "El Bug, ¿quién subió código sin probar? Hoy depuramos a punta de golpes.",
+		"c19": "Entrega Final, la fecha estaba en el sílabo desde el primer día de clase.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 56.0
@@ -636,6 +643,7 @@ static func _c8() -> CharacterData:
 		"c16": "Rrota, ¿hoy prefieres granizado de café o espresso caliente?",
 		"c17": "El Parcial, ¿un espresso doble mientras nos calificas suavecito?",
 		"c18": "El Bug, ni con tres cafés arreglas ese código en viernes por la tarde.",
+		"c19": "Entrega Final, un espresso doble y subimos ese proyecto antes de medianoche.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -710,6 +718,7 @@ static func _c9() -> CharacterData:
 		"c16": "Rrota, este ritmo ochentoso derrite hasta un glaciar.",
 		"c17": "El Parcial, ¡ponle pausa a ese reloj que apenas voy por la pregunta 1!",
 		"c18": "El Bug, dale F5 al servidor que la fiesta sigue al ritmo disco.",
+		"c19": "Entrega Final, a las 23:59 apenas empieza el solo de guitarra.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -778,6 +787,7 @@ static func _c10() -> CharacterData:
 		"c16": "Rrota, buena sangre fría... perfecta para depurar sin estrés.",
 		"c17": "El Parcial, veamos si tu rúbrica aguanta un análisis sin errores.",
 		"c18": "El Bug, hoy sí encapsulo tus excepciones en un try-catch definitivo.",
+		"c19": "Entrega Final, el commit quedó a las 23:58:59 — todo bajo control.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -844,6 +854,7 @@ static func _c11() -> CharacterData:
 		"c16": "Rrota, ni el cero absoluto frena estas piernas en el gym.",
 		"c17": "El Parcial, hoy cargo este 0.0 en press banca hasta volverlo 5.0.",
 		"c18": "El Bug, tanta pantalla azul y cero fuerza física en los brazos.",
+		"c19": "Entrega Final, con una espada de reloj no rompes ni la barra del gym.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -910,6 +921,7 @@ static func _c12() -> CharacterData:
 		"c16": "Rrota, ese aire acondicionado tuyo invita a echar siesta.",
 		"c17": "El Parcial, qué pereza otro examen... mejor déjame dormir 5 minutos.",
 		"c18": "El Bug, reinicia esa cosa mañana que hoy quiero dormir.",
+		"c19": "Entrega Final, faltan dos minutos para cerrar... mejor me echo una siesta.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -977,6 +989,7 @@ static func _c13() -> CharacterData:
 		"c16": "Rrota, qué buena ruta nevada armaste — ¡a correr sin excusas!",
 		"c17": "El Parcial, sin excusas en el Aula 404 — hoy coronamos esa nota.",
 		"c18": "El Bug, sin excusas en el log: te arreglo a golpes y listo.",
+		"c19": "Entrega Final, ¡entregado con 40 segundos de sobra y sin excusas!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1044,6 +1057,7 @@ static func _c14() -> CharacterData:
 		"c16": "Rrota, buenas gafas... veamos si tu hielo vibra en frecuencia 39.",
 		"c17": "El Parcial, esa tinta carmesí tuya combina con la frecuencia 39.",
 		"c18": "El Bug, ese glitch tuyo suena bien sobre un bajo sintético en 39.",
+		"c19": "Entrega Final, 23:59 suena justo a compás del último track del semestre.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1111,6 +1125,7 @@ static func _c15() -> CharacterData:
 		"c16": "Rrota! So calm and cold today... let's melt that ice with Speaking!",
 		"c17": "El Parcial! Time is ticking — let's see your score in English too!",
 		"c18": "El Bug! Stop crashing the class — today we fix every error!",
+		"c19": "Final Deadline! Upload your paper before 00:00 — no excuses!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1178,6 +1193,7 @@ static func _c16() -> CharacterData:
 		"c15": "Miss, break time — hoy la clase se congela un momento.",
 		"c17": "El Parcial, ese reloj tuyo tampoco late cuando congelo el aula.",
 		"c18": "El Bug, bajo cero ningún servidor se calienta ni falla.",
+		"c19": "Entrega Final, hasta la medianoche duda cuando congelo el cronómetro.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1245,6 +1261,7 @@ static func _c17() -> CharacterData:
 		"c15": "Miss, ni en inglés te libras de esta rúbrica.",
 		"c16": "Rrota, mantén esa sangre fría... vas a necesitarla aquí.",
 		"c18": "El Bug, ni tus excepciones sin capturar salvan el examen final.",
+		"c19": "Entrega Final, tú cierras la plataforma y yo sello la nota roja.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1312,6 +1329,7 @@ static func _c18() -> CharacterData:
 		"c15": "Miss English, today's error message only says FATAL EXCEPTION.",
 		"c16": "Rrota, hasta tu cero absoluto se congela cuando salta el Kernel Panic.",
 		"c17": "El Parcial, tú tumbas el promedio... y yo tumbo el servidor del aula.",
+		"c19": "Entrega Final, ¿23:59? Yo soy el bug que tumba tu subida en el último segundo.",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 56.0
@@ -1341,6 +1359,74 @@ static func _c18() -> CharacterData:
 	d.moves["sc"] = sc
 	var sd := _mv("sd", 0, 12, 1, 21, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
 	sd.effect = "memory_leak_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+## La Entrega Final ("00:00 · Plataforma Cerrada"): cronometría implacable de cierre; espada-manecilla, archivo corrupto y sello candado 23:59.
+static func _c19() -> CharacterData:
+	var d := _make("c19", "La Entrega Final", Color("1e1b4b"), Color("f59e0b"), 980.0, 412.0, 0.78, 1.02, 1.06,
+		"Plataforma Cerrada 00:00", {
+			"name": "00:00 · Plataforma Cerrada", "tagline": "¡23:59 expirado — se acabó el tiempo para subir archivos!",
+			"duration": 12.0, "dmg_mult": 1.56, "speed_mult": 1.42,
+			"combo": _dcombo(["23:59:50", "¡Archivo Pesado!", "Subida Lenta", "Error de Red",
+				"Sin Prórroga", "Enlace Expirado", "¡Tiempo Cero!", "¡PLATAFORMA CERRADA!"], 27.0, 114.0),
+			"palette": {"shape": "grid", "layers": "res://assets/stages/entrega_final_domain", "sky_top": Color("11061f"), "sky_bot": Color("451a03"),
+				"far": Color("1e1b4b"), "mid": Color("ef4444"), "near": Color("0f172a"),
+				"floor": Color("1f2937"), "accent": Color("f59e0b")}})
+	d.exclude_from_story = true
+	d.fatality_style = "deadline_zero"
+	d.sprite_dir = "entrega_final"
+	d.intro_line = "23:59 en el reloj. Si no compilas antes de medianoche, la plataforma se cierra."
+	d.intro_vs = {
+		"c1": "Abner, siempre subiendo el último commit a las 23:58:59... hoy no alcanzas.",
+		"c2": "Juls, ni con todas tus cartas compras un minuto extra en la plataforma.",
+		"c3": "David, ni en moto llegas antes de que el reloj toque las 00:00.",
+		"c4": "Miguel, cero prórrogas — tu discurso no convence al servidor.",
+		"c5": "Negro, no te estreses que todavía te quedan cuarenta segundos en rojo.",
+		"c6": "El Virgen, esa costumbre de dejar el taller para el último día se paga hoy.",
+		"c7": "Profe Cristian, su rúbrica cierra exactamente igual que mi cronómetro: sin piedad.",
+		"c8": "Carito, ni el espresso más fuerte detiene las manecillas hacia cero.",
+		"c9": "Ronald, la música se apaga en punto cuando marca medianoche.",
+		"c10": "Profe Fabian, incluso su algoritmo sabe que 23:59 es límite estricto.",
+		"c11": "Santiago, levantas kilos en el gym, pero no levantas una entrega vencida.",
+		"c12": "Borrego, dormir cinco minutos más te costó todo el porcentaje final.",
+		"c13": "Wilson, buena actitud y cero excusas... veremos si entregas a tiempo.",
+		"c14": "Sergio, marca el último compás — la pista termina en 00:00.",
+		"c15": "Miss English, time is almost up — final submission closes right now!",
+		"c16": "Rrota, tu frío no congela mi reloj digital cuando cae la medianoche.",
+		"c17": "El Parcial, tú calificas la hoja... yo cierro la puerta de la entrega.",
+		"c18": "El Bug, ¿apareces a las 23:58? Somos el combo más cruel del semestre.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 58.0
+	sa.startup = 8
+	sa.active = 1
+	sa.recovery = 17
+	sa.proj_speed = 830.0
+	sa.proj_text = "¡ARCHIVO CORRUPTO!"
+	sa.size = Vector2(126, 94)
+	sa.offset = Vector2(0, -112)
+	sa.knockback = 275.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 118.0
+	sb.startup = 13
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 870.0
+	sb.proj_text = "¡CIERRE 00:00!"
+	sb.size = Vector2(164, 134)
+	sb.offset = Vector2(0, -112)
+	sb.knockback = 440.0
+	sb.launch = 625.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 12, 1, 19, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "deadline_overdrive"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 21, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "deadline_trap"
 	d.moves["sd"] = sd
 	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
 	return d

@@ -211,6 +211,26 @@ func _build_route_bar() -> void:
 	_route_btns_map.clear()
 
 	for c: CharacterData in Roster.get_story_roster():
+		var acts := StoryRoutes.get_acts_for_character(c.id)
+		if not acts.is_empty():
+			for act: Dictionary in acts:
+				if not bool(act.get("unlocked", false)):
+					continue
+				var rid := str(act.get("route_id", c.id))
+				var total := StoryRoutes.get_chapter_count(rid)
+				var done := mini(total, GameState.get_story_completed(rid))
+				var act_tag := "P1" if rid == "c1" else "P2"
+				var btn := Button.new()
+				btn.focus_mode = Control.FOCUS_NONE
+				btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+				btn.add_theme_font_size_override("font_size", 13)
+				btn.text = " %s %s (%d/%d) " % [c.display_name, act_tag, done, total]
+				btn.pressed.connect(func() -> void:
+					Sfx.play("ui_click")
+					_select_route(rid))
+				_route_buttons.add_child(btn)
+				_route_btns_map[rid] = btn
+			continue
 		var total := StoryRoutes.get_chapter_count(c.id)
 		var done := mini(total, GameState.get_story_completed(c.id))
 		var btn := Button.new()
@@ -228,9 +248,10 @@ func _build_route_bar() -> void:
 
 func _select_route(char_id: String) -> void:
 	_selected_route_id = char_id
-	var c := Roster.by_id(char_id)
 	var route := StoryRoutes.get_route(char_id)
-	_title_label.text = "HISTORIA DE %s · IA %s" % [c.display_name.to_upper(), GameState.get_difficulty_name(GameState.story_difficulty)]
+	var c := Roster.by_id(route.get_protagonist_id())
+	var act_txt := (" · " + route.act_label) if not route.act_label.is_empty() else ""
+	_title_label.text = "HISTORIA DE %s%s · IA %s" % [c.display_name.to_upper(), act_txt, GameState.get_difficulty_name(GameState.story_difficulty)]
 	_refresh_route_bar_styles(c.accent)
 	_populate_map_nodes(route)
 

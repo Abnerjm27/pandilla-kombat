@@ -91,6 +91,8 @@ static func play(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		await _final_verdict(mc, w, l)
 	elif w.data.fatality_style == "segfault_crash":
 		await _segfault_crash(mc, w, l)
+	elif w.data.fatality_style == "deadline_zero":
+		await _deadline_zero(mc, w, l)
 	else:
 		var n := 7
 		for i in n:
@@ -420,6 +422,32 @@ static func _segfault_crash(mc: Node2D, w: Fighter, l: Fighter) -> void:
 		l.flash = 1.0
 		l.vel.y = -250.0
 		var col := Color("0ea5e9") if i >= 3 else Color("22c55e")
+		mc._on_spark(l.position + Vector2(randf_range(-42, 42), -130), steps[i % steps.size()], col)
+		BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 18, col)
+		Sfx.play("hit_heavy")
+		mc.shake_amt = 14.0 + float(i) * 2.5
+		await mc.get_tree().create_timer(0.22).timeout
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(w) or not is_instance_valid(l):
+		return
+	l.state = Fighter.S.KO
+
+
+static func _deadline_zero(mc: Node2D, w: Fighter, l: Fighter) -> void:
+	w.scripted_anim = "espresso"
+	w.pose_text = "¡00:00!"
+	w.pose_timer = 1.4
+	w.set_aura_state(true, true)
+	mc.create_tween().tween_property(mc.overlay, "color", Color(0.14, 0.03, 0.08, 0.85), 0.35)
+	mc.hud.banner("PLATAFORMA CERRADA 00:00", Color("ef4444"), "¡23:59 expirado — enlace bloqueado permanentemente!", 1.0)
+	await mc.get_tree().create_timer(0.55).timeout
+	var steps := ["¡23:59!", "¡SIN SUBIR!", "¡ARCHIVO CORRUPTO!", "¡00:00!", "¡ENTREGA CERRADA!"]
+	for i in 5:
+		if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(w) or not is_instance_valid(l):
+			return
+		w.scripted_anim = ["l1", "l2", "l3", "heavy"][i % 4]
+		l.flash = 1.0
+		l.vel.y = -250.0
+		var col := Color("ef4444") if i >= 3 else Color("f59e0b")
 		mc._on_spark(l.position + Vector2(randf_range(-42, 42), -130), steps[i % steps.size()], col)
 		BinaryBurst.spawn(mc, l.position + Vector2(0, -100), 18, col)
 		Sfx.play("hit_heavy")

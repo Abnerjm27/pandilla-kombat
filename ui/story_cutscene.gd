@@ -140,7 +140,7 @@ func _find_layer(dir_path: String, layer_name: String) -> Texture2D:
 
 
 func _load_portraits() -> void:
-	var hero := Roster.by_id(_route.id)
+	var hero := Roster.by_id(_route.get_protagonist_id())
 	var rival := Roster.by_id(_chapter.rival_id)
 	_left_portrait.texture = SpriteRig.get_portrait_texture(hero.sprite_dir)
 	_right_portrait.texture = SpriteRig.get_portrait_texture(rival.sprite_dir)
@@ -238,7 +238,7 @@ func _show_ending_card() -> void:
 	_dialogue_layer.visible = false
 	_video_layer.visible = false
 	_ending_layer.visible = true
-	var hero := Roster.by_id(_route.id)
+	var hero := Roster.by_id(_route.get_protagonist_id())
 	_ending_portrait.texture = SpriteRig.get_portrait_texture(hero.sprite_dir)
 	_ending_badge.text = "★ %d / %d CAPÍTULOS COMPLETADOS ★" % [_route.get_chapter_count(), _route.get_chapter_count()]
 	_ending_title.text = _route.ending_title

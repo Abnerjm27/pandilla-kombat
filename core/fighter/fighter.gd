@@ -748,6 +748,10 @@ func take_hit(by: Fighter, a: AttackData, is_ranged: bool = false) -> bool:
 		elif valid_by and by.data != null and by.data.id == "c18" and (by.domain_on or by.transform_time > 0.0) and a.key in ["heavy", "sweep", "guard_break"]:
 			meter = maxf(0.0, meter - 6.0)
 			by.spark.emit(at + Vector2(0, -35), "-6% BARRA", Color("22c55e"))
+		elif valid_by and by.data != null and by.data.id == "c19" and (by.domain_on or by.transform_time > 0.0) and a.key in ["heavy", "sweep", "guard_break"]:
+			meter = maxf(0.0, meter - 6.0)
+			slow_time = maxf(slow_time, 0.85)
+			by.spark.emit(at + Vector2(0, -35), "-6% · TIEMPO", Color("f59e0b"))
 		dmg *= maxf(0.28, 1.0 - 0.10 * combo_taken)
 		combo_taken += 1
 		state = S.HITSTUN

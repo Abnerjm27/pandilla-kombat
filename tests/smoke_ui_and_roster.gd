@@ -653,7 +653,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	var story_ids := []
 	for sc_c: CharacterData in Roster.get_story_roster():
 		story_ids.append(sc_c.id)
-	t._check(Roster.get_all().size() == 18 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids) and not ("c16" in story_ids) and not ("c17" in story_ids) and not ("c18" in story_ids), "Wilson (c13)..El Bug (c18) entran en plantel general (18) pero quedan fuera de Modo Historia (12)")
+	t._check(Roster.get_all().size() == 19 and story_ids.size() == 12 and not ("c13" in story_ids) and not ("c14" in story_ids) and not ("c15" in story_ids) and not ("c16" in story_ids) and not ("c17" in story_ids) and not ("c18" in story_ids) and not ("c19" in story_ids), "Wilson (c13)..La Entrega Final (c19) entran en plantel general (19) pero quedan fuera de Modo Historia (12)")
 	gs.p1_id = "c13"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -771,7 +771,7 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	await t._frames(3)
 
 	# --- Rrota ("Cero Absoluto", c16) ---
-	t._check(Roster.get_all().size() == 18 and Roster.get_story_roster().size() == 12, "Roster incluye 18 luchadores (c13..c18 fuera de Modo Historia)")
+	t._check(Roster.get_all().size() == 19 and Roster.get_story_roster().size() == 12, "Roster incluye 19 luchadores (c13..c19 fuera de Modo Historia)")
 	gs.p1_id = "c16"
 	gs.p2_id = "c1"
 	gs.vs_cpu = false
@@ -899,4 +899,49 @@ static func run(t: SceneTree, ctx: Dictionary) -> void:
 	await m_bug._do_fatality(pbug, oppbug)
 	t._check(not oppbug.visible and int(m_bug.mode) == m_bug.M.OVER, "Remate de El Bug 'Segmentation Fault' completa")
 	m_bug.queue_free()
+	await t._frames(3)
+
+	# --- La Entrega Final ("00:00 · Plataforma Cerrada", c19) ---
+	gs.p1_id = "c19"
+	gs.p2_id = "c1"
+	gs.vs_cpu = false
+	var m_ef: Node = load("res://scenes/match.tscn").instantiate()
+	m_ef.skip_intro = true
+	t.root.add_child(m_ef)
+	await t._frames(100)
+	var pef: Fighter = m_ef.f1
+	var oppef: Fighter = m_ef.f2
+	pef.position.x = -120.0
+	oppef.position.x = 120.0
+	t._check(pef.rig != null and pef._domain_frames != null and pef.active_aura != null and pef.active_aura.z_index == -1 and pef._base_frames.has_animation("throw") and pef._domain_frames.has_animation("throw"), "La Entrega Final carga sprites base, Transformación 00:00, throw y EntregaFinalAura detrás")
+	pef.hp = 890.0
+	pef.trigger_special_effect("deadline_overdrive")
+	t._check(pef.hp > 890.0 and pef.coffee_time > 0.0 and bool(pef.active_aura.get("active")) and not pef.is_aura_domain_mode(), "La Entrega Final 'Prórroga 23:59' cura, da velocidad y activa EntregaFinalAura base detrás")
+	var hp_ef0: float = oppef.hp
+	pef.start_attack("sa")
+	await t._frames(40)
+	t._check(oppef.hp < hp_ef0, "La Entrega Final '¡Archivo Corrupto!' proyectil engranaje-reloj impacta al rival (%.0f -> %.0f)" % [hp_ef0, oppef.hp])
+	oppef.meter = 100.0
+	var hp_ef1: float = oppef.hp
+	pef.start_attack("sb")
+	await t._frames(40)
+	t._check(oppef.hp < hp_ef1 and oppef.meter <= 92.5 and oppef.slow_time > 0.0, "La Entrega Final '¡Cierre 00:00!' impacta, quema barra y ralentiza al rival (%.0f -> %.0f, meter %.1f)" % [hp_ef1, oppef.hp, oppef.meter])
+	oppef.meter = 100.0
+	var hp_ef2: float = oppef.hp
+	pef.start_attack("sd")
+	await t._frames(15)
+	oppef.position.x = pef.position.x + 190.0
+	await t._frames(20)
+	t._check(oppef.hp < hp_ef2 and oppef.meter <= 84.5, "La Entrega Final 'Cierre de Plataforma' trampa detona, daña y drena 16%% de barra rival (%.0f -> %.0f, meter %.1f)" % [hp_ef2, oppef.hp, oppef.meter])
+	pef.meter = 100.0
+	pef.start_domain()
+	t._check(pef.domain_on and bool(pef.active_aura.get("active")) and pef.is_aura_domain_mode() and pef.rig.sprite_frames == pef._domain_frames and ResourceLoader.exists("res://assets/stages/entrega_final_domain/sky.jpg") and ResourceLoader.exists("res://assets/stages/entrega_final_domain/floor.png"), "Dominio de La Entrega Final '00:00 Plataforma Cerrada' activa transformación, aura y escenario")
+	pef.end_domain()
+	t._check(not pef.domain_on and pef.transform_time > 0.0 and pef.rig.sprite_frames == pef._domain_frames and pef.is_aura_domain_mode(), "La Entrega Final mantiene Transformación 00:00 tras acabar dominio (%.1fs)" % pef.transform_time)
+	t._check(not MatchIntro.find_intro_video("entrega_final").is_empty() and not MatchIntro.find_domain_video("entrega_final").is_empty() and not MatchIntro.find_fatality_video("entrega_final", false).is_empty() and not MatchIntro.find_fatality_video("entrega_final", true).is_empty(), "Videos de La Entrega Final instalados (intro, domain, fatality, fatality_domain .ogv)")
+	m_ef.mode = m_ef.M.FINISH
+	oppef.visible = true
+	await m_ef._do_fatality(pef, oppef)
+	t._check(not oppef.visible and int(m_ef.mode) == m_ef.M.OVER, "Remate de La Entrega Final 'Plataforma Cerrada 00:00' completa")
+	m_ef.queue_free()
 	await t._frames(3)

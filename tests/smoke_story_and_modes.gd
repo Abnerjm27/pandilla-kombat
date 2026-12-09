@@ -67,9 +67,12 @@ static func run(t: SceneTree) -> void:
 	ss._try_open_difficulty()
 	var ss_locked_ok: bool = not bool(ss._diff_open)
 	ss.select_character_by_id("c1")
+	ss._on_confirm_character()
+	var ss_act_ok: bool = bool(ss._act_open) and ss._act_overlay.visible and ss._act_buttons.size() == 3
+	ss._close_act_modal(false)
 	ss._try_open_difficulty()
 	var ss_open_ok: bool = bool(ss._diff_open) and ss._diff_overlay.visible and ss._diff_buttons.size() == 4
-	t._check(ss_grid_ok and ss_locked_ok and ss_open_ok, "StorySelect muestra 12 personajes, bloquea los oscurecidos sin historia y abre modal de 4 dificultades para Abner")
+	t._check(ss_grid_ok and ss_locked_ok and ss_act_ok and ss_open_ok, "StorySelect muestra 12 personajes, bloquea los oscurecidos sin historia y abre selector de 3 Partes + 4 dificultades para Abner")
 	ss.queue_free()
 	await t._frames(2)
 
@@ -91,7 +94,13 @@ static func run(t: SceneTree) -> void:
 	sh._select_route("c3")
 	await t._frames(2)
 	var tri_map_ok: bool = (sh._map_bg.texture != null and sh._map_bg.texture.resource_path.ends_with("story_map_trio.png") and sh._road_path.get_point_count() == 5 and StoryRoutes.get_route("c2").map_texture_path == "res://assets/ui/story_map_trio.png" and StoryRoutes.get_route("c5").map_texture_path == "res://assets/ui/story_map_trio.png")
-	t._check(ab_map_ok and car_map_ok and tri_map_ok, "StoryHub usa mapa personalizado para Carito (8 nodos) y para el Trío (5 nodos) sin usar el de 12 de Abner")
+	sh._select_route("c1_p2")
+	await t._frames(2)
+	var ab2_route: StoryRouteData = StoryRoutes.get_route("c1_p2")
+	var ab2_map_ok: bool = (sh._map_bg.texture != null and sh._map_bg.texture.resource_path.ends_with("story_map_abner_2.png") and sh._road_path.get_point_count() == 7 and ab2_route.get_protagonist_id() == "c1" and gs.start_story_chapter("c1_p2", 4) and gs.p1_id == "c1" and gs.p2_id == "c19" and gs.story_stage_layers == "res://assets/stages/story_abner_p2_entrega" and gs.start_story_chapter("c1_p2", 0) and gs.p1_id == "c1" and gs.p2_id == "c13")
+	gs.story_mode = false
+	gs.story_route_id = "c1"
+	t._check(ab_map_ok and car_map_ok and tri_map_ok and ab2_map_ok, "StoryHub usa mapas propios para Abner P1 (12), Abner P2 (7 con c19), Carito (8) y Trío (5)")
 	sh.queue_free()
 	await t._frames(2)
 	var all_vids_ok := ResourceLoader.exists(ab_route.ending_video_path)

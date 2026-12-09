@@ -30,3 +30,7 @@
      - `jump_fwd` (salto giratorio hacia adelante): retirado de `SpriteRig.ANIMS`; el salto hacia adelante usa `jump`.
      - `win`: no se genera spritesheet de victoria.
      - `intro`: **prohibido pedirla en spritesheet**; las intros son **solo en video `.ogv`** (`assets/intros/<id>/intro.ogv`), igual que dominio (`assets/domains/<id>/domain.ogv`) y fatalities (`assets/fatalities/<id>/fatality*.ogv`).
+9. **Prohibido objetos flotando y efectos/escudos translúcidos en spritesheets de personajes:**
+   - Ningún personaje (Base ni Dominio) debe tener objetos flotando desconectados alrededor del cuerpo (aros, halos, hojas, relojes, runas u orbes orbitando), ya que se recortan, parpadean entre frames o contaminan el croma.
+   - En `block` y en cualquier animación de ataque o especial, **prohibido** dibujar escudos mágicos, aros de piso o barreras translúcidas/semitransparentes: sobre croma (`#00FF00` / `#FF00FF`) el color de fondo se filtra y no se puede limpiar sin dañar el sprite. Todo bloqueo debe ser guardia física con brazos/arma (o destellos 100% opacos).
+   - Usar siempre fondo verde croma sólido `#00FF00` para spritesheets de personajes con paletas rojas, carmesí, doradas, moradas o neón.

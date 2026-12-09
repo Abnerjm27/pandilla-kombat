@@ -35,6 +35,7 @@ var _miss_english_frames: Array[Texture2D] = []
 var _rrota_frames: Array[Texture2D] = []
 var _parcial_frames: Array[Texture2D] = []
 var _bug_frames: Array[Texture2D] = []
+var _entrega_frames: Array[Texture2D] = []
 var _is_card: bool = false
 var _is_chip: bool = false
 var _is_speech: bool = false
@@ -71,6 +72,8 @@ var _is_parcial: bool = false
 var _is_parcial_verdict: bool = false
 var _is_bug: bool = false
 var _is_bug_fatal: bool = false
+var _is_entrega: bool = false
+var _is_entrega_zero: bool = false
 var _glow_col: Color = Color("e63946")
 
 
@@ -102,8 +105,9 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 	_is_rrota = (f != null and f.data.id == "c16")
 	_is_parcial = (f != null and f.data.id == "c17")
 	_is_bug = (f != null and f.data.id == "c18")
+	_is_entrega = (f != null and f.data.id == "c19")
 	_is_cmd_monster = (f != null and f.data.id == "c1" and a.key == "sb")
-	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and not _is_sergio and not _is_miss_english and not _is_rrota and not _is_parcial and not _is_bug and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
+	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and not _is_sergio and not _is_miss_english and not _is_rrota and not _is_parcial and not _is_bug and not _is_entrega and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
 	if _is_getsuga_16:
 		_glow_col = Color("e63946")
 		spin_speed = 0.0
@@ -168,6 +172,11 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 		spin_speed = 0.0
 		var bugpref := "fatal_window" if _is_bug_fatal else "null_cube"
 		_bug_frames = VfxCacheClass.get_seq("res://assets/vfx/el_bug/%s_%%02d.png" % bugpref)
+	elif _is_entrega:
+		_is_entrega_zero = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
+		_glow_col = Color("ef4444") if _is_entrega_zero else Color("f59e0b")
+		spin_speed = 0.0
+		_entrega_frames = VfxCacheClass.get_seq("res://assets/vfx/entrega_final/proj_archivo_%02d.png")
 	elif _is_carito:
 		_is_carito_heavy = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("ff8fab") if _is_carito_heavy else Color("f3c68f")
@@ -315,6 +324,11 @@ func _physics_process(delta: float) -> void:
 				target.meter = maxf(0.0, float(target.meter) - 8.0)
 				if is_instance_valid(shooter):
 					shooter.spark.emit(target.position + Vector2(0, -165), "¡FATAL EXCEPTION!", Color("0ea5e9"))
+			elif hit_connected and _is_entrega and _is_entrega_zero:
+				target.meter = maxf(0.0, float(target.meter) - 8.0)
+				target.slow_time = maxf(target.slow_time, 1.0)
+				if is_instance_valid(shooter):
+					shooter.spark.emit(target.position + Vector2(0, -165), "¡CIERRE 00:00!", Color("ef4444"))
 		if _is_moto:
 			BinaryBurst.spawn(get_parent(), position, 16, Color("ff5500"))
 			CardBurst.spawn(get_parent(), position, 8, false, true)
@@ -566,6 +580,23 @@ func _physics_process(delta: float) -> void:
 						bgburst.texture = bg_end)
 				tw_bg.tween_property(bgburst, "modulate:a", 0.0, 0.14)
 				tw_bg.tween_callback(bgburst.queue_free)
+		elif _is_entrega:
+			BinaryBurst.spawn(get_parent(), position, 22, _glow_col)
+			if _entrega_frames.size() >= 8:
+				var ef_end: Texture2D = _entrega_frames[7]
+				var efburst := Sprite2D.new()
+				efburst.texture = _entrega_frames[6]
+				efburst.position = position
+				efburst.z_index = 14
+				efburst.scale = Vector2(0.85, 0.85) if _is_entrega_zero else Vector2(0.75, 0.75)
+				get_parent().add_child(efburst)
+				var tw_ef := efburst.create_tween()
+				tw_ef.tween_interval(0.06)
+				tw_ef.tween_callback(func() -> void:
+					if is_instance_valid(efburst):
+						efburst.texture = ef_end)
+				tw_ef.tween_property(efburst, "modulate:a", 0.0, 0.14)
+				tw_ef.tween_callback(efburst.queue_free)
 		elif _is_ball:
 			BinaryBurst.spawn(get_parent(), position, 18, Color("a855f7"))
 			if _is_demon_ball and _ball_frames.size() >= 8:
@@ -736,6 +767,17 @@ func _draw() -> void:
 			var bgsz := 256.0 if _is_bug_fatal else 204.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(bgtex, Rect2(-bgsz * 0.5, -bgsz * 0.5, bgsz, bgsz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif _is_entrega:
+		var pulse_ef := sin(_anim_t * 16.0)
+		var efr := 88.0 if _is_entrega_zero else 64.0
+		draw_circle(Vector2.ZERO, efr + pulse_ef * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
+		if not _entrega_frames.is_empty():
+			var idx_ef := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _entrega_frames.size() - 2)))
+			var eftex: Texture2D = _entrega_frames[idx_ef]
+			var efsz := 240.0 if _is_entrega_zero else 196.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
+			draw_texture_rect(eftex, Rect2(-efsz * 0.5, -efsz * 0.5, efsz, efsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_ronald:
 		var pulse_r := sin(_anim_t * 14.0)

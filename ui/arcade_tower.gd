@@ -7,7 +7,7 @@ const ChromeHelper := preload("res://ui/ui_chrome_helper.gd")
 const GLOW_TEX := preload("res://assets/ui/particula_glow.png")
 const PLATE_FRAME_TEX := preload("res://assets/ui/cyber_plate_frame.png")
 const FLOOR_STEP := 124.0
-const TOP_FLOOR_Y := 100.0
+const TOP_FLOOR_Y := 210.0
 
 @onready var _tower_bg: TextureRect = $TowerBg
 @onready var _glow_canvas: Control = $GlowCanvas
@@ -143,16 +143,16 @@ func _build_floor_plaques() -> void:
 		var active := (idx == GameState.arcade_floor_idx) and not GameState.arcade_completed
 
 		var panel := PanelContainer.new()
-		panel.position = Vector2(215.0, _floor_y(idx) - 44.0)
-		panel.size = Vector2(404.0, 88.0)
+		panel.position = Vector2(201.0, _floor_y(idx) - 44.0)
+		panel.size = Vector2(432.0, 88.0)
 		var st := StyleBoxTexture.new()
 		st.texture = PLATE_FRAME_TEX
 		st.texture_margin_left = 38.0
 		st.texture_margin_right = 38.0
 		st.texture_margin_top = 30.0
 		st.texture_margin_bottom = 30.0
-		st.content_margin_left = 24.0
-		st.content_margin_right = 24.0
+		st.content_margin_left = 20.0
+		st.content_margin_right = 20.0
 		st.content_margin_top = 10.0
 		st.content_margin_bottom = 10.0
 		if active:
@@ -164,11 +164,11 @@ func _build_floor_plaques() -> void:
 		panel.add_theme_stylebox_override("panel", st)
 
 		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
+		hb.add_theme_constant_override("separation", 8 if GameState.arcade_tag_mode else 12)
 		panel.add_child(hb)
 
 		var num_lbl := Label.new()
-		num_lbl.custom_minimum_size = Vector2(54, 0)
+		num_lbl.custom_minimum_size = Vector2(44 if GameState.arcade_tag_mode else 54, 0)
 		num_lbl.text = "#%d" % fnum
 		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		num_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -177,7 +177,7 @@ func _build_floor_plaques() -> void:
 		hb.add_child(num_lbl)
 
 		var thumb := TextureRect.new()
-		thumb.custom_minimum_size = Vector2(54, 54) if GameState.arcade_tag_mode else Vector2(62, 62)
+		thumb.custom_minimum_size = Vector2(44, 44) if GameState.arcade_tag_mode else Vector2(62, 62)
 		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		thumb.texture = SpriteRig.get_portrait_texture(_get_preview_sprite_dir(rival))
@@ -187,7 +187,7 @@ func _build_floor_plaques() -> void:
 		if GameState.arcade_tag_mode:
 			r2 = Roster.by_id(str(fl.get("rival_partner_id", "c3")))
 			var r2_thumb := TextureRect.new()
-			r2_thumb.custom_minimum_size = Vector2(46, 46)
+			r2_thumb.custom_minimum_size = Vector2(44, 44)
 			r2_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			r2_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			r2_thumb.texture = SpriteRig.get_portrait_texture(_get_preview_sprite_dir(r2))
@@ -202,11 +202,13 @@ func _build_floor_plaques() -> void:
 		var suffix := (" · " + role) if not role.is_empty() else ""
 		if GameState.arcade_tag_mode and r2 != null:
 			r_lbl.text = "%s + %s%s" % [rival.display_name.to_upper(), r2.display_name.to_upper(), suffix]
-			r_lbl.add_theme_font_size_override("font_size", 15)
+			var fs := 12 if r_lbl.text.length() > 22 else (13 if r_lbl.text.length() > 16 else 14)
+			r_lbl.add_theme_font_size_override("font_size", fs)
 		else:
 			r_lbl.text = rival.display_name.to_upper() + suffix
-			r_lbl.add_theme_font_size_override("font_size", 18)
+			r_lbl.add_theme_font_size_override("font_size", 16 if r_lbl.text.length() > 16 else 18)
 		r_lbl.clip_text = true
+		r_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		r_lbl.add_theme_color_override("font_color", rival.accent)
 		info.add_child(r_lbl)
 
@@ -287,8 +289,7 @@ func _attach_rig_to(slot_key: String, frames: SpriteFrames) -> void:
 
 
 func _snap_scroll(y_pos: float, view_h: float, track_h: float) -> float:
-	var win_idx := clampi(roundi((y_pos - view_h * 0.52) / FLOOR_STEP), 0, 3)
-	var scroll := -426.0 + float(3 - win_idx) * FLOOR_STEP
+	var scroll := view_h * 0.54 - y_pos
 	return clampf(scroll, -(track_h - view_h), 0.0)
 
 
