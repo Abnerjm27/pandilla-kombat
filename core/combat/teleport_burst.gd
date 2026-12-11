@@ -17,6 +17,7 @@ const TP_MAP := {
 	"c17": "res://assets/vfx/teleports/el_parcial",
 	"c18": "res://assets/vfx/teleports/el_bug",
 	"c19": "res://assets/vfx/teleports/entrega_final",
+	"c20": "res://assets/vfx/astrid/teleport",
 }
 
 static var _frames_cache: Dictionary = {}
@@ -34,7 +35,7 @@ static func _get_frames(char_id: String) -> SpriteFrames:
 	sf.set_animation_loop("burst", false)
 	var loaded := 0
 	for i in 8:
-		var p := "%s/tp_%02d.png" % [dir_path, i]
+		var p := ("%s_%02d.png" % [dir_path, i]) if dir_path.ends_with("/teleport") else ("%s/tp_%02d.png" % [dir_path, i])
 		if ResourceLoader.exists(p):
 			var tex := load(p) as Texture2D
 			if tex != null:

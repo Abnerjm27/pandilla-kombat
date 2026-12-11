@@ -36,6 +36,7 @@ var _rrota_frames: Array[Texture2D] = []
 var _parcial_frames: Array[Texture2D] = []
 var _bug_frames: Array[Texture2D] = []
 var _entrega_frames: Array[Texture2D] = []
+var _astrid_frames: Array[Texture2D] = []
 var _is_card: bool = false
 var _is_chip: bool = false
 var _is_speech: bool = false
@@ -74,6 +75,8 @@ var _is_bug: bool = false
 var _is_bug_fatal: bool = false
 var _is_entrega: bool = false
 var _is_entrega_zero: bool = false
+var _is_astrid: bool = false
+var _is_astrid_heavy: bool = false
 var _glow_col: Color = Color("e63946")
 
 
@@ -106,8 +109,9 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 	_is_parcial = (f != null and f.data.id == "c17")
 	_is_bug = (f != null and f.data.id == "c18")
 	_is_entrega = (f != null and f.data.id == "c19")
+	_is_astrid = (f != null and f.data.id == "c20")
 	_is_cmd_monster = (f != null and f.data.id == "c1" and a.key == "sb")
-	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and not _is_sergio and not _is_miss_english and not _is_rrota and not _is_parcial and not _is_bug and not _is_entrega and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
+	_is_card = not _is_moto and not _is_chip and not _is_speech and not _is_ball and not _is_bottle and not _is_cmd_monster and not _is_profe_error and not _is_carito and not _is_getsuga_16 and not _is_ronald and not _is_fabian and not _is_santiago and not _is_borrego and not _is_wilson and not _is_sergio and not _is_miss_english and not _is_rrota and not _is_parcial and not _is_bug and not _is_entrega and not _is_astrid and (a.proj_text.find("♠") != -1 or a.proj_text.find("♥") != -1 or (f != null and f.data.id == "c2"))
 	if _is_getsuga_16:
 		_glow_col = Color("e63946")
 		spin_speed = 0.0
@@ -177,6 +181,12 @@ func setup(f: Fighter, a: AttackData, d: int, angle_deg: float = 0.0, card_tex_p
 		_glow_col = Color("ef4444") if _is_entrega_zero else Color("f59e0b")
 		spin_speed = 0.0
 		_entrega_frames = VfxCacheClass.get_seq("res://assets/vfx/entrega_final/proj_archivo_%02d.png")
+	elif _is_astrid:
+		_is_astrid_heavy = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
+		_glow_col = Color("38bdf8") if _is_astrid_heavy else Color("f59e0b")
+		spin_speed = 0.0
+		var apref := "heavy_proj" if _is_astrid_heavy else "domain_proj"
+		_astrid_frames = VfxCacheClass.get_seq("res://assets/vfx/astrid/%s_%%02d.png" % apref)
 	elif _is_carito:
 		_is_carito_heavy = (a.key == "sb" or (f != null and (f.domain_on or f.transform_time > 0.0)))
 		_glow_col = Color("ff8fab") if _is_carito_heavy else Color("f3c68f")
@@ -600,6 +610,23 @@ func _physics_process(delta: float) -> void:
 						efburst.texture = ef_end)
 				tw_ef.tween_property(efburst, "modulate:a", 0.0, 0.14)
 				tw_ef.tween_callback(efburst.queue_free)
+		elif _is_astrid:
+			BinaryBurst.spawn(get_parent(), position, 20, _glow_col)
+			if _astrid_frames.size() >= 8:
+				var ast_end: Texture2D = _astrid_frames[7]
+				var astburst := Sprite2D.new()
+				astburst.texture = _astrid_frames[6]
+				astburst.position = position
+				astburst.z_index = 14
+				astburst.scale = Vector2(0.85, 0.85) if _is_astrid_heavy else Vector2(0.75, 0.75)
+				get_parent().add_child(astburst)
+				var tw_ast := astburst.create_tween()
+				tw_ast.tween_interval(0.06)
+				tw_ast.tween_callback(func() -> void:
+					if is_instance_valid(astburst):
+						astburst.texture = ast_end)
+				tw_ast.tween_property(astburst, "modulate:a", 0.0, 0.14)
+				tw_ast.tween_callback(astburst.queue_free)
 		elif _is_ball:
 			BinaryBurst.spawn(get_parent(), position, 18, Color("a855f7"))
 			if _is_demon_ball and _ball_frames.size() >= 8:
@@ -795,6 +822,17 @@ func _draw() -> void:
 			var efsz := 240.0 if _is_entrega_zero else 196.0
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(eftex, Rect2(-efsz * 0.5, -efsz * 0.5, efsz, efsz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif _is_astrid:
+		var pulse_ast := sin(_anim_t * 16.0)
+		var astr := 84.0 if _is_astrid_heavy else 62.0
+		draw_circle(Vector2.ZERO, astr + pulse_ast * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
+		if not _astrid_frames.is_empty():
+			var idx_ast := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _astrid_frames.size() - 2)))
+			var asttex: Texture2D = _astrid_frames[idx_ast]
+			var astsz := 232.0 if _is_astrid_heavy else 188.0
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
+			draw_texture_rect(asttex, Rect2(-astsz * 0.5, -astsz * 0.5, astsz, astsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif _is_ronald:
 		var pulse_r := sin(_anim_t * 14.0)

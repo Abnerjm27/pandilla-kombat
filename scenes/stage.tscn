@@ -11,32 +11,32 @@ script = ExtResource("1")
 [node name="SkyParallax" type="Parallax2D" parent="." unique_id=1975613731]
 z_index = -100
 scroll_scale = Vector2(0.05, 0)
-repeat_size = Vector2(1218.333, 0)
+repeat_size = Vector2(1315.556, 0)
 repeat_times = 3
 
 [node name="Sprite2D" type="Sprite2D" parent="SkyParallax" unique_id=1172883835]
-position = Vector2(-23, 285)
-scale = Vector2(0.885417, 0.885417)
+position = Vector2(608, 340)
+scale = Vector2(0.48366, 0.48366)
 texture = ExtResource("2")
 
 [node name="MidParallax" type="Parallax2D" parent="." unique_id=66561750]
 z_index = -60
 scroll_scale = Vector2(0.28, 0)
-repeat_size = Vector2(930.628, 0)
+repeat_size = Vector2(1315.556, 0)
 repeat_times = 3
 
 [node name="Sprite2D" type="Sprite2D" parent="MidParallax" unique_id=871629194]
-position = Vector2(-3, 272)
-scale = Vector2(0.676329, 0.676329)
+position = Vector2(460.8, 158)
+scale = Vector2(0.48366, 0.48366)
 texture = ExtResource("3")
 
 [node name="FloorParallax" type="Parallax2D" parent="." unique_id=936609795]
 z_index = -20
 scroll_scale = Vector2(1, 0)
-repeat_size = Vector2(1205.79, 0)
+repeat_size = Vector2(1280.604, 0)
 repeat_times = 3
 
 [node name="Sprite2D" type="Sprite2D" parent="FloorParallax" unique_id=135584058]
-position = Vector2(0, 438.5)
-scale = Vector2(0.876302, 0.876302)
+position = Vector2(0, 414.8)
+scale = Vector2(0.47081, 0.47081)
 texture = ExtResource("4")

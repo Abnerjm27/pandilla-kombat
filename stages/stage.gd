@@ -64,35 +64,50 @@ const STAGE_SCENES := {
 const HORIZON_Y := 520.0
 const FLOOR_BOT_Y := 775.0
 const FLOOR_TOP_FRACS := {
-	"borrego_domain": 0.639, "campus_cafe": 0.621, "carito_cafe": 0.620,
-	"carito_domain": 0.672, "cetina_cantina": 0.555, "david_fury": 0.628,
-	"el_parcial_domain": 0.500, "entrega_final_domain": 0.669, "fabian_domain": 0.653, "juls_campus": 0.621,
-	"mesa_final": 0.679, "miguel_debate": 0.628, "miss_english_domain": 0.500,
-	"negro_stress": 0.606, "profe_domain": 0.642, "profe_lab": 0.556,
-	"ronald_domain": 0.620, "ronald_studio": 0.622, "root_access": 0.601,
-	"rrota_domain": 0.528, "santiago_domain": 0.639, "sergio_domain": 0.501,
-	"story_abner_cap1": 0.581, "story_abner_cap2": 0.584, "story_abner_cap3": 0.601,
-	"story_abner_cap4": 0.628, "story_abner_cap5": 0.547, "story_abner_cap6": 0.593,
-	"story_abner_cap7": 0.602, "story_abner_cap8": 0.554, "story_abner_cap9": 0.598,
-	"story_abner_cap10": 0.589, "story_abner_cap11": 0.588, "story_abner_cap12": 0.499,
-	"story_abner_p2_entrega": 0.606,
-	"wilson_domain": 0.507,
+	"astrid_domain": 0.667, "borrego_domain": 0.637, "campus_cafe": 0.646,
+	"carito_cafe": 0.626, "carito_domain": 0.652, "cetina_cantina": 0.601,
+	"david_fury": 0.646, "el_bug_domain": 0.646, "el_parcial_domain": 0.561,
+	"entrega_final_domain": 0.605, "fabian_domain": 0.663, "juls_campus": 0.648,
+	"mesa_final": 0.604, "miguel_debate": 0.666, "miss_english_domain": 0.702,
+	"negro_stress": 0.663, "profe_domain": 0.649, "profe_lab": 0.605,
+	"ronald_domain": 0.661, "ronald_studio": 0.625, "root_access": 0.667,
+	"rrota_domain": 0.629, "santiago_domain": 0.646, "sergio_domain": 0.616,
+	"story_abner_cap1": 0.673, "story_abner_cap2": 0.687, "story_abner_cap3": 0.743,
+	"story_abner_cap4": 0.649, "story_abner_cap5": 0.712, "story_abner_cap6": 0.738,
+	"story_abner_cap7": 0.699, "story_abner_cap8": 0.725, "story_abner_cap9": 0.755,
+	"story_abner_cap10": 0.738, "story_abner_cap11": 0.733, "story_abner_cap12": 0.706,
+	"story_abner_p2_entrega": 0.671,
+	"wilson_domain": 0.699,
 }
 const MID_BOUNDS := {
-	"carito_cafe": [0.174, 0.952], "carito_domain": [0.068, 0.924], "david_fury": [0.032, 0.968],
-	"entrega_final_domain": [0.009, 0.770],
-	"juls_campus": [0.560, 0.897], "mesa_final": [0.057, 0.936], "miguel_debate": [0.093, 0.968],
-	"miss_english_domain": [0.113, 0.953], "negro_stress": [0.101, 0.960], "profe_domain": [0.014, 0.687],
-	"profe_lab": [0.000, 0.712], "ronald_domain": [0.022, 0.937], "ronald_studio": [0.453, 0.816],
-	"root_access": [0.140, 0.912], "santiago_domain": [0.000, 0.968],
-	"story_abner_cap1": [0.000, 0.942], "story_abner_cap2": [0.242, 0.877], "story_abner_cap3": [0.000, 0.878],
-	"story_abner_cap4": [0.017, 0.958], "story_abner_cap5": [0.081, 0.925], "story_abner_cap7": [0.116, 0.868],
-	"story_abner_cap8": [0.000, 0.896],
-	"story_abner_p2_entrega": [0.049, 0.760],
+	"astrid_domain": [0.000, 0.828], "borrego_domain": [0.000, 1.000], "campus_cafe": [0.063, 1.000],
+	"carito_cafe": [0.000, 1.000], "carito_domain": [0.045, 1.000], "cetina_cantina": [0.000, 1.000],
+	"david_fury": [0.057, 0.894], "el_bug_domain": [0.088, 0.846], "el_parcial_domain": [0.000, 0.835],
+	"entrega_final_domain": [0.000, 1.000], "fabian_domain": [0.000, 1.000], "juls_campus": [0.167, 0.859],
+	"mesa_final": [0.158, 0.873], "miguel_debate": [0.000, 0.887], "miss_english_domain": [0.000, 1.000],
+	"negro_stress": [0.000, 0.913], "profe_domain": [0.000, 0.867], "profe_lab": [0.204, 0.873],
+	"ronald_domain": [0.039, 0.997], "ronald_studio": [0.000, 1.000], "root_access": [0.000, 1.000],
+	"rrota_domain": [0.000, 1.000], "santiago_domain": [0.000, 1.000], "sergio_domain": [0.000, 1.000],
+	"story_abner_cap1": [0.551, 1.000], "story_abner_cap2": [0.063, 0.793], "story_abner_cap3": [0.000, 0.939],
+	"story_abner_cap4": [0.087, 0.815], "story_abner_cap5": [0.000, 0.873], "story_abner_cap6": [0.000, 0.975],
+	"story_abner_cap7": [0.000, 0.965], "story_abner_cap8": [0.240, 1.000], "story_abner_cap9": [0.002, 0.986],
+	"story_abner_cap10": [0.000, 1.000], "story_abner_cap11": [0.000, 0.897], "story_abner_cap12": [0.000, 0.819],
+	"story_abner_p2_entrega": [0.000, 0.944],
+	"wilson_domain": [0.168, 1.000],
 }
 const FAR_BOUNDS := {
-	"carito_cafe": [0.098, 0.966], "fabian_domain": [0.143, 0.879], "mesa_final": [0.028, 0.839],
-	"miguel_debate": [0.000, 0.864], "ronald_studio": [0.000, 0.769],
+	"astrid_domain": [0.450, 1.000], "borrego_domain": [0.307, 0.858], "campus_cafe": [0.380, 1.000],
+	"carito_cafe": [0.376, 1.000], "carito_domain": [0.242, 1.000], "cetina_cantina": [0.522, 1.000],
+	"david_fury": [0.568, 1.000], "el_bug_domain": [0.361, 1.000], "el_parcial_domain": [0.282, 1.000], "entrega_final_domain": [0.244, 1.000],
+	"fabian_domain": [0.074, 1.000], "juls_campus": [0.470, 0.834], "mesa_final": [0.224, 1.000],
+	"miguel_debate": [0.408, 1.000], "miss_english_domain": [0.222, 1.000], "negro_stress": [0.503, 1.000],
+	"profe_domain": [0.115, 0.816], "profe_lab": [0.495, 0.837], "ronald_domain": [0.290, 1.000],
+	"ronald_studio": [0.412, 0.901], "root_access": [0.397, 1.000], "rrota_domain": [0.175, 1.000],
+	"santiago_domain": [0.341, 0.929], "sergio_domain": [0.234, 1.000], "wilson_domain": [0.353, 1.000],
+	"story_abner_cap1": [0.000, 0.746], "story_abner_cap2": [0.542, 1.000], "story_abner_cap3": [0.446, 1.000],
+	"story_abner_cap4": [0.472, 1.000], "story_abner_cap5": [0.673, 1.000], "story_abner_cap6": [0.492, 0.978],
+	"story_abner_cap7": [0.500, 0.961], "story_abner_cap8": [0.479, 1.000], "story_abner_cap9": [0.494, 0.910],
+	"story_abner_cap11": [0.593, 1.000], "story_abner_p2_entrega": [0.264, 1.000],
 }
 static var _floor_horizon_cache: Dictionary = {}
 
@@ -155,8 +170,9 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 	var is_entrega_dom := dir.contains("entrega_final_domain")
 	var is_ronald_studio := dir.contains("ronald_studio")
 	var is_gym := dir.contains("story_abner_cap10")
-	var center_framed := is_miss or is_parcial or is_entrega_dom or is_profe_dom or is_root or is_profe_lab or is_ronald_studio
 	var stage_key := dir.get_file()
+	var is_2k_stage := true
+	var center_framed := true
 	var sky_path := "%s/sky.png" % dir if ResourceLoader.exists("%s/sky.png" % dir) else ("%s/sky.jpg" % dir)
 	var floor_path := "%s/floor.png" % dir
 	var floor_y := 520.0
@@ -168,15 +184,9 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 			var opaque_frac := clampf(1.0 - top_frac, 0.25, 0.75)
 			floor_h = (FLOOR_BOT_Y - HORIZON_Y) / opaque_frac
 			floor_y = HORIZON_Y - (top_frac - 0.5) * floor_h
-			if is_gym:
-				# Meseta superior plana en 0.589..0.675 y acantilado de lava debajo de 0.675.
-				# Escalar para que la roca plana cubra y=512..622 y los pies (GROUND_Y=600)
-				# pisen firmemente sobre la roca y no sobre el borde/acantilado de lava.
-				floor_h = 1280.0
-				floor_y = 512.0 - (top_frac - 0.5) * floor_h
 	var wide_unmirrored := is_profe_dom or is_root or is_profe_lab
 	var far_y := 250.0
-	var far_h := 720.0 if is_ronald_studio else 540.0
+	var far_h := 740.0 if is_2k_stage else 540.0
 	if FAR_BOUNDS.has(stage_key):
 		var fb: Array = FAR_BOUNDS[stage_key]
 		var f_top := float(fb[0])
@@ -185,7 +195,7 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 			far_h = maxf(far_h, (HORIZON_Y + 8.0 + 35.0) / maxf(0.55, f_bot))
 		far_y = (HORIZON_Y + 8.0) - (f_bot - 0.5) * far_h
 	var mid_y := 262.0 if wide_unmirrored else 272.0
-	var mid_h := 720.0 if is_ronald_studio else (660.0 if wide_unmirrored else 560.0)
+	var mid_h := 740.0 if is_2k_stage else (660.0 if wide_unmirrored else 560.0)
 	if MID_BOUNDS.has(stage_key):
 		var mb: Array = MID_BOUNDS[stage_key]
 		var m_top := float(mb[0])
@@ -195,7 +205,7 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 		mid_y = (HORIZON_Y + 8.0) - (m_bot - 0.5) * mid_h
 	# archivo, scroll_scale, z_index, y_pos, target_height
 	var defs := [
-		[sky_path, 0.05, -100, 285.0, 680.0],
+		[sky_path, 0.05, -100, 340.0 if is_2k_stage else 285.0, 740.0 if is_2k_stage else 680.0],
 		["%s/far.png" % dir, 0.14, -80, far_y, far_h],
 		["%s/mid.png" % dir, 0.28, -60, mid_y, mid_h],
 		[floor_path, 1.0, -20, floor_y, floor_h],
@@ -223,7 +233,7 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 		var x_comp := 640.0 * (1.0 - float(d[1])) if center_framed else 0.0
 		sp.position = Vector2(x_comp, d[3])
 		px.add_child(sp)
-		var skip_mirror := (int(d[2]) == -60 and (is_profe_dom or is_profe_lab or is_root)) or ((is_miss or is_parcial or is_entrega_dom or is_ronald_studio) and int(d[2]) in [-60, -80])
+		var skip_mirror := (is_2k_stage and int(d[2]) in [-60, -80, -100]) or (int(d[2]) == -60 and (is_profe_dom or is_profe_lab or is_root)) or ((is_miss or is_parcial or is_entrega_dom or is_ronald_studio) and int(d[2]) in [-60, -80])
 		_make_seamless_parallax(px, skip_mirror)
 		add_child(px)
 
@@ -239,7 +249,7 @@ func _parallax_name_for_z(z: int) -> String:
 func _apply_seamless_to_tree(root: Node, dir_hint: String) -> void:
 	if root == null:
 		return
-	var no_mirror_mid := dir_hint.contains("profe_domain") or dir_hint.contains("profe_lab") or dir_hint.contains("root_access") or dir_hint.contains("miss_english_domain")
+	var no_mirror_mid := dir_hint.contains("campus_cafe") or dir_hint.contains("profe_domain") or dir_hint.contains("profe_lab") or dir_hint.contains("root_access") or dir_hint.contains("miss_english_domain")
 	if root is Parallax2D:
 		var px_self := root as Parallax2D
 		_make_seamless_parallax(px_self, px_self.z_index == -60 and no_mirror_mid)

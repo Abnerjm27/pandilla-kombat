@@ -8,7 +8,7 @@ static var _cache: Array = []
 
 static func get_all() -> Array:
 	if _cache.is_empty():
-		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12(), _c13(), _c14(), _c15(), _c16(), _c17(), _c18(), _c19()]
+		_cache = [_c1(), _c2(), _c3(), _c4(), _c5(), _c6(), _c7(), _c8(), _c9(), _c10(), _c11(), _c12(), _c13(), _c14(), _c15(), _c16(), _c17(), _c18(), _c19(), _c20()]
 	return _cache
 
 
@@ -363,6 +363,7 @@ static func _c4() -> CharacterData:
 		"c17": "El Parcial, aquí no se reprueba con argumentos sólidos y labia.",
 		"c18": "El Bug, hasta un Kernel Panic se rinde ante un buen discurso.",
 		"c19": "Entrega Final, dame cinco minutos de prórroga y te convenzo con hechos.",
+		"c20": "Astrid... ¿segura que quieres pelear conmigo? ¡Luego no digas que no te avisé!",
 	}
 	var sa: AttackData = d.moves["sa"]
 	sa.damage = 58.0
@@ -1427,6 +1428,75 @@ static func _c19() -> CharacterData:
 	d.moves["sc"] = sc
 	var sd := _mv("sd", 0, 12, 1, 21, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
 	sd.effect = "deadline_trap"
+	d.moves["sd"] = sd
+	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
+	return d
+
+
+## Astrid ("Santuario Celestial"): ágil combatiente que desciende como Diosa dorada y azul; asistida por Miguel en combate.
+static func _c20() -> CharacterData:
+	var d := _make("c20", "Astrid", Color("1d4ed8"), Color("f59e0b"), 990.0, 405.0, 0.79, 1.03, 1.05,
+		"Juicio Celestial", {
+			"name": "Santuario Celestial", "tagline": "Égida dorada, luz azul y el respaldo incondicional del dúo.",
+			"duration": 12.0, "dmg_mult": 1.56, "speed_mult": 1.40,
+			"combo": _dcombo(["¡Destello Égida!", "Paso Divino", "¡Miguel, Cúbreme!", "Lanza Solar",
+				"Sello Sagrado", "Luz Celestial", "Égida Total", "¡JUICIO CELESTIAL!"], 27.0, 112.0),
+			"palette": {"shape": "pillars", "layers": "res://assets/stages/astrid_domain", "sky_top": Color("0b1236"), "sky_bot": Color("1e3a8a"),
+				"far": Color("1e40af"), "mid": Color("f59e0b"), "near": Color("0f172a"),
+				"floor": Color("e2e8f0"), "accent": Color("f59e0b")}})
+	d.exclude_from_story = true
+	d.fatality_style = "duo_speech"
+	d.sprite_dir = "astrid"
+	d.intro_line = "No subestimes a la Diosa del Santuario — ¡hoy brillo yo!"
+	d.intro_vs = {
+		"c1": "Abner, ni tu código aguanta un destello directo del Santuario.",
+		"c2": "Juls, tus cartas son buenas, pero el destino ya está escrito en oro.",
+		"c3": "David, baja la velocidad que aquí no alcanzas mi luz.",
+		"c4": "Miguel, hoy no me quedo atrás... ¡hoy peleamos de frente, amor!",
+		"c5": "Negro, respira profundo — esta luz dorada no perdona.",
+		"c6": "Cetina, deja esas botellas que hoy no te salvas.",
+		"c7": "Profe Cristian, lista para sacar 5.0 en combate.",
+		"c8": "Carito, ¡prepara otro espresso después de que termine el combate!",
+		"c9": "Ronald, buen ritmo, veamos si sigues el compás celestial.",
+		"c10": "Profe Fabian, ni su vacío apaga la luz del Santuario.",
+		"c11": "Santiago, la fuerza sin precisión no toca a una diosa.",
+		"c12": "Borrego, despierta que este brillo dorado no espera.",
+		"c13": "Wilson, buena actitud... ¡veamos quién cae primero!",
+		"c14": "Sergio, tu frecuencia neón suena bien junto a mi luz dorada.",
+		"c15": "Miss English, today I'm taking the spotlight!",
+		"c16": "Rrota, ni tu hielo congela el fuego del sol.",
+		"c17": "El Parcial, cero nervios — tengo todas las respuestas.",
+		"c18": "El Bug, purificado con un solo sello del Santuario.",
+		"c19": "Entrega Final, ni a las 00:00 me cierras el cielo.",
+	}
+	var sa: AttackData = d.moves["sa"]
+	sa.damage = 58.0
+	sa.startup = 8
+	sa.active = 1
+	sa.recovery = 16
+	sa.proj_speed = 840.0
+	sa.proj_text = "¡DESTELLO ÉGIDA!"
+	sa.size = Vector2(126, 94)
+	sa.offset = Vector2(0, -112)
+	sa.knockback = 275.0
+	var sb: AttackData = d.moves["sb"]
+	sb.damage = 116.0
+	sb.startup = 13
+	sb.active = 1
+	sb.recovery = 24
+	sb.proj_speed = 870.0
+	sb.proj_text = "¡LANZA SOLAR!"
+	sb.size = Vector2(162, 132)
+	sb.offset = Vector2(0, -112)
+	sb.knockback = 435.0
+	sb.launch = 620.0
+	sb.lunge = 0.0
+	sb.meter = 12.0
+	var sc := _mv("sc", 0, 12, 1, 19, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sc.effect = "astrid_combo"
+	d.moves["sc"] = sc
+	var sd := _mv("sd", 0, 12, 1, 21, 0, 0, 0, 0, Vector2(10, 10), Vector2(0, -120))
+	sd.effect = "astrid_trap"
 	d.moves["sd"] = sd
 	d.moves["tp"] = _mv("tp", 0, 1, 1, 1, 0, 0, 0, 0, Vector2(10, 10), Vector2.ZERO)
 	return d

@@ -5,6 +5,7 @@ extends Node2D
 var _facing: int = 1
 var _mode: String = "combo" # "combo" | "uppercut" | "finisher"
 var _transformed: bool = false
+var _partner: String = "astrid" # "astrid" | "miguel"
 var _t: float = 0.0
 var _dur: float = 0.72
 var _start_x: float = 0.0
@@ -18,11 +19,12 @@ static func clear_cache() -> void:
 	_cache.clear()
 
 
-static func spawn(parent: Node, pos: Vector2, face: int, mode: String = "combo", transformed: bool = false) -> AmorStriker:
+static func spawn(parent: Node, pos: Vector2, face: int, mode: String = "combo", transformed: bool = false, partner: String = "astrid") -> AmorStriker:
 	var s := AmorStriker.new()
 	s._facing = face
 	s._mode = mode
 	s._transformed = transformed
+	s._partner = partner
 	s._dur = 0.68 if mode == "combo" else (0.58 if mode == "uppercut" else 0.78)
 	s._start_x = pos.x - float(face) * 165.0
 	s._target_x = pos.x
@@ -35,14 +37,17 @@ static func spawn(parent: Node, pos: Vector2, face: int, mode: String = "combo",
 
 func _load_frames() -> void:
 	var anim := "uppercut" if _mode == "uppercut" else "combo"
-	var cache_key := ("goddess_" + anim) if _transformed else anim
+	var cache_key := "%s_%s_%s" % [_partner, "dom" if _transformed else "base", anim]
 	if _cache.has(cache_key):
 		_texs = _cache[cache_key]
 		return
 	var arr: Array[Texture2D] = []
-	var g_anim := "heavy" if _mode in ["uppercut", "finisher"] else "l2"
+	var char_dir := ("miguel_domain" if _transformed else "miguel") if _partner == "miguel" else ("astrid_domain" if _transformed else "astrid")
+	var sub_anim := "heavy" if _mode in ["uppercut", "finisher"] else "l2"
 	for i in 8:
-		var path := ("res://assets/vfx/miguel/goddess/%s/%s_%02d.png" % [g_anim, g_anim, i]) if _transformed else ("res://assets/characters/amor/%s/%s_%02d.png" % [anim, anim, i])
+		var path := "res://assets/characters/%s/%s/%s_%02d.png" % [char_dir, sub_anim, sub_anim, i]
+		if not ResourceLoader.exists(path) and _partner == "astrid":
+			path = ("res://assets/vfx/miguel/goddess/%s/%s_%02d.png" % [sub_anim, sub_anim, i]) if _transformed else ("res://assets/characters/amor/%s/%s_%02d.png" % [anim, anim, i])
 		if ResourceLoader.exists(path):
 			var tex := load(path) as Texture2D
 			if tex != null:
@@ -70,7 +75,9 @@ func _draw() -> void:
 		draw_texture(tex, Vector2(-256.0, -488.0), Color(1, 1, 1, fade))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(-40, -238), "AMOR", HORIZONTAL_ALIGNMENT_CENTER, 80, 16, Color(1.0, 0.82, 0.4, fade))
+		var label := "MIGUEL" if _partner == "miguel" else "ASTRID"
+		var col := Color(0.38, 0.72, 1.0, fade) if _partner == "miguel" else Color(1.0, 0.82, 0.4, fade)
+		draw_string(font, Vector2(-40, -238), label, HORIZONTAL_ALIGNMENT_CENTER, 80, 16, col)
 		return
 
 	# Fallback vectorial

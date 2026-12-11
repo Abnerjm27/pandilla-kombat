@@ -265,6 +265,14 @@ static func run_transform_intro(mc: Node2D, f: Fighter) -> bool:
 		await mc.get_tree().create_timer(0.65).timeout
 		f.set_aura_state(true, true)
 		_apply_domain_transform_frames(f)
+	elif f.data.id == "c20":
+		f.scripted_anim = "espresso"
+		f.pose_text = "¡ÉGIDA CELESTIAL!"
+		f.pose_timer = 0.75
+		mc.hud.banner("SANTUARIO CELESTIAL", Color("f59e0b"), "¡Luz dorada y azul — la Diosa desciende al combate!", 0.7)
+		await mc.get_tree().create_timer(0.65).timeout
+		f.set_aura_state(true, true)
+		_apply_domain_transform_frames(f)
 
 	if mc._is_domain_aborted(f) or not is_instance_valid(mc) or not mc.is_inside_tree():
 		return true

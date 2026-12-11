@@ -22,6 +22,7 @@ const FrostTrapClass = preload("res://core/combat/frost_trap.gd")
 const HourglassTrapClass = preload("res://core/combat/hourglass_trap.gd")
 const MemoryLeakTrapClass = preload("res://core/combat/memory_leak_trap.gd")
 const DeadlineTrapClass = preload("res://core/combat/deadline_trap.gd")
+const AstridTrapClass = preload("res://core/combat/astrid_trap.gd")
 
 
 static func dispatch_effect(f: Node2D, effect: String) -> bool:
@@ -143,6 +144,11 @@ static func dispatch_effect(f: Node2D, effect: String) -> bool:
 		"deadline_trap":
 			f.lunged = true
 			deadline_trap(f)
+		"astrid_combo":
+			astrid_combo(f)
+		"astrid_trap":
+			f.lunged = true
+			astrid_trap(f)
 		_:
 			return false
 	return true
@@ -393,6 +399,24 @@ static func eloquence_buff(f: Node2D) -> void:
 
 static func amor_trap(f: Node2D) -> void:
 	_spawn_trap(f, AmorTrapClass, 110.0, 240.0, 200.0, "¡EMBOSCADA DE PAREJA!", Color("ffd166"))
+
+
+static func astrid_combo(f: Node2D) -> void:
+	if not is_instance_valid(f) or f.get_parent() == null:
+		return
+	var dom := bool(f.domain_on) or float(f.transform_time) > 0.0
+	var target_x := clampf(f.position.x + float(f.facing) * 95.0, -float(f.stage_half), float(f.stage_half))
+	AmorStriker.spawn(f.get_parent(), Vector2(target_x, float(f.ground_y)), int(f.facing), "combo", dom, "miguel")
+	f.rage_time = 6.0
+	f.hp = minf(f.data.max_hp, float(f.hp) + 55.0)
+	f.meter = minf(100.0, float(f.meter) + 15.0)
+	f.set_aura_state(true, dom)
+	f.spark.emit(f.position + Vector2(0, -205), "¡MIGUEL, CÚBREME!", Color("38bdf8"))
+	Sfx.play("powerup")
+
+
+static func astrid_trap(f: Node2D) -> void:
+	_spawn_trap(f, AstridTrapClass, 110.0, 240.0, 200.0, "¡SELLO DEL SANTUARIO!", Color("f59e0b"))
 
 
 static func stress_buff(f: Node2D) -> void:
@@ -677,6 +701,9 @@ static func teleport(f: Node2D) -> void:
 			f.shake.emit(5.0)
 		elif cid == "c19":
 			f.spark.emit(f.position + Vector2(0, -195), "¡ÚLTIMO MINUTO!", Color("f59e0b"))
+			f.shake.emit(5.0)
+		elif cid == "c20":
+			f.spark.emit(f.position + Vector2(0, -195), "¡DESTELLO ASTRAL!", Color("f59e0b"))
 			f.shake.emit(5.0)
 	await f.get_tree().create_timer(0.14).timeout
 	if not is_instance_valid(f):
