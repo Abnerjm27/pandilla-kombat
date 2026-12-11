@@ -323,12 +323,19 @@ static func build_stage_overlay(cs: Control) -> void:
 	prev_box.add_child(nm_lbl_main)
 	cs._stage_name_lbl = nm_lbl_main
 
+	var scroll := ScrollContainer.new()
+	scroll.name = "StageScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(grid)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(grid)
 
 	cs._stage_cards.clear()
 	cs._stage_frame_styles.clear()
@@ -339,7 +346,7 @@ static func build_stage_overlay(cs: Control) -> void:
 		if not ppath.is_empty() and not cs._stage_preview_cache.has(ppath) and ResourceLoader.exists(ppath):
 			cs._stage_preview_cache[ppath] = load(ppath) as Texture2D
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(188.0, 74.0)
+		card.custom_minimum_size = Vector2(178.0, 66.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.clip_contents = true
 		card.flat = true
@@ -515,6 +522,10 @@ static func refresh_stage_overlay(cs: Control) -> void:
 			var pbs := pb.get_theme_stylebox("panel") as StyleBoxFlat
 			if pbs != null:
 				pbs.border_color = acc
+	if cs._stage_panel != null and s_idx >= 0 and s_idx < cs._stage_cards.size():
+		var sc := cs._stage_panel.find_child("StageScroll", true, false) as ScrollContainer
+		if sc != null:
+			sc.ensure_control_visible(cs._stage_cards[s_idx])
 
 
 static func handle_stage_overlay_input(cs: Control, event: InputEvent) -> void:

@@ -106,8 +106,8 @@ const FAR_BOUNDS := {
 	"santiago_domain": [0.341, 0.929], "sergio_domain": [0.234, 1.000], "wilson_domain": [0.353, 1.000],
 	"story_abner_cap1": [0.000, 0.746], "story_abner_cap2": [0.542, 1.000], "story_abner_cap3": [0.446, 1.000],
 	"story_abner_cap4": [0.472, 1.000], "story_abner_cap5": [0.673, 1.000], "story_abner_cap6": [0.492, 0.978],
-	"story_abner_cap7": [0.500, 0.961], "story_abner_cap8": [0.479, 1.000], "story_abner_cap9": [0.494, 0.910],
-	"story_abner_cap11": [0.593, 1.000], "story_abner_p2_entrega": [0.264, 1.000],
+	"story_abner_cap7": [0.500, 0.961], "story_abner_cap8": [0.372, 0.800], "story_abner_cap9": [0.494, 0.910],
+	"story_abner_cap10": [0.361, 0.943], "story_abner_cap11": [0.593, 1.000], "story_abner_p2_entrega": [0.264, 1.000],
 }
 static var _floor_horizon_cache: Dictionary = {}
 
@@ -233,7 +233,7 @@ func _setup_layered_stage(dir: String, _pal: Dictionary) -> void:
 		var x_comp := 640.0 * (1.0 - float(d[1])) if center_framed else 0.0
 		sp.position = Vector2(x_comp, d[3])
 		px.add_child(sp)
-		var skip_mirror := (is_2k_stage and int(d[2]) in [-60, -80, -100]) or (int(d[2]) == -60 and (is_profe_dom or is_profe_lab or is_root)) or ((is_miss or is_parcial or is_entrega_dom or is_ronald_studio) and int(d[2]) in [-60, -80])
+		var skip_mirror := false
 		_make_seamless_parallax(px, skip_mirror)
 		add_child(px)
 
@@ -249,7 +249,7 @@ func _parallax_name_for_z(z: int) -> String:
 func _apply_seamless_to_tree(root: Node, dir_hint: String) -> void:
 	if root == null:
 		return
-	var no_mirror_mid := dir_hint.contains("campus_cafe") or dir_hint.contains("profe_domain") or dir_hint.contains("profe_lab") or dir_hint.contains("root_access") or dir_hint.contains("miss_english_domain")
+	var no_mirror_mid := false
 	if root is Parallax2D:
 		var px_self := root as Parallax2D
 		_make_seamless_parallax(px_self, px_self.z_index == -60 and no_mirror_mid)
