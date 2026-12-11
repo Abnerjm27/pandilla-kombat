@@ -49,7 +49,7 @@ func tick(delta: float) -> Dictionary:
 		_opp_block_time += delta
 	else:
 		_opp_block_time = 0.0
-	if f.meter >= 100.0 and not f.domain_on and not opp.domain_on:
+	if f.meter >= 100.0 and not f.domain_on:
 		_full_meter_time += delta
 	else:
 		_full_meter_time = 0.0
@@ -151,8 +151,8 @@ func tick(delta: float) -> Dictionary:
 			_gb_cd = 5.0 if level == 1 else (4.2 if level == 2 else (3.6 if level == 3 else 3.2))
 			_attack_cd = 0.40
 
-		# Dominio solo tras confirmar medidor al 100% visible y sin otro dominio activo
-		elif f.meter >= 100.0 and _full_meter_time >= 0.65 and _domain_cd <= 0.0 and f.grounded() and f.state in [Fighter.S.IDLE, Fighter.S.WALK] and not f.domain_on and not opp.domain_on and opp.transform_time <= 0.0 and randf() < aggro:
+		# Dominio o Choque de Dominios tras confirmar medidor al 100% visible
+		elif f.meter >= 100.0 and _full_meter_time >= 0.65 and _domain_cd <= 0.0 and f.grounded() and f.state in [Fighter.S.IDLE, Fighter.S.WALK] and not f.domain_on and randf() < aggro:
 			f.ib.inject("domain")
 			_full_meter_time = 0.0
 			_domain_cd = 2.0

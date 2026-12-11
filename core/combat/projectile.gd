@@ -320,10 +320,12 @@ func _physics_process(delta: float) -> void:
 				target.slow_time = maxf(target.slow_time, 1.4)
 				if is_instance_valid(shooter):
 					shooter.spark.emit(target.position + Vector2(0, -165), "¡0.0 SENTENCIADO!", Color("facc15"))
-			elif hit_connected and _is_bug and _is_bug_fatal:
-				target.meter = maxf(0.0, float(target.meter) - 8.0)
-				if is_instance_valid(shooter):
-					shooter.spark.emit(target.position + Vector2(0, -165), "¡FATAL EXCEPTION!", Color("0ea5e9"))
+			elif hit_connected and _is_bug:
+				target.glitch_time = maxf(float(target.glitch_time), 0.38 if _is_bug_fatal else 0.24)
+				if _is_bug_fatal:
+					target.meter = maxf(0.0, float(target.meter) - 8.0)
+					if is_instance_valid(shooter):
+						shooter.spark.emit(target.position + Vector2(0, -165), "¡FATAL EXCEPTION!", Color("0ea5e9"))
 			elif hit_connected and _is_entrega and _is_entrega_zero:
 				target.meter = maxf(0.0, float(target.meter) - 8.0)
 				target.slow_time = maxf(target.slow_time, 1.0)
@@ -564,7 +566,8 @@ func _physics_process(delta: float) -> void:
 				tw_pc.tween_property(pcburst, "modulate:a", 0.0, 0.14)
 				tw_pc.tween_callback(pcburst.queue_free)
 		elif _is_bug:
-			BinaryBurst.spawn(get_parent(), position, 22, _glow_col)
+			BinaryBurst.spawn(get_parent(), position, 20, _glow_col)
+			BinaryBurst.spawn_glitch(get_parent(), position, 16, Color("0ea5e9") if _is_bug_fatal else Color("e879f9"))
 			if _bug_frames.size() >= 8:
 				var bg_end: Texture2D = _bug_frames[7]
 				var bgburst := Sprite2D.new()
@@ -760,11 +763,25 @@ func _draw() -> void:
 	elif _is_bug:
 		var pulse_bg := sin(_anim_t * 16.0)
 		var bgr := 92.0 if _is_bug_fatal else 66.0
+		var err_tags := ["0x00", "ERR", "PANIC" if _is_bug_fatal else "NULL"]
+		var font_bg := ThemeDB.fallback_font
+		for g_i in range(1, 4):
+			var jit_y: float = sin(_anim_t * 36.0 + float(g_i) * 2.1) * 10.0
+			var g_pos: Vector2 = -v_norm * (float(g_i) * 26.0) + Vector2(0.0, jit_y)
+			var g_col := Color("e879f9" if g_i % 2 == 1 else ("0ea5e9" if _is_bug_fatal else "22c55e"), 0.34 / float(g_i))
+			var g_half: float = (34.0 if _is_bug_fatal else 24.0) - float(g_i) * 4.0
+			draw_rect(Rect2(g_pos - Vector2(g_half * 1.4, g_half * 0.55), Vector2(g_half * 2.8, g_half * 1.1)), g_col, false, 2.0)
+			draw_string(font_bg, g_pos + Vector2(-24, 5), err_tags[g_i - 1], HORIZONTAL_ALIGNMENT_CENTER, 48, 14, Color(g_col.r, g_col.g, g_col.b, 0.72 / float(g_i)))
+		var scan_bg: float = sin(_anim_t * 40.0) * 34.0
+		draw_line(Vector2(-58, scan_bg), Vector2(58, scan_bg), Color("e879f9" if _is_bug_fatal else "22c55e", 0.65), 2.5)
 		draw_circle(Vector2.ZERO, bgr + pulse_bg * 4.0, Color(_glow_col.r, _glow_col.g, _glow_col.b, 0.24))
 		if not _bug_frames.is_empty():
 			var idx_bg := mini(1, int(_anim_t / 0.06)) if _anim_t < 0.12 else (2 + (int((_anim_t - 0.12) * 14.0) % mini(4, _bug_frames.size() - 2)))
 			var bgtex: Texture2D = _bug_frames[idx_bg]
 			var bgsz := 256.0 if _is_bug_fatal else 204.0
+			var rgb_jit: float = sin(_anim_t * 52.0) * 5.0
+			draw_set_transform(Vector2(rgb_jit, 0.0), 0.0, Vector2(float(dir), 1.0))
+			draw_texture_rect(bgtex, Rect2(-bgsz * 0.5, -bgsz * 0.5, bgsz, bgsz), false, Color(0.95, 0.35, 1.0, 0.30))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(dir), 1.0))
 			draw_texture_rect(bgtex, Rect2(-bgsz * 0.5, -bgsz * 0.5, bgsz, bgsz), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

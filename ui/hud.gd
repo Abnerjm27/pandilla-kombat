@@ -46,6 +46,13 @@ var _gem_off: Texture2D
 @onready var _btn_story_next: TextureButton = $PostMatchMenu/BtnStoryNext
 @onready var _btn_revancha: TextureButton = $PostMatchMenu/BtnRevancha
 @onready var _btn_menu: TextureButton = $PostMatchMenu/BtnMenu
+@onready var _clash_hud: Control = $DomainClashHud
+@onready var _clash_title: Label = $DomainClashHud/ClashTitleLabel
+@onready var _clash_p1_fill: ColorRect = $DomainClashHud/ClashBarBg/ClashP1Fill
+@onready var _clash_p2_fill: ColorRect = $DomainClashHud/ClashBarBg/ClashP2Fill
+@onready var _clash_spark: ColorRect = $DomainClashHud/ClashBarBg/ClashSparkLine
+@onready var _clash_p1_name: Label = $DomainClashHud/ClashP1Name
+@onready var _clash_p2_name: Label = $DomainClashHud/ClashP2Name
 
 var _revancha_cb: Callable
 var _menu_cb: Callable
@@ -55,6 +62,7 @@ var _tex_ver_final: Texture2D
 var _last_time_sec: int = -1
 var _last_combo: Array[int] = [-1, -1]
 var _combat_hud_visible: bool = true
+var _clash_active: bool = false
 var _last_tag_label: Array[String] = ["", ""]
 var _last_tag_badge_txt: Array[String] = ["", ""]
 var _last_tag_badge_state: Array[int] = [-1, -1]
@@ -547,6 +555,31 @@ func clear_banner() -> void:
 	_sub.text = ""
 
 
+func set_domain_clash(active: bool, split_x: float = 0.5, p1_name: String = "", p2_name: String = "", c1: Color = Color.CYAN, c2: Color = Color.RED, title: String = "CHOQUE DE DOMINIOS") -> void:
+	_clash_active = active
+	if _clash_hud == null:
+		return
+	_clash_hud.visible = active and _combat_hud_visible
+	if not active:
+		return
+	var s := clampf(split_x, 0.05, 0.95)
+	var inner_w := 594.0
+	var div_x := 3.0 + inner_w * s
+	_clash_title.text = title
+	_clash_p1_fill.offset_left = 3.0
+	_clash_p1_fill.offset_right = div_x
+	_clash_p1_fill.color = c1
+	_clash_p2_fill.offset_left = div_x
+	_clash_p2_fill.offset_right = 597.0
+	_clash_p2_fill.color = c2
+	_clash_spark.offset_left = div_x - 3.0
+	_clash_spark.offset_right = div_x + 3.0
+	_clash_p1_name.text = p1_name
+	_clash_p1_name.add_theme_color_override("font_color", c1)
+	_clash_p2_name.text = p2_name
+	_clash_p2_name.add_theme_color_override("font_color", c2)
+
+
 func _wire_btn(tb: TextureButton, cb: Callable) -> void:
 	tb.focus_mode = Control.FOCUS_ALL
 	if tb.size != Vector2.ZERO:
@@ -627,12 +660,14 @@ func set_combat_hud_visible(show_hud: bool) -> void:
 		if child is CanvasItem and child != _banner and child != _sub and child != _menu:
 			if child.name in legacy:
 				child.visible = false
-			elif child == _ready_lbl[0] or child == _ready_lbl[1]:
+			elif child == _ready_lbl[0] or child == _ready_lbl[1] or child == _clash_hud:
 				continue
 			else:
 				child.visible = show_hud
 	_ready_lbl[0].visible = show_hud and f1 != null and f1.meter >= 100.0 and not f1.domain_on
 	_ready_lbl[1].visible = show_hud and f2 != null and f2.meter >= 100.0 and not f2.domain_on
+	if _clash_hud != null:
+		_clash_hud.visible = show_hud and _clash_active
 	if show_hud and _arcade_badge != null and _arcade_badge.text.is_empty():
 		_arcade_badge.visible = false
 	if show_hud and not _tag_enabled:

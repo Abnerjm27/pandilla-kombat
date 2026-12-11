@@ -68,6 +68,7 @@ var fusion_16_active: bool = false
 var fusion_16_timer: float = 0.0
 var rage_time: float = 0.0
 var slow_time: float = 0.0
+var glitch_time: float = 0.0
 var tag_invuln: float = 0.0
 var ghost: bool = false
 const TEX_CARD_10S: Texture2D = preload("res://assets/vfx/cards/card_10s.png")
@@ -279,6 +280,7 @@ func _physics_process(delta: float) -> void:
 		_sync_rig()
 		return
 	flash = maxf(0.0, flash - delta * 4.0)
+	glitch_time = maxf(0.0, glitch_time - delta)
 	pose_timer = maxf(0.0, pose_timer - delta)
 	if active:
 		if is_cpu and _cpu_ai != null:
@@ -740,14 +742,25 @@ func take_hit(by: Fighter, a: AttackData, is_ranged: bool = false) -> bool:
 			if valid_by:
 				by.hit_stop = 3
 				by.meter = minf(100.0, by.meter + a.meter * 0.3 * meter_mult)
+				if by.data != null and by.data.id == "c18" and ((by.domain_on or by.transform_time > 0.0) or a.key in ["heavy", "sweep", "guard_break", "sb"]):
+					glitch_time = maxf(glitch_time, 0.14)
 			hit_stop = 3
 	else:
 		connected = true
 		if valid_by and by.data != null and by.data.id in ["c16", "c17"] and (by.domain_on or by.transform_time > 0.0) and a.key in ["l3", "heavy", "sweep", "guard_break"]:
 			slow_time = maxf(slow_time, 1.5 if by.data.id == "c16" else 1.35)
-		elif valid_by and by.data != null and by.data.id == "c18" and (by.domain_on or by.transform_time > 0.0) and a.key in ["heavy", "sweep", "guard_break"]:
-			meter = maxf(0.0, meter - 6.0)
-			by.spark.emit(at + Vector2(0, -35), "-6% BARRA", Color("22c55e"))
+		elif valid_by and by.data != null and by.data.id == "c18":
+			var is_bug_dom: bool = bool(by.domain_on) or float(by.transform_time) > 0.0
+			var is_bug_heavy: bool = a.key in ["heavy", "sweep", "guard_break", "sb"]
+			glitch_time = maxf(glitch_time, 0.42 if (is_bug_dom or is_bug_heavy) else 0.22)
+			if is_bug_dom or is_bug_heavy:
+				by.glitch_time = maxf(float(by.glitch_time), 0.16)
+			if is_bug_dom and a.key in ["heavy", "sweep", "guard_break"]:
+				meter = maxf(0.0, meter - 6.0)
+				by.spark.emit(at + Vector2(0, -35), "-6% BARRA", Color("22c55e"))
+			var par_bug := get_parent()
+			if is_instance_valid(par_bug):
+				BinaryBurst.spawn_glitch(par_bug, at, 14 if is_bug_dom else 9, Color("0ea5e9") if is_bug_dom else Color("e879f9"))
 		elif valid_by and by.data != null and by.data.id == "c19" and (by.domain_on or by.transform_time > 0.0) and a.key in ["heavy", "sweep", "guard_break"]:
 			meter = maxf(0.0, meter - 6.0)
 			slow_time = maxf(slow_time, 0.85)

@@ -4,6 +4,7 @@ extends RefCounted
 const MotoGirlStrikerClass = preload("res://core/combat/moto_girl_striker.gd")
 const BlackoutTeleportClass = preload("res://core/combat/blackout_teleport.gd")
 const EloquenceBurstClass = preload("res://core/combat/eloquence_burst.gd")
+const TeleportBurstClass = preload("res://core/combat/teleport_burst.gd")
 const RedCardTrapClass = preload("res://core/combat/red_card_trap.gd")
 const CardTrapClass = preload("res://core/combat/card_trap.gd")
 const AmorTrapClass = preload("res://core/combat/amor_trap.gd")
@@ -568,10 +569,13 @@ static func hourglass_trap(f: Node2D) -> void:
 
 static func bug_hotfix(f: Node2D) -> void:
 	f.coffee_time = 6.0
+	f.glitch_time = maxf(float(f.glitch_time), 0.36)
 	f.hp = minf(f.data.max_hp, float(f.hp) + 50.0)
 	f.meter = minf(100.0, float(f.meter) + 15.0)
 	f.set_aura_state(true, bool(f.domain_on) or float(f.transform_time) > 0.0)
 	Sfx.play("powerup")
+	if is_instance_valid(f.get_parent()):
+		BinaryBurst.spawn_glitch(f.get_parent(), f.position + Vector2(0, -110), 16, Color("0ea5e9"))
 	f.spark.emit(f.position + Vector2(0, -205), "¡HOTFIX OVERCLOCK!", Color("22c55e"))
 
 
@@ -609,6 +613,7 @@ static func teleport(f: Node2D) -> void:
 	var is_drunk: bool = (f.data != null and f.data.id == "c6")
 	var green := Color(0.2, 1.0, 0.45)
 	var bo: Node = null
+	var cid: String = f.data.id if f.data != null else ""
 	if is_chips:
 		CardBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 22, false, true)
 		f.shake.emit(5.0)
@@ -620,19 +625,11 @@ static func teleport(f: Node2D) -> void:
 	elif is_blackout:
 		bo = BlackoutTeleportClass.start(f.get_parent(), f.position)
 		f.shake.emit(4.0)
-	elif is_drunk:
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 22, Color("f59e0b"))
-		f.spark.emit(f.position + Vector2(0, -190), "¿DÓNDE ESTOY?", Color("f59e0b"))
-	elif f.data != null and f.data.id == "c16":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("38bdf8"))
-	elif f.data != null and f.data.id == "c17":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("ef4444"))
-	elif f.data != null and f.data.id == "c18":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("22c55e"))
-	elif f.data != null and f.data.id == "c19":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 26, Color("f59e0b"))
 	else:
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)
+		if not TeleportBurstClass.spawn(f.get_parent(), f.position + Vector2(0, -135), cid, false):
+			BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)
+		if is_drunk:
+			f.spark.emit(f.position + Vector2(0, -190), "¿DÓNDE ESTOY?", Color("f59e0b"))
 	await f.get_tree().create_timer(0.18).timeout
 	if not is_instance_valid(f) or not is_instance_valid(f.opp) or f.get_parent() == null:
 		if is_instance_valid(f):
@@ -658,31 +655,29 @@ static func teleport(f: Node2D) -> void:
 			bo.switch_to_spotlight(f.position)
 		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 18, Color("c084fc"))
 		f.shake.emit(6.0)
-	elif is_drunk:
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 24, Color("7c3aed"))
-		f.spark.emit(f.position + Vector2(0, -190), "¡AQUÍ ERA! *HIP*", Color("fb7185"))
-	elif f.data != null and f.data.id == "c7":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("fbbf24"))
-		f.spark.emit(f.position + Vector2(0, -195), "¡REVISIÓN DE CÓDIGO!", Color("fbbf24"))
-		f.shake.emit(6.0)
-	elif f.data != null and f.data.id == "c16":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("bae6fd"))
-		f.spark.emit(f.position + Vector2(0, -195), "¡PASO DE ESCARCHA!", Color("38bdf8"))
-		f.shake.emit(5.0)
-	elif f.data != null and f.data.id == "c17":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("facc15"))
-		f.spark.emit(f.position + Vector2(0, -195), "¡ENTREGA EL EXAMEN!", Color("ef4444"))
-		f.shake.emit(5.0)
-	elif f.data != null and f.data.id == "c18":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("0ea5e9"))
-		f.spark.emit(f.position + Vector2(0, -195), "¡HOTFIX GLITCH!", Color("22c55e"))
-		f.shake.emit(5.0)
-	elif f.data != null and f.data.id == "c19":
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 28, Color("ef4444"))
-		f.spark.emit(f.position + Vector2(0, -195), "¡ÚLTIMO MINUTO!", Color("f59e0b"))
-		f.shake.emit(5.0)
 	else:
-		BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)
+		if not TeleportBurstClass.spawn(f.get_parent(), f.position + Vector2(0, -135), cid, true):
+			BinaryBurst.spawn(f.get_parent(), f.position + Vector2(0, -90), 30, green)
+		if is_drunk:
+			f.spark.emit(f.position + Vector2(0, -190), "¡AQUÍ ERA! *HIP*", Color("fb7185"))
+		elif cid == "c7":
+			f.spark.emit(f.position + Vector2(0, -195), "¡REVISIÓN DE CÓDIGO!", Color("fbbf24"))
+			f.shake.emit(6.0)
+		elif cid == "c16":
+			f.spark.emit(f.position + Vector2(0, -195), "¡PASO DE ESCARCHA!", Color("38bdf8"))
+			f.shake.emit(5.0)
+		elif cid == "c17":
+			f.spark.emit(f.position + Vector2(0, -195), "¡ENTREGA EL EXAMEN!", Color("ef4444"))
+			f.shake.emit(5.0)
+		elif cid == "c18":
+			f.glitch_time = maxf(float(f.glitch_time), 0.28)
+			if is_instance_valid(f.get_parent()):
+				BinaryBurst.spawn_glitch(f.get_parent(), f.position + Vector2(0, -110), 14, Color("0ea5e9"))
+			f.spark.emit(f.position + Vector2(0, -195), "¡HOTFIX GLITCH!", Color("22c55e"))
+			f.shake.emit(5.0)
+		elif cid == "c19":
+			f.spark.emit(f.position + Vector2(0, -195), "¡ÚLTIMO MINUTO!", Color("f59e0b"))
+			f.shake.emit(5.0)
 	await f.get_tree().create_timer(0.14).timeout
 	if not is_instance_valid(f):
 		return

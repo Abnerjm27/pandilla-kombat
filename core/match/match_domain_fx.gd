@@ -38,7 +38,97 @@ static func run(mc: Node2D, f: Fighter) -> void:
 	mc.f1.ib.clear()
 	mc.f2.ib.clear()
 	f.meter = 0.0
+	var aborted := await run_transform_intro(mc, f)
+	if aborted:
+		_restore_caster(f)
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+		return
+
 	var d: Dictionary = f.data.domain
+	# Reconstruir el escenario de dominio con la paleta del personaje
+	for c in mc.domain_stage.get_children():
+		c.queue_free()
+	mc.domain_stage.setup(d.palette)
+	Sfx.play("domain_activate")
+	mc.hud.banner("DOMINIO TOTAL", f.data.accent, "", 0.0)
+	if mc._domain_fade_tween != null and mc._domain_fade_tween.is_valid():
+		mc._domain_fade_tween.kill()
+	var t: Tween = mc.create_tween()
+	mc._domain_fade_tween = t
+	t.tween_property(mc.overlay, "color", Color(1, 1, 1, 0.92), 0.15)
+	t.tween_callback(func() -> void:
+		mc.stage.visible = false
+		mc.domain_stage.visible = true
+		if mc.gauntlet != null:
+			mc.gauntlet.set_council_visible(false))
+	t.tween_property(mc.overlay, "color", Color(0, 0, 0, 0.0), 0.4)
+	t.tween_callback(func() -> void:
+		if mc._domain_fade_tween == t:
+			mc._domain_fade_tween = null)
+	mc.shake_amt = 18.0
+	await mc.get_tree().create_timer(1.2).timeout
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
+		_restore_caster(f)
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+			mc._on_domain_changed(f, false)
+		return
+	mc.hud.banner(d.name.to_upper(), f.data.accent, d.tagline, 1.2)
+	await mc.get_tree().create_timer(1.4).timeout
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
+		_restore_caster(f)
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+			mc._on_domain_changed(f, false)
+		return
+	f.scripted_anim = ""
+	var orig_opp: Fighter = f.opp
+	if skip_combo_reason.is_empty():
+		if mc.touch_controls != null and is_instance_valid(f.opp) and not f.opp.is_cpu:
+			mc.touch_controls.set_domain_guard_mode(true)
+		await f.run_domain_combo()
+		if mc.touch_controls != null:
+			mc.touch_controls.set_domain_guard_mode(false)
+	else:
+		if is_instance_valid(f.opp):
+			mc._on_spark(f.opp.position + Vector2(0, -185), skip_combo_reason, Color("70f3ff"))
+		Sfx.play("block")
+		await mc.get_tree().create_timer(0.45).timeout
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(f) or not is_instance_valid(f.opp):
+		_restore_caster(f)
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+		return
+	if f.opp.hp <= 0.0 and f.opp.state != Fighter.S.KO:
+		f.opp.state = Fighter.S.KO
+		f.opp.knocked_out.emit(f.opp)
+	while is_instance_valid(mc) and mc.is_inside_tree() and (mc._ko_swap_pending or (mc.gauntlet != null and mc.gauntlet._swapping)):
+		await mc.get_tree().process_frame
+	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc.mode != mc.M.DOMAIN or not is_instance_valid(f.opp) or f.opp.state == Fighter.S.KO or mc._is_domain_aborted(f):
+		_restore_caster(f)
+		if is_instance_valid(mc):
+			mc._domain_busy = false
+			mc._on_domain_changed(f, false)
+		return
+	_restore_caster(f)
+	f.start_domain()
+	mc.f1.active = true
+	mc.f2.active = true
+	mc.f1.ib.clear()
+	mc.f2.ib.clear()
+	if is_instance_valid(f.opp) and f.opp.state != Fighter.S.KO:
+		f.opp.ghost = false
+	f.opp.state = Fighter.S.IDLE if (not skip_combo_reason.is_empty() or f.opp != orig_opp) else Fighter.S.HITSTUN
+	mc._domain_busy = false
+	mc.mode = mc.M.FIGHT
+	if mc.touch_controls != null:
+		mc.touch_controls.setup(mc.f1, mc.tag_mode, mc.f2)
+		mc.touch_controls.set_combat_visible(true)
+
+
+static func run_transform_intro(mc: Node2D, f: Fighter) -> bool:
+	"""Ejecuta transformación y video de dominio; retorna true si la secuencia fue abortada."""
 	if f.data.id == "c5":
 		f.scripted_anim = "espresso"
 		f.pose_text = "..."
@@ -177,10 +267,7 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		_apply_domain_transform_frames(f)
 
 	if mc._is_domain_aborted(f) or not is_instance_valid(mc) or not mc.is_inside_tree():
-		_restore_caster(f)
-		if is_instance_valid(mc):
-			mc._domain_busy = false
-		return
+		return true
 
 	_apply_domain_transform(f)
 
@@ -189,90 +276,8 @@ static func run(mc: Node2D, f: Fighter) -> void:
 		mc.add_child(dom_fx)
 		await dom_fx.play_domain_video(mc, f, mc.hud)
 	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
-		_restore_caster(f)
-		if is_instance_valid(mc):
-			mc._domain_busy = false
-		return
-
-	# Reconstruir el escenario de dominio con la paleta del personaje
-	for c in mc.domain_stage.get_children():
-		c.queue_free()
-	mc.domain_stage.setup(d.palette)
-	Sfx.play("domain_activate")
-	mc.hud.banner("DOMINIO TOTAL", f.data.accent, "", 0.0)
-	if mc._domain_fade_tween != null and mc._domain_fade_tween.is_valid():
-		mc._domain_fade_tween.kill()
-	var t: Tween = mc.create_tween()
-	mc._domain_fade_tween = t
-	t.tween_property(mc.overlay, "color", Color(1, 1, 1, 0.92), 0.15)
-	t.tween_callback(func() -> void:
-		mc.stage.visible = false
-		mc.domain_stage.visible = true
-		if mc.gauntlet != null:
-			mc.gauntlet.set_council_visible(false))
-	t.tween_property(mc.overlay, "color", Color(0, 0, 0, 0.0), 0.4)
-	t.tween_callback(func() -> void:
-		if mc._domain_fade_tween == t:
-			mc._domain_fade_tween = null)
-	mc.shake_amt = 18.0
-	await mc.get_tree().create_timer(1.2).timeout
-	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
-		_restore_caster(f)
-		if is_instance_valid(mc):
-			mc._domain_busy = false
-			mc._on_domain_changed(f, false)
-		return
-	mc.hud.banner(d.name.to_upper(), f.data.accent, d.tagline, 1.2)
-	await mc.get_tree().create_timer(1.4).timeout
-	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc._is_domain_aborted(f):
-		_restore_caster(f)
-		if is_instance_valid(mc):
-			mc._domain_busy = false
-			mc._on_domain_changed(f, false)
-		return
-	f.scripted_anim = ""
-	var orig_opp: Fighter = f.opp
-	if skip_combo_reason.is_empty():
-		if mc.touch_controls != null and is_instance_valid(f.opp) and not f.opp.is_cpu:
-			mc.touch_controls.set_domain_guard_mode(true)
-		await f.run_domain_combo()
-		if mc.touch_controls != null:
-			mc.touch_controls.set_domain_guard_mode(false)
-	else:
-		if is_instance_valid(f.opp):
-			mc._on_spark(f.opp.position + Vector2(0, -185), skip_combo_reason, Color("70f3ff"))
-		Sfx.play("block")
-		await mc.get_tree().create_timer(0.45).timeout
-	if not is_instance_valid(mc) or not mc.is_inside_tree() or not is_instance_valid(f) or not is_instance_valid(f.opp):
-		_restore_caster(f)
-		if is_instance_valid(mc):
-			mc._domain_busy = false
-		return
-	if f.opp.hp <= 0.0 and f.opp.state != Fighter.S.KO:
-		f.opp.state = Fighter.S.KO
-		f.opp.knocked_out.emit(f.opp)
-	while is_instance_valid(mc) and mc.is_inside_tree() and (mc._ko_swap_pending or (mc.gauntlet != null and mc.gauntlet._swapping)):
-		await mc.get_tree().process_frame
-	if not is_instance_valid(mc) or not mc.is_inside_tree() or mc.mode != mc.M.DOMAIN or not is_instance_valid(f.opp) or f.opp.state == Fighter.S.KO or mc._is_domain_aborted(f):
-		_restore_caster(f)
-		if is_instance_valid(mc):
-			mc._domain_busy = false
-			mc._on_domain_changed(f, false)
-		return
-	_restore_caster(f)
-	f.start_domain()
-	mc.f1.active = true
-	mc.f2.active = true
-	mc.f1.ib.clear()
-	mc.f2.ib.clear()
-	if is_instance_valid(f.opp) and f.opp.state != Fighter.S.KO:
-		f.opp.ghost = false
-	f.opp.state = Fighter.S.IDLE if (not skip_combo_reason.is_empty() or f.opp != orig_opp) else Fighter.S.HITSTUN
-	mc._domain_busy = false
-	mc.mode = mc.M.FIGHT
-	if mc.touch_controls != null:
-		mc.touch_controls.setup(mc.f1, mc.tag_mode, mc.f2)
-		mc.touch_controls.set_combat_visible(true)
+		return true
+	return false
 
 
 static func _restore_caster(f: Fighter) -> void:

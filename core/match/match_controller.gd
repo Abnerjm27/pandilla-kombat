@@ -12,6 +12,7 @@ const TouchControlsScene := preload("res://scenes/touch_controls.tscn")
 const StageInteractableScene := preload("res://scenes/stage_interactable.tscn")
 const MatchFatalities := preload("res://core/match/match_fatalities.gd")
 const MatchDomainFx := preload("res://core/match/match_domain_fx.gd")
+const MatchDomainClash := preload("res://core/match/match_domain_clash.gd")
 const MatchExtras := preload("res://core/match/match_extras.gd")
 const MatchTag := preload("res://core/match/match_tag.gd")
 const MatchPostgame := preload("res://core/match/match_postgame.gd")
@@ -21,6 +22,10 @@ const TutorialOverlayScene := preload("res://scenes/tutorial_overlay.tscn")
 @onready var f2: Fighter = $P2
 @onready var stage: Stage = $Stage
 @onready var domain_stage: Stage = $DomainStage
+@onready var clash_viewport: SubViewport = $DomainClashViewport
+@onready var clash_cam: Camera2D = $DomainClashViewport/ClashCamera
+@onready var domain_stage_p2: Stage = $DomainClashViewport/DomainStageP2
+@onready var clash_sprite: Sprite2D = $DomainClashSprite
 @onready var cam: Camera2D = $Camera2D
 @onready var hud: Hud = $Hud
 @onready var overlay: ColorRect = $FxLayer/FadeOverlay
@@ -49,6 +54,7 @@ var _ko_swap_pending: bool = false
 var _winner_was_transformed: bool = false
 var _domain_busy: bool = false
 var _domain_fade_tween: Tween = null
+var domain_clash: MatchDomainClash = MatchDomainClash.new()
 var gauntlet: BossGauntletController = null
 var touch_controls: TouchControls = null
 const COOP_ASSIST_CD := 8.0
@@ -79,6 +85,7 @@ func _ready() -> void:
 	tutorial_mode = GameState.tutorial_mode
 	var init_layers := GameState.story_stage_layers if (GameState.story_mode and not GameState.story_stage_layers.is_empty()) else GameState.resolve_versus_stage_layers()
 	stage.setup({"layers": init_layers})
+	domain_clash.setup(self)
 	tag_mode = true if tutorial_mode else GameState.tag_mode
 	coop_mode = false if tutorial_mode else (tag_mode and GameState.coop_mode and GameState.story_gauntlet_ids.is_empty())
 	if tutorial_mode:
@@ -203,6 +210,7 @@ func _start_round() -> void:
 		_assist_node.queue_free()
 		_assist_node = null
 	_clear_domain_overlay()
+	domain_clash.reset(self)
 	domain_stage.visible = false
 	stage.visible = true
 	if gauntlet != null:
@@ -318,6 +326,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_push_apart()
 	_update_camera(delta)
+	domain_clash.tick(self, delta)
 	match mode:
 		M.FIGHT:
 			if tutorial_mode:
@@ -500,6 +509,7 @@ func _time_over() -> void:
 
 
 func _freeze_all_fighters() -> void:
+	domain_clash.reset(self)
 	_assist_busy = false
 	if is_instance_valid(_assist_node):
 		_assist_node.queue_free()
@@ -601,15 +611,21 @@ func _match_over(winner: Fighter, fatality: bool = false) -> void:
 # ---------------------------------------------------------------- Expansión de Dominio
 
 func _on_domain_requested(f: Fighter) -> void:
-	if mode != M.FIGHT or _domain_busy or domain_stage.visible:
+	if mode != M.FIGHT or _domain_busy:
 		return
 	if f == null or (f != f1 and f != f2) or f.opp == null:
 		return
 	if f.hp <= 0.0 or f.opp.hp <= 0.0:
 		return
-	if f.meter < 100.0 or f.domain_on or f.opp.domain_on:
+	if f.meter < 100.0 or f.domain_on:
 		return
 	if not f.grounded() or f.state in [Fighter.S.HITSTUN, Fighter.S.BLOCKSTUN, Fighter.S.KO, Fighter.S.ATTACK, Fighter.S.JUMP]:
+		return
+	if f.opp.domain_on:
+		if not domain_clash.active:
+			domain_clash.run_clash(self, f)
+		return
+	if domain_stage.visible:
 		return
 	_run_domain(f)
 
@@ -622,8 +638,10 @@ func _run_domain(f: Fighter) -> void:
 	await MatchDomainFx.run(self, f)
 
 
-func _on_domain_changed(_f: Fighter, on: bool) -> void:
+func _on_domain_changed(f: Fighter, on: bool) -> void:
 	if on:
+		return
+	if domain_clash.on_domain_ended(self, f):
 		return
 	if not domain_stage.visible and (overlay == null or overlay.color.a <= 0.01):
 		return

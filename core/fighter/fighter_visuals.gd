@@ -1,6 +1,8 @@
 extends RefCounted
 ## Submódulo visual para Fighter: carga de auras/formas de Dominio, sincronización de SpriteRig y dibujo canvas.
 
+const GLITCH_SHADER: Shader = preload("res://assets/shaders/fighter_glitch.gdshader")
+
 
 static func setup_auras_and_domain(f: Node2D, d: CharacterData) -> void:
 	if f.active_aura != null and is_instance_valid(f.active_aura):
@@ -77,7 +79,39 @@ static func sync_rig(f: Node2D) -> void:
 	var blocking_now: bool = bool(f._in_block()) or (bool(f.is_blocking()) and f.opp != null and int(f.opp.state) == f.S.ATTACK)
 	var walk_back: bool = int(f.state) == f.S.WALK and signf(f.vel.x) != float(f.facing)
 	f.rig.sync(int(f.state), f.atk, int(f.facing), col_mod, sy, rot, blocking_now, walk_back, f.vel, maxf(0.0, float(f.ground_y) - f.position.y), str(f.scripted_anim))
+	_sync_glitch_shader(f)
 	sync_goddess_rig(f, blocking_now)
+
+
+static func _sync_glitch_shader(f: Node2D) -> void:
+	## Activa aberración RGB y desgarre por scanlines sobre el SpriteRig cuando hay glitch_time o en picos de El Bug (c18).
+	if f.rig == null:
+		return
+	var strength := clampf(float(f.glitch_time) * 2.1, 0.0, 1.0)
+	if f.data != null and f.data.id == "c18":
+		var is_dom := bool(f.domain_on) or float(f.transform_time) > 0.0
+		var is_ovc := float(f.coffee_time) > 0.0
+		if int(f.state) == f.S.HITSTUN:
+			strength = maxf(strength, 0.42 if is_dom else 0.28)
+		elif int(f.state) == f.S.ATTACK and f.atk != null and str(f.atk.key) in ["heavy", "sweep", "sb", "sa", "guard_break"]:
+			strength = maxf(strength, 0.34 if is_dom else 0.20)
+		elif int(f.state) != f.S.KO:
+			var period := 0.95 if is_dom else 1.45
+			var pulse_w := 0.11 if is_dom else 0.07
+			var phase := fmod(float(Time.get_ticks_msec()) * 0.001 + float(f.facing) * 0.31, period)
+			if phase < pulse_w:
+				strength = maxf(strength, 0.30 if is_dom else (0.22 if is_ovc else 0.14))
+	if strength > 0.005:
+		var mat: ShaderMaterial = (f.rig.get_meta("glitch_mat") as ShaderMaterial) if f.rig.has_meta("glitch_mat") else null
+		if mat == null:
+			mat = ShaderMaterial.new()
+			mat.shader = GLITCH_SHADER
+			f.rig.set_meta("glitch_mat", mat)
+		mat.set_shader_parameter("glitch_strength", strength)
+		if f.rig.material != mat:
+			f.rig.material = mat
+	elif f.rig.material != null:
+		f.rig.material = null
 
 
 static func sync_aura_pose(f: Node2D, delta: float = 0.016) -> void:
