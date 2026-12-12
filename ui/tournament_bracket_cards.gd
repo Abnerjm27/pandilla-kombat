@@ -4,24 +4,20 @@ extends RefCounted
 const PLATE_FRAME_TEX := preload("res://assets/ui/cyber_plate_frame.png")
 
 
-static func _make_card_style(tint: Color) -> StyleBoxTexture:
+static func _make_card_style(variant: String) -> StyleBoxTexture:
+	var path := "res://assets/ui/frame_matchcard%s.png" % (("_" + variant) if variant != "" else "")
 	var sb := StyleBoxTexture.new()
-	sb.texture = PLATE_FRAME_TEX
-	sb.texture_margin_left = 30.0
-	sb.texture_margin_right = 30.0
-	sb.texture_margin_top = 24.0
-	sb.texture_margin_bottom = 24.0
-	sb.modulate_color = tint
-	sb.expand_margin_left = 10.0
-	sb.expand_margin_right = 10.0
-	sb.expand_margin_top = 4.0
-	sb.expand_margin_bottom = 4.0
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
+	sb.texture = load(path) as Texture2D
+	sb.draw_center = false
+	sb.texture_margin_left = 20.0
+	sb.texture_margin_right = 20.0
+	sb.texture_margin_top = 16.0
+	sb.texture_margin_bottom = 16.0
+	sb.content_margin_left = 16.0
+	sb.content_margin_right = 16.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 8.0
 	return sb
-
 
 static func build_bracket_cards(tb: Control) -> void:
 	for ch in tb._cards_layer.get_children():
@@ -148,7 +144,20 @@ static func create_match_card(tb: Control, md: Dictionary, round_idx: int, match
 		tint = Color(0.72, 1.08, 0.85, 0.96)
 	elif is_ready:
 		tint = Color(0.95, 1.05, 1.15, 1.0)
-	var sb := _make_card_style(tint)
+	var variant := "slate"
+	var fill := Color(0.03, 0.05, 0.10, 0.55)
+	if in_prog:
+		variant = ""
+		fill = Color(0.03, 0.10, 0.16, 0.62)
+	elif is_active:
+		variant = "gold"
+		fill = Color(0.12, 0.09, 0.03, 0.62)
+	elif played:
+		variant = "green"
+		fill = Color(0.03, 0.12, 0.08, 0.58)
+	elif is_ready:
+		variant = ""
+	var sb := _make_card_style(variant)
 	card.add_theme_stylebox_override("panel", sb)
 
 	if is_ready and not TournamentLan.spectator_only:
@@ -157,6 +166,18 @@ static func create_match_card(tb: Control, md: Dictionary, round_idx: int, match
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				Sfx.play("ui_hover", -3.0)
 				tb._select_match_coords(round_idx, match_idx))
+
+	var fill_m := MarginContainer.new()
+	fill_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill_m.add_theme_constant_override("margin_left", 5)
+	fill_m.add_theme_constant_override("margin_right", 5)
+	fill_m.add_theme_constant_override("margin_top", 5)
+	fill_m.add_theme_constant_override("margin_bottom", 5)
+	var fill_rect := ColorRect.new()
+	fill_rect.color = fill
+	fill_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill_m.add_child(fill_rect)
+	card.add_child(fill_m)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -448,7 +448,10 @@ func _refresh_hero_stage(animate: bool) -> void:
 		tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_sprite_anchor, "scale", Vector2.ONE, 0.22)
 
-	_name_banner.text = c.display_name.to_upper()
+	var upper_nm := c.display_name.to_upper()
+	_name_banner.text = upper_nm
+	var fsz := 30 if upper_nm.length() <= 9 else (24 if upper_nm.length() <= 13 else 19)
+	_name_banner.add_theme_font_size_override("font_size", fsz)
 	_name_banner.add_theme_color_override("font_color", Color.WHITE if unlocked else Color(0.65, 0.68, 0.76, 0.92))
 	_locked_hero_badge.visible = not unlocked
 
@@ -905,17 +908,6 @@ func _on_fx_draw() -> void:
 	_fx_canvas.draw_arc(Vector2.ZERO, 126.0 + pulse * 4.0, 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.75 if _hero_unlocked else 0.26), 4.0)
 	_fx_canvas.draw_arc(Vector2.ZERO, 96.0, _fx_time * 0.8, _fx_time * 0.8 + PI * 1.4, 32, Color(CYAN.r, CYAN.g, CYAN.b, 0.55 if _hero_unlocked else 0.18), 2.5)
 	_fx_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	# Placa diagonal cyber detrás del NameBanner
-	var slash := PackedVector2Array([
-		Vector2(455.0, 382.0),
-		Vector2(842.0, 382.0),
-		Vector2(822.0, 422.0),
-		Vector2(435.0, 422.0),
-	])
-	_fx_canvas.draw_colored_polygon(slash, Color(0.025, 0.04, 0.10, 0.86))
-	_fx_canvas.draw_line(slash[0], slash[1], Color(accent.r, accent.g, accent.b, 0.85), 2.5)
-	_fx_canvas.draw_line(slash[2], slash[3], Color(CYAN.r, CYAN.g, CYAN.b, 0.55), 2.0)
 
 	# Líneas guía sutiles flanqueando el panal hexagonal inferior
 	_fx_canvas.draw_line(Vector2(246.0, 504.0), Vector2(278.0, 504.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.45), 2.0)

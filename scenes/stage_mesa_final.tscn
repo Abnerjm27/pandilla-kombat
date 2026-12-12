@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://bu348e0phi58c" path="res://assets/stages/mesa_final/sky.jpg" id="2"]
 [ext_resource type="Texture2D" uid="uid://mo0we80g0pyv" path="res://assets/stages/mesa_final/mid.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://cr1qa6y1dm1ey" path="res://assets/stages/mesa_final/floor.png" id="4"]
-[ext_resource type="Texture2D" uid="uid://ctkv15i0gqhm7" path="res://assets/stages/mesa_final/fg.png" id="5"]
+[ext_resource type="Texture2D" uid="uid://ctkv15i0gqhm7" path="res://assets/stages/mesa_final/far.png" id="5"]
 
 [node name="StageMesaFinal" type="Node2D" unique_id=1838172632]
 script = ExtResource("1")

@@ -69,48 +69,48 @@ static func _resolve_size_tier(btn: Button, compact: bool) -> String:
 	return "wide"
 
 
-static func _get_box(variant: String, state: String, tier: String) -> StyleBoxTexture:
-	var tex := _get_tex()
-	if tex == null:
-		return null
+static func _get_box(variant: String, state: String, tier: String) -> StyleBox:
 	var key := "%s_%s_%s" % [variant, state, tier]
 	if _style_cache.has(key):
-		return _style_cache[key] as StyleBoxTexture
+		return _style_cache[key] as StyleBox
 	var preset: Dictionary = PRESETS.get(variant, PRESETS["blue"])
+	var small := (tier == "compact")
+	var mini := (tier == "mini")
+	var tpath := "res://assets/ui/btn_frame_%s%s.png" % ["m_" if mini else ("s_" if small else ""), ("hover" if state == "focus" else (state if state != "tint" else "normal"))]
+	if not ResourceLoader.exists(tpath):
+		return null
 	var st := StyleBoxTexture.new()
-	st.texture = tex
-	st.modulate_color = preset.get(state, preset["tint"])
-	match tier:
-		"mini":
-			st.texture_margin_left = 10.0
-			st.texture_margin_right = 10.0
-			st.texture_margin_top = 8.0
-			st.texture_margin_bottom = 8.0
-			st.content_margin_left = 4.0
-			st.content_margin_right = 4.0
-			st.content_margin_top = 2.0
-			st.content_margin_bottom = 2.0
-		"compact":
-			st.texture_margin_left = 18.0
-			st.texture_margin_right = 18.0
-			st.texture_margin_top = 10.0
-			st.texture_margin_bottom = 10.0
-			st.content_margin_left = 10.0
-			st.content_margin_right = 10.0
-			st.content_margin_top = 4.0
-			st.content_margin_bottom = 4.0
-		_:
-			st.texture_margin_left = 36.0
-			st.texture_margin_right = 36.0
-			st.texture_margin_top = 14.0
-			st.texture_margin_bottom = 14.0
-			st.content_margin_left = 14.0
-			st.content_margin_right = 14.0
-			st.content_margin_top = 5.0
-			st.content_margin_bottom = 5.0
+	st.texture = load(tpath) as Texture2D
+	st.modulate_color = preset["tint"]
+	if mini:
+		st.texture_margin_left = 16.0
+		st.texture_margin_right = 16.0
+		st.texture_margin_top = 11.0
+		st.texture_margin_bottom = 11.0
+		st.content_margin_left = 10.0
+		st.content_margin_right = 10.0
+		st.content_margin_top = 3.0
+		st.content_margin_bottom = 3.0
+	elif small:
+		st.texture_margin_left = 20.0
+		st.texture_margin_right = 20.0
+		st.texture_margin_top = 15.0
+		st.texture_margin_bottom = 15.0
+		st.content_margin_left = 18.0
+		st.content_margin_right = 18.0
+		st.content_margin_top = 8.0
+		st.content_margin_bottom = 8.0
+	else:
+		st.texture_margin_left = 30.0
+		st.texture_margin_right = 30.0
+		st.texture_margin_top = 22.0
+		st.texture_margin_bottom = 22.0
+		st.content_margin_left = 22.0
+		st.content_margin_right = 22.0
+		st.content_margin_top = 14.0
+		st.content_margin_bottom = 14.0
 	_style_cache[key] = st
 	return st
-
 
 static func apply(btn: Button, variant: String = "blue", font_size: int = -1, compact: bool = false) -> void:
 	if btn == null:

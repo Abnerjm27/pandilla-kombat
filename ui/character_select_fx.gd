@@ -12,23 +12,24 @@ static func build_cached_styles(cs: Control) -> void:
 		s.set_corner_radius_all(r)
 		return s
 
+	var pill_tex: Texture2D = null
 	if ResourceLoader.exists("res://assets/ui/btn_pill_blue.png"):
-		var pill_tex := load("res://assets/ui/btn_pill_blue.png") as Texture2D
+		pill_tex = load("res://assets/ui/btn_pill_blue.png") as Texture2D
 		var make_pill := func(tint: Color) -> StyleBoxTexture:
 			var st := StyleBoxTexture.new()
 			st.texture = pill_tex
 			st.modulate_color = tint
-			st.texture_margin_left = 18.0
-			st.texture_margin_right = 18.0
-			st.texture_margin_top = 12.0
-			st.texture_margin_bottom = 12.0
-			st.content_margin_left = 10.0
-			st.content_margin_right = 10.0
-			st.content_margin_top = 4.0
-			st.content_margin_bottom = 4.0
+			st.texture_margin_left = 26.0
+			st.texture_margin_right = 26.0
+			st.texture_margin_top = 14.0
+			st.texture_margin_bottom = 14.0
+			st.content_margin_left = 14.0
+			st.content_margin_right = 14.0
+			st.content_margin_top = 5.0
+			st.content_margin_bottom = 5.0
 			return st
 		cs._btn_styles["normal"] = make_pill.call(Color(1.0, 1.0, 1.0, 1.0))
-		cs._btn_styles["hover"] = make_pill.call(Color(1.16, 1.16, 1.22, 1.0))
+		cs._btn_styles["hover"] = make_pill.call(Color(1.16, 1.16, 1.24, 1.0))
 		cs._btn_styles["focus"] = cs._btn_styles["hover"]
 		cs._btn_styles["pressed"] = make_pill.call(Color(0.86, 0.88, 0.96, 1.0))
 		cs._btn_styles["disabled"] = make_pill.call(Color(0.55, 0.58, 0.68, 0.65))
@@ -39,17 +40,46 @@ static func build_cached_styles(cs: Control) -> void:
 		cs._btn_styles["pressed"] = make_flat.call(Color(0.04, 0.065, 0.14, 0.98), cs.GOLD, 2, 2, 10)
 		cs._btn_styles["disabled"] = make_flat.call(Color(0.05, 0.06, 0.12, 0.60), Color(0.25, 0.3, 0.4, 0.4), 2, 2, 10)
 
+	var card_tex: Texture2D = null
+	if ResourceLoader.exists("res://assets/ui/card_slot_frame.png"):
+		card_tex = load("res://assets/ui/card_slot_frame.png") as Texture2D
+
 	for state_name: String in ["p1_act", "p1_idle", "p1_lock", "p2_act", "p2_idle", "p2_lock"]:
 		var is_p1: bool = state_name.begins_with("p1")
 		var active: bool = state_name.ends_with("act")
 		var locked: bool = state_name.ends_with("lock")
-		var border: Color = (cs.P1_LOCKED if is_p1 else cs.P2_LOCKED) if locked else (cs.GOLD if active else (cs.CYAN if is_p1 else cs.CRIMSON))
-		var bg := (Color(0.04, 0.18, 0.14, 0.86) if is_p1 else Color(0.20, 0.11, 0.04, 0.86)) if locked else (Color(0.11, 0.16, 0.30, 0.78) if active else Color(0.045, 0.065, 0.14, 0.62))
-		var st: StyleBoxFlat = make_flat.call(bg, Color(border, 0.96 if (active or locked) else 0.55), 2, 4 if (active or locked) else 3, 10)
-		var st_h: StyleBoxFlat = st.duplicate()
-		st_h.bg_color = bg.lightened(0.08)
-		st_h.border_color = border
-		cs._tag_styles[state_name] = {"normal": st, "hover": st_h}
+		if card_tex != null:
+			var tint := Color(0.72, 1.12, 0.96, 1.0) if (locked and is_p1) else (Color(1.18, 0.85, 0.62, 1.0) if locked else (Color(1.08, 1.16, 1.24, 1.0) if (active and is_p1) else (Color(1.25, 0.72, 0.78, 1.0) if active else (Color(0.84, 0.90, 0.98, 0.95) if is_p1 else Color(1.02, 0.68, 0.74, 0.95)))))
+			var st := StyleBoxTexture.new()
+			st.texture = card_tex
+			st.modulate_color = tint
+			st.texture_margin_left = 18.0
+			st.texture_margin_right = 18.0
+			st.texture_margin_top = 18.0
+			st.texture_margin_bottom = 18.0
+			st.expand_margin_left = 18.0
+			st.expand_margin_right = 18.0
+			st.expand_margin_top = 14.0
+			st.expand_margin_bottom = 14.0
+			st.content_margin_left = 14.0
+			st.content_margin_right = 14.0
+			st.content_margin_top = 12.0
+			st.content_margin_bottom = 12.0
+			var st_h := st.duplicate() as StyleBoxTexture
+			st_h.modulate_color = tint * Color(1.12, 1.12, 1.14, 1.0)
+			cs._tag_styles[state_name] = {"normal": st, "hover": st_h}
+		else:
+			var border: Color = (cs.P1_LOCKED if is_p1 else cs.P2_LOCKED) if locked else (cs.GOLD if active else (cs.CYAN if is_p1 else cs.CRIMSON))
+			var bg := (Color(0.05, 0.16, 0.16, 0.90) if is_p1 else Color(0.20, 0.10, 0.06, 0.90)) if locked else (Color(0.09, 0.14, 0.26, 0.92) if active else Color(0.05, 0.08, 0.15, 0.86))
+			var st: StyleBoxFlat = make_flat.call(bg, Color(border, 0.96 if (active or locked) else 0.72), 2, 4 if (active or locked) else 3, 10)
+			st.content_margin_left = 10.0
+			st.content_margin_right = 10.0
+			st.content_margin_top = 6.0
+			st.content_margin_bottom = 6.0
+			var st_h: StyleBoxFlat = st.duplicate()
+			st_h.bg_color = bg.lightened(0.10)
+			st_h.border_color = border
+			cs._tag_styles[state_name] = {"normal": st, "hover": st_h}
 
 
 static func draw_fx(cs: Control) -> void:
@@ -72,9 +102,6 @@ static func draw_fx(cs: Control) -> void:
 
 	draw_pedestal_halo(cs, Vector2(176.0, 404.0), p1_col, show_p1_cursor)
 	draw_pedestal_halo(cs, Vector2(1104.0, 404.0), p2_col, show_p2_cursor)
-
-	draw_nameplate_slash(cs, Vector2(176.0, 469.0), p1_col, 1.0)
-	draw_nameplate_slash(cs, Vector2(1104.0, 469.0), p2_col, -1.0)
 
 	var fx_time := float(cs._fx_time)
 	var nav_zone := int(cs._nav_zone)

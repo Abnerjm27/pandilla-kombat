@@ -14,8 +14,8 @@ const ERR_RED := Color("ff4d6d")
 const HEX_UNSEL := Color(0.38, 0.42, 0.54, 0.95)
 const HEX_BG_IDLE := Color(0.055, 0.075, 0.145, 0.96)
 const COLS := 9
-const HEX_W := 86.0
-const HEX_H := 96.0
+const HEX_W := 78.0
+const HEX_H := 87.0
 
 @onready var _fx_canvas: Control = $FxCanvas
 @onready var _btn_volver: TextureButton = $TopBar/BtnVolver
@@ -354,7 +354,7 @@ func _update_stat_bars(c: CharacterData, animate: bool) -> void:
 
 
 func _hex_center_for(idx: int) -> Vector2:
-	return RosterShared.hex_center_for(idx, COLS, 280.0, 325.0, 84.0, 90.0, 80.0)
+	return RosterShared.hex_center_for(idx, COLS, 312.0, 353.0, 66.0, 82.0, 62.0)
 
 
 func _build_roster_grid() -> void:
@@ -535,7 +535,10 @@ func _refresh_hero_stage(animate: bool) -> void:
 		tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_sprite_anchor, "scale", Vector2.ONE, 0.22)
 
-	_name_banner.text = c.display_name.to_upper()
+	var upper_nm := c.display_name.to_upper()
+	_name_banner.text = upper_nm
+	var fsz := 28 if upper_nm.length() <= 9 else (22 if upper_nm.length() <= 13 else 18)
+	_name_banner.add_theme_font_size_override("font_size", fsz)
 	_fighter_role.text = c.display_name.to_upper()
 	_fighter_role.add_theme_color_override("font_color", c.accent)
 	_update_stat_bars(c, animate)
@@ -779,16 +782,6 @@ func _on_fx_draw() -> void:
 	_fx_canvas.draw_arc(Vector2.ZERO, 124.0 + pulse * 4.0, 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.78), 4.0)
 	_fx_canvas.draw_arc(Vector2.ZERO, 96.0, _fx_time * 0.8, _fx_time * 0.8 + PI * 1.4, 32, Color(CYAN.r, CYAN.g, CYAN.b, 0.58), 2.5)
 	_fx_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	var slash := PackedVector2Array([
-		Vector2(455.0, 344.0),
-		Vector2(842.0, 344.0),
-		Vector2(822.0, 380.0),
-		Vector2(435.0, 380.0),
-	])
-	_fx_canvas.draw_colored_polygon(slash, Color(0.025, 0.04, 0.10, 0.86))
-	_fx_canvas.draw_line(slash[0], slash[1], Color(accent.r, accent.g, accent.b, 0.85), 2.5)
-	_fx_canvas.draw_line(slash[2], slash[3], Color(CYAN.r, CYAN.g, CYAN.b, 0.55), 2.0)
 
 	_fx_canvas.draw_line(Vector2(198.0, 486.0), Vector2(224.0, 486.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.45), 2.0)
 	_fx_canvas.draw_line(Vector2(198.0, 486.0), Vector2(198.0, 618.0), Color(CYAN.r, CYAN.g, CYAN.b, 0.30), 2.0)

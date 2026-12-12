@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://brkoo30jim6ow"]
 
 [ext_resource type="Script" uid="uid://wbsn0xf4ka53" path="res://stages/stage.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://74neysnx6rp2" path="res://assets/stages/root_access/sky.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://74neysnx6rp2" path="res://assets/stages/root_access/sky.jpg" id="2"]
 [ext_resource type="Texture2D" uid="uid://brjhivi5o5vso" path="res://assets/stages/root_access/mid.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://do4b5yf770j1y" path="res://assets/stages/root_access/floor.png" id="4"]
 [ext_resource type="Texture2D" uid="uid://chrdtkwqwrubm" path="res://assets/stages/root_access/fg_backup.png" id="5"]

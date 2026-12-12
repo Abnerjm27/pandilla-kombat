@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://ba85j84ktvibi" path="res://assets/stages/david_fury/sky.jpg" id="2"]
 [ext_resource type="Texture2D" uid="uid://dwoiyg6jw4jl8" path="res://assets/stages/david_fury/mid.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://c5g638hr12q6f" path="res://assets/stages/david_fury/floor.png" id="4"]
-[ext_resource type="Texture2D" uid="uid://3ers6tagdmns" path="res://assets/stages/david_fury/fg.png" id="5"]
+[ext_resource type="Texture2D" uid="uid://3ers6tagdmns" path="res://assets/stages/david_fury/far.png" id="5"]
 
 [node name="StageDavidFury" type="Node2D" unique_id=120123588]
 script = ExtResource("1")

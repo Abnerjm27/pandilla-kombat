@@ -243,14 +243,16 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 	cs._btn_confirmar.pivot_offset = Vector2(86.0, 35.0)
 
 	var specs: Array = []
-	var card_size := Vector2(128.0, 78.0)
+	var card_size := Vector2(134.0, 90.0)
 	if GameState.tag_mode:
 		cs._tag_deck.columns = 4
-		cs._tag_deck.offset_left = 10.0
-		cs._tag_deck.offset_right = 546.0
-		cs._tag_deck.offset_top = 4.0
-		cs._tag_deck.offset_bottom = 84.0
-		cs._tag_deck.add_theme_constant_override("h_separation", 8)
+		cs._tag_deck.offset_left = 2.0
+		cs._tag_deck.offset_right = 554.0
+		cs._tag_deck.offset_top = -2.0
+		cs._tag_deck.offset_bottom = 88.0
+		cs._tag_deck.add_theme_constant_override("h_separation", 4)
+		cs._tag_deck.add_theme_constant_override("v_separation", 4)
+		card_size = Vector2(132.0, 90.0)
 		var p2_prefix := "CPU" if GameState.vs_cpu else "J2"
 		specs = [
 			[1, 0, "J1 · 1° TITULAR"],
@@ -260,12 +262,12 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 		]
 	else:
 		cs._tag_deck.columns = 2
-		cs._tag_deck.offset_left = 119.0
-		cs._tag_deck.offset_right = 437.0
-		cs._tag_deck.offset_top = 4.0
-		cs._tag_deck.offset_bottom = 84.0
-		cs._tag_deck.add_theme_constant_override("h_separation", 18)
-		card_size = Vector2(150.0, 78.0)
+		cs._tag_deck.offset_left = 82.0
+		cs._tag_deck.offset_right = 474.0
+		cs._tag_deck.offset_top = -2.0
+		cs._tag_deck.offset_bottom = 90.0
+		cs._tag_deck.add_theme_constant_override("h_separation", 16)
+		card_size = Vector2(188.0, 92.0)
 		specs = [
 			[1, 0, "J1 · TU LUCHADOR" if GameState.vs_cpu else "J1 · JUGADOR 1"],
 			[2, 0, "CPU · RIVAL" if GameState.vs_cpu else "J2 · RIVAL"],
@@ -278,6 +280,8 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 		var role_txt: String = sp[2]
 		var b := Button.new()
 		b.custom_minimum_size = card_size
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_contents = true
 		b.pivot_offset = card_size * 0.5
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -296,11 +300,11 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 
 		var vb := VBoxContainer.new()
 		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 6
-		vb.offset_right = -6
-		vb.offset_top = 5
-		vb.offset_bottom = -5
-		vb.add_theme_constant_override("separation", 2)
+		vb.offset_left = 8
+		vb.offset_right = -8
+		vb.offset_top = 8
+		vb.offset_bottom = -8
+		vb.add_theme_constant_override("separation", 4)
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(vb)
@@ -308,26 +312,54 @@ static func build_tag_slot_buttons(cs: Control) -> void:
 		var role_lbl := Label.new()
 		role_lbl.text = role_txt
 		role_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		role_lbl.add_theme_font_size_override("font_size", 9)
+		role_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		role_lbl.clip_text = true
+		role_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		role_lbl.add_theme_font_size_override("font_size", 10)
 		role_lbl.add_theme_color_override("font_color", cs.CYAN if owner_p == 1 else cs.CRIMSON)
 		role_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(role_lbl)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(row)
 
 		var tr := TextureRect.new()
-		tr.custom_minimum_size = Vector2(38, 38)
+		tr.custom_minimum_size = Vector2(46, 46) if not GameState.tag_mode else Vector2(40, 40)
+		tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(tr)
+		row.add_child(tr)
 
 		var nm := Label.new()
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.clip_text = true
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.max_lines_visible = 2
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.add_theme_font_size_override("font_size", 11)
+		nm.add_theme_font_size_override("font_size", 12)
 		nm.add_theme_color_override("font_color", Color.WHITE)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(nm)
+		if GameState.tag_mode:
+			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vb.add_child(role_lbl)
+			vb.move_child(role_lbl, 0)
+			row.add_child(nm)
+		else:
+			tr.custom_minimum_size = Vector2(56, 56)
+			row.add_theme_constant_override("separation", 12)
+			var txt := VBoxContainer.new()
+			txt.add_theme_constant_override("separation", 2)
+			txt.alignment = BoxContainer.ALIGNMENT_CENTER
+			txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			role_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			txt.add_child(role_lbl)
+			txt.add_child(nm)
+			row.add_child(txt)
 
 		cs._tag_deck.add_child(b)
 		b.set_meta("owner_p", owner_p)
@@ -429,7 +461,11 @@ static func show_preview(cs: Control, player: int, c: CharacterData, animate: bo
 		tw.tween_property(slot, "position:x", 166.0, 0.18)
 		tw.tween_property(slot, "modulate:a", 1.0, 0.18)
 
-	name_lbl.text = c.display_name.to_upper()
+	var upper_name := c.display_name.to_upper()
+	name_lbl.text = upper_name
+	var nlen := upper_name.length()
+	var fsz := 32 if nlen <= 8 else (26 if nlen <= 11 else (21 if nlen <= 14 else 18))
+	name_lbl.add_theme_font_size_override("font_size", fsz)
 	name_lbl.add_theme_color_override("font_color", Color.WHITE)
 	domain_lbl.text = "DOMINIO · %s" % c.domain.get("name", "—").to_upper()
 	if GameState.tag_mode:
@@ -511,6 +547,9 @@ static func refresh_tag_cards(cs: Control) -> void:
 				else:
 					cs._slot_roles[si].text = "CPU · RIVAL" if GameState.vs_cpu else "J2 · RIVAL"
 		cs._slot_names[si].text = ("✓ " + sc.display_name.to_upper()) if slot_locked else sc.display_name.to_upper()
+		var _nlen: int = cs._slot_names[si].text.length()
+		var _lim: int = 9 if GameState.tag_mode else 11
+		cs._slot_names[si].add_theme_font_size_override("font_size", 12 if _nlen <= _lim else 10)
 		var ptex := SpriteRig.get_portrait_texture(sc.sprite_dir)
 		if ptex != null:
 			cs._slot_thumbs[si].texture = ptex

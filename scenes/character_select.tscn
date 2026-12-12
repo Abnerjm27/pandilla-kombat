@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" uid="uid://n1hup852p41y" path="res://assets/ui/btn_pelear.png" id="10_pelear"]
 [ext_resource type="Texture2D" uid="uid://44ywd6h8wkii" path="res://assets/ui/select_roster_frame.png" id="11_roster_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="12_pedestal"]
+[ext_resource type="Texture2D" path="res://assets/ui/nameplate_p1.png" id="13_np1"]
+[ext_resource type="Texture2D" path="res://assets/ui/nameplate_p2.png" id="14_np2"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.0235294, 0.0392157, 0.0862745, 0.72)
@@ -237,9 +239,9 @@ scale = Vector2(1.05, 1.05)
 [node name="BadgeLabel" type="Label" parent="P1Panel" unique_id=2068010069]
 layout_mode = 0
 offset_left = 10.0
-offset_top = 362.0
+offset_top = 351.0
 offset_right = 322.0
-offset_bottom = 380.0
+offset_bottom = 369.0
 theme_override_colors/font_color = Color(0, 0.9, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.1, 0.95)
 theme_override_constants/outline_size = 4
@@ -249,21 +251,30 @@ horizontal_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
+[node name="NamePlateBg" type="TextureRect" parent="P1Panel"]
+layout_mode = 0
+offset_left = -8.0
+offset_top = 371.0
+offset_right = 340.0
+offset_bottom = 435.0
+mouse_filter = 2
+texture = ExtResource("13_np1")
+expand_mode = 1
+stretch_mode = 0
+
 [node name="NameLabel" type="Label" parent="P1Panel" unique_id=555411236]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 376.0
-offset_right = 324.0
-offset_bottom = 426.0
+offset_left = 34.0
+offset_top = 378.0
+offset_right = 298.0
+offset_bottom = 428.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 7
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 32
 text = "ABNER"
 horizontal_alignment = 1
 vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
 
 [node name="StatsRow" type="HBoxContainer" parent="P1Panel" unique_id=1749203841]
 layout_mode = 0
@@ -375,9 +386,9 @@ scale = Vector2(1.05, 1.05)
 [node name="BadgeLabel" type="Label" parent="P2Panel" unique_id=865265292]
 layout_mode = 0
 offset_left = 10.0
-offset_top = 362.0
+offset_top = 351.0
 offset_right = 322.0
-offset_bottom = 380.0
+offset_bottom = 369.0
 theme_override_colors/font_color = Color(1, 0.2, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.1, 0.95)
 theme_override_constants/outline_size = 4
@@ -387,21 +398,30 @@ horizontal_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
+[node name="NamePlateBg" type="TextureRect" parent="P2Panel"]
+layout_mode = 0
+offset_left = -8.0
+offset_top = 371.0
+offset_right = 340.0
+offset_bottom = 435.0
+mouse_filter = 2
+texture = ExtResource("14_np2")
+expand_mode = 1
+stretch_mode = 0
+
 [node name="NameLabel" type="Label" parent="P2Panel" unique_id=1704256722]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 376.0
-offset_right = 324.0
-offset_bottom = 426.0
+offset_left = 34.0
+offset_top = 378.0
+offset_right = 298.0
+offset_bottom = 428.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 7
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 32
 text = "JULS"
 horizontal_alignment = 1
 vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
 
 [node name="StatsRow" type="HBoxContainer" parent="P2Panel" unique_id=1482930122]
 layout_mode = 0

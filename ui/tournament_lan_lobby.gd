@@ -139,7 +139,7 @@ func _set_spectator_mode(is_tv: bool) -> void:
 	ArcadeButtonStyle.apply(_btn_role_player, "slate" if is_tv else "gold", -1, true)
 	ArcadeButtonStyle.apply(_btn_role_tv, "gold" if is_tv else "slate", -1, true)
 	if _btn_conectar is Button:
-		ArcadeButtonStyle.apply(_btn_conectar as Button, "blue")
+		ArcadeButtonStyle.apply(_btn_conectar as Button, "green", 22)
 
 	if not GameState.can_play_local_2p() and not TournamentLan.is_lan_active() and _status_lbl != null:
 		if is_tv:

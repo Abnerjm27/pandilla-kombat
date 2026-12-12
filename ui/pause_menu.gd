@@ -125,7 +125,7 @@ func setup(f1: Fighter, f2: Fighter, can_pause_cb: Callable) -> void:
 	_f1 = f1
 	_f2 = f2
 	_can_pause_cb = can_pause_cb
-	layer = 60
+	layer = 80
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rebuild_movelists()
 

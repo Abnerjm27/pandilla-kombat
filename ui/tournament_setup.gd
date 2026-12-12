@@ -520,8 +520,11 @@ func _on_hex_hovered(idx: int, play_sfx: bool) -> void:
 func _refresh_hero_preview(c: CharacterData, animate: bool) -> void:
 	if c == null:
 		return
-	_selected_char_name.text = c.display_name.to_upper()
-	_selected_char_name.add_theme_color_override("font_color", c.accent)
+	var upper_nm := c.display_name.to_upper()
+	_selected_char_name.text = upper_nm
+	var fsz := 22 if upper_nm.length() <= 9 else (18 if upper_nm.length() <= 13 else 15)
+	_selected_char_name.add_theme_font_size_override("font_size", fsz)
+	_selected_char_name.add_theme_color_override("font_color", Color.WHITE)
 	_pedestal.color = Color(c.accent.r, c.accent.g, c.accent.b, 0.36)
 	var dom_name := str(c.domain.get("name", "Expansión"))
 	_domain_label.text = "Dominio: %s" % dom_name
@@ -608,9 +611,17 @@ func _rebuild_player_list() -> void:
 		port_frame.name = "PortFrame"
 		port_frame.custom_minimum_size = Vector2(36, 36)
 		port_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pf_tex := StyleBoxTexture.new()
+		if ResourceLoader.exists("res://assets/ui/hud_portrait_p1.png"):
+			pf_tex.texture = load("res://assets/ui/hud_portrait_p1.png") as Texture2D
+			pf_tex.content_margin_left = 4.0
+			pf_tex.content_margin_right = 4.0
+			pf_tex.content_margin_top = 4.0
+			pf_tex.content_margin_bottom = 4.0
+			port_frame.add_theme_stylebox_override("panel", pf_tex)
 		var port := TextureRect.new()
 		port.name = "Portrait"
-		port.custom_minimum_size = Vector2(32, 32)
+		port.custom_minimum_size = Vector2(28, 28)
 		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		port.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -776,13 +787,17 @@ func _refresh_player_list_texts() -> void:
 			continue
 		(row.get_node("AccentBar") as ColorRect).color = cdata.accent
 		(row.get_node("SeedLbl") as Label).text = "#%02d" % (i + 1)
-		(row.get_node("PortFrame/Portrait") as TextureRect).texture = SpriteRig.get_portrait_texture(cdata.sprite_dir)
-		var pf_sb := StyleBoxFlat.new()
-		pf_sb.bg_color = Color(0.04, 0.06, 0.12, 0.95)
-		pf_sb.border_color = cdata.accent
-		pf_sb.set_border_width_all(2)
-		pf_sb.set_corner_radius_all(5)
-		(row.get_node("PortFrame") as PanelContainer).add_theme_stylebox_override("panel", pf_sb)
+		var raw_tex := SpriteRig.get_portrait_texture(cdata.sprite_dir)
+		var port_tr := row.get_node("PortFrame/Portrait") as TextureRect
+		if raw_tex != null and float(raw_tex.get_width()) >= 400.0:
+			var atlas := AtlasTexture.new()
+			atlas.atlas = raw_tex
+			var tw := float(raw_tex.get_width())
+			var th := float(raw_tex.get_height())
+			atlas.region = Rect2(tw * 0.285, th * 0.055, tw * 0.43, th * 0.43)
+			port_tr.texture = atlas
+		else:
+			port_tr.texture = raw_tex
 		(row.get_node("TxtVBox/NameLbl") as Label).text = nm
 		var ch_lbl := row.get_node("TxtVBox/CharLbl") as Label
 		ch_lbl.text = cdata.display_name.to_upper()
@@ -823,7 +838,7 @@ func _style_toggle(btn: Button, active: bool, accent: Color) -> void:
 			variant = "green"
 		else:
 			variant = "blue"
-	var compact := (btn in [_btn_size4, _btn_size8, _btn_size16, _btn_size32, _btn_size64, _btn_hum_minus5, _btn_hum_minus, _btn_hum_plus, _btn_hum_plus5, _btn_stage_prev, _btn_stage_next])
+	var compact := (btn in [_btn_size4, _btn_size8, _btn_size16, _btn_size32, _btn_size64, _btn_hum_minus5, _btn_hum_minus, _btn_hum_plus, _btn_hum_plus5, _btn_stage_prev, _btn_stage_next, _btn_mode_with_ai, _btn_mode_no_ai, _btn_bo3, _btn_bo1, _btn_diff1, _btn_diff2, _btn_diff3, _btn_diff4])
 	ArcadeButtonStyle.apply(btn, variant, -1, compact)
 
 

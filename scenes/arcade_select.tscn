@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="4_side_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/select_roster_frame.png" id="5_roster_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="6_pedestal"]
+[ext_resource type="Texture2D" path="res://assets/ui/nameplate_p1.png" id="7_nameplate"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_side_frame"]
 texture = ExtResource("4_side_frame")
@@ -183,12 +184,23 @@ horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
+[node name="NamePlateBg" type="TextureRect" parent="HeroStage"]
+layout_mode = 0
+offset_left = 454.0
+offset_top = 274.0
+offset_right = 826.0
+offset_bottom = 324.0
+mouse_filter = 2
+texture = ExtResource("7_nameplate")
+expand_mode = 1
+stretch_mode = 0
+
 [node name="NameBanner" type="Label" parent="HeroStage"]
 layout_mode = 0
-offset_left = 410.0
-offset_top = 282.0
-offset_right = 870.0
-offset_bottom = 316.0
+offset_left = 490.0
+offset_top = 280.0
+offset_right = 790.0
+offset_bottom = 318.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.09, 1)
 theme_override_constants/outline_size = 7
@@ -196,7 +208,6 @@ theme_override_font_sizes/font_size = 28
 text = "ABNER"
 horizontal_alignment = 1
 vertical_alignment = 1
-clip_text = true
 
 [node name="FighterCard" type="Panel" parent="HeroStage"]
 layout_mode = 0

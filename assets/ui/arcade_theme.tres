@@ -1,0 +1,64 @@
+[gd_resource type="Theme" load_steps=9 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/btn_frame_normal.png" id="tex_normal"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_frame_hover.png" id="tex_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_frame_pressed.png" id="tex_pressed"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_frame_disabled.png" id="tex_disabled"]
+
+[sub_resource type="StyleBoxTexture" id="sb_normal"]
+texture = ExtResource("tex_normal")
+texture_margin_left = 30.0
+texture_margin_top = 22.0
+texture_margin_right = 30.0
+texture_margin_bottom = 22.0
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="sb_hover"]
+texture = ExtResource("tex_hover")
+texture_margin_left = 30.0
+texture_margin_top = 22.0
+texture_margin_right = 30.0
+texture_margin_bottom = 22.0
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="sb_pressed"]
+texture = ExtResource("tex_pressed")
+texture_margin_left = 30.0
+texture_margin_top = 22.0
+texture_margin_right = 30.0
+texture_margin_bottom = 22.0
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="sb_disabled"]
+texture = ExtResource("tex_disabled")
+texture_margin_left = 30.0
+texture_margin_top = 22.0
+texture_margin_right = 30.0
+texture_margin_bottom = 22.0
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[resource]
+Button/colors/font_color = Color(0.92, 0.97, 1, 1)
+Button/colors/font_hover_color = Color(1, 0.9, 0.5, 1)
+Button/colors/font_pressed_color = Color(0.7, 0.85, 1, 1)
+Button/colors/font_focus_color = Color(1, 0.9, 0.5, 1)
+Button/colors/font_disabled_color = Color(0.6, 0.66, 0.72, 0.8)
+Button/colors/font_outline_color = Color(0.04, 0.03, 0.08, 1)
+Button/constants/outline_size = 3
+Button/styles/normal = SubResource("sb_normal")
+Button/styles/hover = SubResource("sb_hover")
+Button/styles/pressed = SubResource("sb_pressed")
+Button/styles/disabled = SubResource("sb_disabled")
+Button/styles/focus = SubResource("sb_hover")

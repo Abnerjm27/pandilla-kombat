@@ -14,6 +14,11 @@
 [ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="12_side_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="13_center_frame"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/frame2_bracket.png" id="20_fbracket"]
+[ext_resource type="Texture2D" path="res://assets/ui/frame2_bar.png" id="21_fbar"]
+[ext_resource type="Texture2D" path="res://assets/ui/frame2_bar_emblem.png" id="22_femb"]
+[ext_resource type="Texture2D" path="res://assets/ui/frame2_bracket_emblem.png" id="23_bemb"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.03, 0.045, 0.085, 0.94)
 border_width_bottom = 3
@@ -21,22 +26,32 @@ border_color = Color(1, 0.82, 0.34, 0.95)
 shadow_color = Color(0, 0, 0, 0.72)
 shadow_size = 10
 
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bracket_bg"]
-texture = ExtResource("12_side_frame")
-texture_margin_left = 55.0
-texture_margin_top = 59.0
-texture_margin_right = 55.0
-texture_margin_bottom = 57.0
-expand_margin_left = 16.0
-expand_margin_top = 10.0
-expand_margin_right = 16.0
-expand_margin_bottom = 10.0
+draw_center = false
+texture = ExtResource("20_fbracket")
+texture_margin_left = 116.0
+texture_margin_top = 116.0
+texture_margin_right = 116.0
+texture_margin_bottom = 116.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hall_panel"]
 texture = ExtResource("13_center_frame")
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_next_banner"]
-texture = ExtResource("11_vs_banner")
+draw_center = false
+texture = ExtResource("21_fbar")
+texture_margin_left = 66.0
+texture_margin_top = 66.0
+texture_margin_right = 66.0
+texture_margin_bottom = 66.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_next_fill"]
+bg_color = Color(0.03, 0.05, 0.10, 0.50)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_next_card"]
 bg_color = Color(0.04, 0.055, 0.10, 0.92)
@@ -95,7 +110,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.02, 0.03, 0.07, 0.38)
+color = Color(0.02, 0.03, 0.07, 0.22)
 
 [node name="GlowCanvas" type="Control" parent="."]
 layout_mode = 1
@@ -203,6 +218,17 @@ offset_right = 1260.0
 offset_bottom = 524.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_bracket_bg")
 
+[node name="BracketEmblem" type="TextureRect" parent="BracketPanel"]
+layout_mode = 0
+offset_left = 520.0
+offset_top = -20.0
+offset_right = 719.0
+offset_bottom = 79.0
+mouse_filter = 2
+texture = ExtResource("23_bemb")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="BracketScroll" type="ScrollContainer" parent="BracketPanel"]
 layout_mode = 1
 anchors_preset = 15
@@ -300,6 +326,15 @@ theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 14
 columns = 2
 
+[node name="NextMatchFill" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 536.0
+offset_right = 1256.0
+offset_bottom = 696.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_next_fill")
+
 [node name="NextMatchCard" type="Panel" parent="."]
 layout_mode = 0
 offset_left = 16.0
@@ -307,6 +342,17 @@ offset_top = 526.0
 offset_right = 1264.0
 offset_bottom = 706.0
 theme_override_styles/panel = SubResource("StyleBoxTexture_next_banner")
+
+[node name="NextEmblem" type="TextureRect" parent="NextMatchCard"]
+layout_mode = 0
+offset_left = 541.0
+offset_top = -15.0
+offset_right = 706.0
+offset_bottom = 44.0
+mouse_filter = 2
+texture = ExtResource("22_femb")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="PrevMatchBtn" type="Button" parent="NextMatchCard"]
 visible = false

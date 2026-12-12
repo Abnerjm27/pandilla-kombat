@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icono_candado.png" id="4_lock"]
 [ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="5_side_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="6_pedestal"]
+[ext_resource type="Texture2D" path="res://assets/ui/nameplate_p1.png" id="7_nameplate"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.0235, 0.0392, 0.0862, 0.78)
@@ -134,20 +135,30 @@ texture = ExtResource("6_pedestal")
 [node name="SpriteAnchor" type="Node2D" parent="HeroStage"]
 position = Vector2(640, 288)
 
+[node name="NamePlateBg" type="TextureRect" parent="HeroStage"]
+layout_mode = 0
+offset_left = 448.0
+offset_top = 312.0
+offset_right = 832.0
+offset_bottom = 368.0
+mouse_filter = 2
+texture = ExtResource("7_nameplate")
+expand_mode = 1
+stretch_mode = 0
+
 [node name="NameBanner" type="Label" parent="HeroStage"]
 layout_mode = 0
-offset_left = 410.0
+offset_left = 486.0
 offset_top = 318.0
-offset_right = 870.0
+offset_right = 794.0
 offset_bottom = 362.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.09, 1)
 theme_override_constants/outline_size = 7
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 30
 text = "ABNER"
 horizontal_alignment = 1
 vertical_alignment = 1
-clip_text = true
 
 [node name="LockedHeroBadge" type="HBoxContainer" parent="HeroStage"]
 visible = false

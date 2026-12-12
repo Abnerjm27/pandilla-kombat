@@ -35,6 +35,7 @@ window/stretch/aspect="ignore"
 
 [gui]
 
+theme/custom="res://assets/ui/arcade_theme.tres"
 theme/custom_font="res://assets/fonts/game_font.tres"
 
 [input]

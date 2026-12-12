@@ -97,11 +97,16 @@ func _ready() -> void:
 
 
 func _setup_arcade_bars() -> void:
-	for n in ["P1HpBg", "P1HpLag", "P1HpBar", "P1HpFrame", "P1MeterBg", "P1MeterBar",
-			"P2HpBg", "P2HpLag", "P2HpBar", "P2HpFrame", "P2MeterBg", "P2MeterBar"]:
+	for n in ["P1HpBg", "P1HpLag", "P1HpBar", "P1MeterBg", "P1MeterBar",
+			"P2HpBg", "P2HpLag", "P2HpBar", "P2MeterBg", "P2MeterBar"]:
 		var node := get_node_or_null(n) as CanvasItem
 		if node != null:
 			node.visible = false
+	for fn in ["P1HpFrame", "P2HpFrame"]:
+		var fnode := get_node_or_null(fn) as CanvasItem
+		if fnode != null:
+			fnode.visible = true
+			fnode.z_index = 1
 	_bars_canvas = ArcadeBars.new()
 	_bars_canvas.size = Vector2(1280.0, 720.0)
 	_bars_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -288,13 +293,24 @@ func _ensure_tag_widgets() -> void:
 		lbl.add_theme_constant_override("outline_size", 4)
 		box.add_child(lbl)
 
+		var hp_frame := TextureRect.new()
+		hp_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hp_frame.stretch_mode = TextureRect.STRETCH_SCALE
+		hp_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp_frame.size = Vector2(200.0, 23.5)
+		hp_frame.position = Vector2(46.0, 20.4) if is_p1 else Vector2(-6.0, 20.4)
+		var hp_path := "res://assets/ui/hud_hp_frame_%s.png" % ("p1" if is_p1 else "p2")
+		if ResourceLoader.exists(hp_path):
+			hp_frame.texture = load(hp_path) as Texture2D
+		box.add_child(hp_frame)
+
 		var dummy_bar := Panel.new()
 		dummy_bar.visible = false
 		box.add_child(dummy_bar)
 
 		var badge := Label.new()
-		badge.position = Vector2(192.0 if is_p1 else 0.0, 14.0)
-		badge.size = Vector2(46.0, 24.0)
+		badge.position = Vector2(250.0 if is_p1 else -46.0, 20.0)
+		badge.size = Vector2(36.0, 24.0)
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		badge.add_theme_font_size_override("font_size", 12)
@@ -330,8 +346,20 @@ func _ensure_tag_widgets() -> void:
 
 func _load_portrait(tr: TextureRect, sprite_dir: String) -> void:
 	var path := "res://assets/characters/%s/idle/idle_00.png" % sprite_dir
-	if not sprite_dir.is_empty() and ResourceLoader.exists(path):
-		tr.texture = load(path) as Texture2D
+	if sprite_dir.is_empty() or not ResourceLoader.exists(path):
+		return
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return
+	var tw := float(tex.get_width())
+	var th := float(tex.get_height())
+	if tw >= 400.0 and th >= 400.0:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = tex
+		atlas.region = Rect2(tw * 0.285, th * 0.055, tw * 0.43, th * 0.43)
+		tr.texture = atlas
+	else:
+		tr.texture = tex
 
 
 func _set_panel_color(p: Panel, bg: Color) -> void:
@@ -654,8 +682,8 @@ func show_menu(items: Dictionary) -> void:
 
 func set_combat_hud_visible(show_hud: bool) -> void:
 	_combat_hud_visible = show_hud
-	var legacy := ["P1HpBg", "P1HpLag", "P1HpBar", "P1HpFrame", "P1MeterBg", "P1MeterBar",
-		"P2HpBg", "P2HpLag", "P2HpBar", "P2HpFrame", "P2MeterBg", "P2MeterBar"]
+	var legacy := ["P1HpBg", "P1HpLag", "P1HpBar", "P1MeterBg", "P1MeterBar",
+		"P2HpBg", "P2HpLag", "P2HpBar", "P2MeterBg", "P2MeterBar"]
 	for child in get_children():
 		if child is CanvasItem and child != _banner and child != _sub and child != _menu:
 			if child.name in legacy:
@@ -694,16 +722,16 @@ class ArcadeBars extends Control:
 	var pulse: float = 0.0
 
 	func _draw() -> void:
-		# P1 HP + Meter (izquierda -> centro, ancho 444 + skew 14 = 458, ocupa x=108..566)
-		_draw_fighting_bar(108.0, 22.0, 444.0, 30.0, 14.0, hp[0], lag[0], false, Color("3a86ff"))
-		_draw_meter_bar(108.0, 58.0, 412.0, 11.0, 8.0, mt[0], full[0], false)
-		# P2 HP + Meter (espejo exacto x=714..1172, nunca toca P2Portrait en 1178)
-		_draw_fighting_bar(728.0, 22.0, 444.0, 30.0, -14.0, hp[1], lag[1], true, Color("e63946"))
-		_draw_meter_bar(760.0, 58.0, 412.0, 11.0, -8.0, mt[1], full[1], true)
+		# P1 HP + Meter dentro del marco hud_hp_frame_p1.png (102..562, 12..66)
+		_draw_fighting_bar(166.0, 25.0, 352.0, 28.0, 22.0, hp[0], lag[0], false, Color("3a86ff"), false)
+		_draw_meter_bar(110.0, 66.0, 410.0, 11.0, 8.0, mt[0], full[0], false)
+		# P2 HP + Meter espejo exacto dentro de hud_hp_frame_p2.png (718..1178, 12..66)
+		_draw_fighting_bar(740.0, 25.0, 352.0, 28.0, -22.0, hp[1], lag[1], true, Color("e63946"), false)
+		_draw_meter_bar(760.0, 66.0, 410.0, 11.0, -8.0, mt[1], full[1], true)
 		if tag_on:
-			_draw_fighting_bar(74.0, 134.0, 132.0, 14.0, 7.0, tag_hp[0], tag_hp[0], false, Color("3a86ff"))
+			_draw_fighting_bar(96.0, 138.0, 153.0, 12.0, 6.0, tag_hp[0], tag_hp[0], false, Color("3a86ff"), false)
 			if not hide_p2_tag:
-				_draw_fighting_bar(1067.0, 134.0, 132.0, 14.0, -7.0, tag_hp[1], tag_hp[1], true, Color("e63946"))
+				_draw_fighting_bar(1031.0, 138.0, 153.0, 12.0, -6.0, tag_hp[1], tag_hp[1], true, Color("e63946"), false)
 		# Escudos segmentados de Guardia en las esquinas inferiores
 		_draw_guard_bar(54.0, 678.0, 244.0, 18.0, 7.0, guard[0], false, Color("3a86ff"))
 		_draw_guard_bar(978.0, 678.0, 244.0, 18.0, -7.0, guard[1], true, Color("e63946"))
@@ -807,7 +835,7 @@ class ArcadeBars extends Control:
 			Vector2(x + b_off_l, y + h_sub),
 		])
 
-	func _draw_fighting_bar(x: float, y: float, w: float, h: float, skew: float, val: float, lag_v: float, align_right: bool, team_col: Color) -> void:
+	func _draw_fighting_bar(x: float, y: float, w: float, h: float, skew: float, val: float, lag_v: float, align_right: bool, team_col: Color, with_frame: bool = true) -> void:
 		var bg_pts := _skew_poly(x, y, w, h, skew)
 		draw_colored_polygon(bg_pts, Color(0.05, 0.04, 0.12, 0.94))
 		# Barra de daño retrasado (lag)
@@ -843,12 +871,13 @@ class ArcadeBars extends Control:
 			var s_top := maxf(0.0, skew)
 			var s_bot := maxf(0.0, -skew)
 			draw_line(Vector2(lx + s_top, y + 2.0), Vector2(lx + s_bot, y + h - 2.0), Color(0.04, 0.03, 0.09, 0.55), 2.0)
-		# Marco exterior oscuro + borde team + filete dorado
-		var frame_loop := bg_pts
-		frame_loop.append(bg_pts[0])
-		draw_polyline(frame_loop, Color("0b0614"), 5.0)
-		draw_polyline(frame_loop, team_col, 2.5)
-		draw_line(bg_pts[0], bg_pts[1], Color("ffd166"), 1.5)
+		# Marco exterior oscuro + borde team + filete dorado (solo si no usa textura externa)
+		if with_frame:
+			var frame_loop := bg_pts
+			frame_loop.append(bg_pts[0])
+			draw_polyline(frame_loop, Color("0b0614"), 5.0)
+			draw_polyline(frame_loop, team_col, 2.5)
+			draw_line(bg_pts[0], bg_pts[1], Color("ffd166"), 1.5)
 
 	func _draw_meter_bar(x: float, y: float, w: float, h: float, skew: float, val: float, is_full: bool, align_right: bool) -> void:
 		var bg_pts := _skew_poly(x, y, w, h, skew)

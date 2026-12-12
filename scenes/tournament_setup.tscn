@@ -10,6 +10,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/setup_side_frame.png" id="8_side_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/setup_center_frame.png" id="9_center_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="10_pedestal"]
+[ext_resource type="Texture2D" path="res://assets/ui/nameplate_p1.png" id="11_nameplate"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_arrow_p1_left.png" id="12_arr_l"]
+[ext_resource type="Texture2D" path="res://assets/ui/btn_arrow_p1_right.png" id="13_arr_r"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_side_frame"]
 texture = ExtResource("8_side_frame")
@@ -230,11 +233,11 @@ theme_override_styles/panel = SubResource("StyleBoxTexture_side_frame")
 
 [node name="ConfigVBox" type="VBoxContainer" parent="LeftPanel"]
 layout_mode = 0
-offset_left = 56.0
-offset_top = 56.0
-offset_right = 284.0
-offset_bottom = 576.0
-theme_override_constants/separation = 4
+offset_left = 48.0
+offset_top = 50.0
+offset_right = 292.0
+offset_bottom = 582.0
+theme_override_constants/separation = 3
 
 [node name="CfgHeader" type="Label" parent="LeftPanel/ConfigVBox"]
 layout_mode = 2
@@ -259,13 +262,13 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="BtnHumMinus5" type="Button" parent="LeftPanel/ConfigVBox/HumRow"]
-custom_minimum_size = Vector2(34, 30)
+custom_minimum_size = Vector2(38, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "-5"
 
 [node name="BtnHumMinus" type="Button" parent="LeftPanel/ConfigVBox/HumRow"]
-custom_minimum_size = Vector2(34, 30)
+custom_minimum_size = Vector2(36, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "-"
@@ -282,13 +285,13 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="BtnHumPlus" type="Button" parent="LeftPanel/ConfigVBox/HumRow"]
-custom_minimum_size = Vector2(34, 30)
+custom_minimum_size = Vector2(36, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "+"
 
 [node name="BtnHumPlus5" type="Button" parent="LeftPanel/ConfigVBox/HumRow"]
-custom_minimum_size = Vector2(34, 30)
+custom_minimum_size = Vector2(38, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "+5"
@@ -316,13 +319,13 @@ theme_override_constants/separation = 6
 alignment = 1
 
 [node name="BtnModeWithAi" type="Button" parent="LeftPanel/ConfigVBox/AiModeRow"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Con IA"
 
 [node name="BtnModeNoAi" type="Button" parent="LeftPanel/ConfigVBox/AiModeRow"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "Solo Humanos"
@@ -341,31 +344,31 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="BtnSize4" type="Button" parent="LeftPanel/ConfigVBox/SizeRow"]
-custom_minimum_size = Vector2(40, 28)
+custom_minimum_size = Vector2(42, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "4"
 
 [node name="BtnSize8" type="Button" parent="LeftPanel/ConfigVBox/SizeRow"]
-custom_minimum_size = Vector2(40, 28)
+custom_minimum_size = Vector2(42, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "8"
 
 [node name="BtnSize16" type="Button" parent="LeftPanel/ConfigVBox/SizeRow"]
-custom_minimum_size = Vector2(40, 28)
+custom_minimum_size = Vector2(42, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "16"
 
 [node name="BtnSize32" type="Button" parent="LeftPanel/ConfigVBox/SizeRow"]
-custom_minimum_size = Vector2(40, 28)
+custom_minimum_size = Vector2(42, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "32"
 
 [node name="BtnSize64" type="Button" parent="LeftPanel/ConfigVBox/SizeRow"]
-custom_minimum_size = Vector2(40, 28)
+custom_minimum_size = Vector2(42, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "64"
@@ -392,13 +395,13 @@ theme_override_constants/separation = 6
 alignment = 1
 
 [node name="BtnFormatBo3" type="Button" parent="LeftPanel/ConfigVBox/FormatRow"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Mejor de 3"
 
 [node name="BtnFormatBo1" type="Button" parent="LeftPanel/ConfigVBox/FormatRow"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "Feria (1 Ronda)"
@@ -418,25 +421,25 @@ theme_override_constants/v_separation = 4
 columns = 2
 
 [node name="BtnDiff1" type="Button" parent="LeftPanel/ConfigVBox/DiffGrid"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Fácil"
 
 [node name="BtnDiff2" type="Button" parent="LeftPanel/ConfigVBox/DiffGrid"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Normal"
 
 [node name="BtnDiff3" type="Button" parent="LeftPanel/ConfigVBox/DiffGrid"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Difícil"
 
 [node name="BtnDiff4" type="Button" parent="LeftPanel/ConfigVBox/DiffGrid"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(114, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Experto"
@@ -454,24 +457,30 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="BtnStagePrev" type="Button" parent="LeftPanel/ConfigVBox/StageRow"]
-custom_minimum_size = Vector2(40, 34)
+custom_minimum_size = Vector2(44, 32)
 layout_mode = 2
-text = "<"
+icon = ExtResource("12_arr_l")
+icon_alignment = 1
+expand_icon = true
 
 [node name="StageNameLbl" type="Label" parent="LeftPanel/ConfigVBox/StageRow"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_pill_btn")
 text = "ALEATORIO"
 horizontal_alignment = 1
 vertical_alignment = 1
 clip_text = true
 
 [node name="BtnStageNext" type="Button" parent="LeftPanel/ConfigVBox/StageRow"]
-custom_minimum_size = Vector2(40, 34)
+custom_minimum_size = Vector2(44, 32)
 layout_mode = 2
-text = ">"
+icon = ExtResource("13_arr_r")
+icon_alignment = 1
+expand_icon = true
 
 [node name="ShuffleCheck" type="CheckBox" parent="LeftPanel/ConfigVBox"]
 layout_mode = 2
@@ -555,40 +564,53 @@ stretch_mode = 5
 [node name="SelectedCharTitle" type="Label" parent="CenterPanel/HeroPreview"]
 layout_mode = 0
 offset_left = 204.0
-offset_top = 10.0
+offset_top = 4.0
 offset_right = 474.0
-offset_bottom = 26.0
+offset_bottom = 18.0
 theme_override_colors/font_color = Color(0.7, 0.86, 1, 1)
 theme_override_font_sizes/font_size = 11
 text = "LUCHADOR ELEGIDO"
+horizontal_alignment = 1
+
+[node name="NamePlateBg" type="TextureRect" parent="CenterPanel/HeroPreview"]
+layout_mode = 0
+offset_left = 196.0
+offset_top = 19.0
+offset_right = 478.0
+offset_bottom = 63.0
+mouse_filter = 2
+texture = ExtResource("11_nameplate")
+expand_mode = 1
+stretch_mode = 0
 
 [node name="SelectedCharName" type="Label" parent="CenterPanel/HeroPreview"]
 layout_mode = 0
-offset_left = 204.0
-offset_top = 26.0
-offset_right = 474.0
-offset_bottom = 58.0
-theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+offset_left = 224.0
+offset_top = 23.0
+offset_right = 450.0
+offset_bottom = 59.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 22
 text = "ABNER"
-clip_text = true
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="StatsVBox" type="VBoxContainer" parent="CenterPanel/HeroPreview"]
 layout_mode = 0
 offset_left = 204.0
-offset_top = 62.0
+offset_top = 67.0
 offset_right = 474.0
-offset_bottom = 130.0
+offset_bottom = 133.0
 theme_override_constants/separation = 4
 
 [node name="DomainLabel" type="Label" parent="CenterPanel/HeroPreview"]
 layout_mode = 0
 offset_left = 204.0
-offset_top = 132.0
+offset_top = 135.0
 offset_right = 474.0
-offset_bottom = 154.0
+offset_bottom = 155.0
 theme_override_colors/font_color = Color(0.84, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 12
 text = "Dominio: Root Access"

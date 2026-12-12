@@ -119,10 +119,10 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="P1Portrait" type="TextureRect" parent="."]
-offset_left = 32.0
-offset_top = 24.0
-offset_right = 94.0
-offset_bottom = 86.0
+offset_left = 35.0
+offset_top = 27.0
+offset_right = 91.0
+offset_bottom = 83.0
 expand_mode = 1
 stretch_mode = 5
 
@@ -148,10 +148,11 @@ offset_bottom = 53.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_hp_p1")
 
 [node name="P1HpFrame" type="TextureRect" parent="."]
+z_index = 1
 offset_left = 102.0
-offset_top = 16.0
+offset_top = 12.0
 offset_right = 562.0
-offset_bottom = 62.0
+offset_bottom = 66.0
 mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
@@ -233,10 +234,10 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="P2Portrait" type="TextureRect" parent="."]
-offset_left = 1186.0
-offset_top = 24.0
-offset_right = 1248.0
-offset_bottom = 86.0
+offset_left = 1189.0
+offset_top = 27.0
+offset_right = 1245.0
+offset_bottom = 83.0
 expand_mode = 1
 stretch_mode = 5
 flip_h = true
@@ -263,10 +264,11 @@ offset_bottom = 53.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_hp_p2")
 
 [node name="P2HpFrame" type="TextureRect" parent="."]
+z_index = 1
 offset_left = 718.0
-offset_top = 16.0
+offset_top = 12.0
 offset_right = 1178.0
-offset_bottom = 62.0
+offset_bottom = 66.0
 mouse_filter = 2
 texture = ExtResource("4")
 expand_mode = 1
