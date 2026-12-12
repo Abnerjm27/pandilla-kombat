@@ -630,10 +630,12 @@ static func teleport(f: Node2D) -> void:
 	f.ghost = true
 	f.vel = Vector2.ZERO
 	Sfx.play("teleport")
-	var is_cards: bool = (f.data != null and f.data.id == "c2")
-	var is_chips: bool = (f.data != null and f.data.id == "c3")
-	var is_eloquence: bool = (f.data != null and f.data.id == "c4")
-	var is_blackout: bool = (f.data != null and f.data.id == "c5")
+	# Si el personaje tiene teletransporte NB3 propio (hoja PNG), ese reemplaza a los efectos de codigo.
+	var has_png_tp: bool = f.data != null and TeleportBurstClass.has_frames(str(f.data.id))
+	var is_cards: bool = (f.data != null and f.data.id == "c2") and not has_png_tp
+	var is_chips: bool = (f.data != null and f.data.id == "c3") and not has_png_tp
+	var is_eloquence: bool = (f.data != null and f.data.id == "c4") and not has_png_tp
+	var is_blackout: bool = (f.data != null and f.data.id == "c5") and not has_png_tp
 	var is_drunk: bool = (f.data != null and f.data.id == "c6")
 	var green := Color(0.2, 1.0, 0.45)
 	var bo: Node = null

@@ -8,6 +8,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/tower_pedestal.png" id="6_pedestal"]
 [ext_resource type="Texture2D" path="res://assets/ui/nameplate_p1.png" id="7_nameplate"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/frame2_panel.png" id="40_pframe"]
+[ext_resource type="Texture2D" path="res://assets/ui/frame2_panel_emblem.png" id="41_pemb"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.0235, 0.0392, 0.0862, 0.78)
 border_width_bottom = 2
@@ -20,19 +23,20 @@ texture_margin_top = 52.0
 texture_margin_right = 44.0
 texture_margin_bottom = 52.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_diffpanel"]
-bg_color = Color(0.038, 0.058, 0.14, 0.97)
-border_width_left = 3
-border_width_top = 4
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0, 0.898, 1, 0.78)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-shadow_color = Color(0, 0, 0, 0.65)
-shadow_size = 16
+[sub_resource type="StyleBoxTexture" id="StyleBoxFlat_diffpanel"]
+draw_center = false
+texture = ExtResource("40_pframe")
+texture_margin_left = 78.0
+texture_margin_top = 80.0
+texture_margin_right = 78.0
+texture_margin_bottom = 80.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modalfill"]
+bg_color = Color(0.03, 0.05, 0.11, 0.90)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [node name="StorySelect" type="Control"]
 layout_mode = 3
@@ -333,20 +337,40 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.02, 0.03, 0.08, 0.84)
 
+[node name="DiffFill" type="Panel" parent="DifficultyOverlay"]
+layout_mode = 0
+offset_left = 358.0
+offset_top = 88.0
+offset_right = 922.0
+offset_bottom = 632.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modalfill")
+
 [node name="DiffPanel" type="Panel" parent="DifficultyOverlay"]
 layout_mode = 0
 offset_left = 340.0
-offset_top = 86.0
+offset_top = 70.0
 offset_right = 940.0
-offset_bottom = 636.0
+offset_bottom = 650.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_diffpanel")
+
+[node name="DiffEmblem" type="TextureRect" parent="DifficultyOverlay/DiffPanel"]
+layout_mode = 0
+offset_left = 235.0
+offset_top = -35.0
+offset_right = 364.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("41_pemb")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="DiffTitle" type="Label" parent="DifficultyOverlay/DiffPanel"]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 18.0
+offset_top = 50.0
 offset_right = 576.0
-offset_bottom = 56.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.1, 1)
 theme_override_constants/outline_size = 5
@@ -359,9 +383,9 @@ clip_text = true
 [node name="DiffSubtitle" type="Label" parent="DifficultyOverlay/DiffPanel"]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 56.0
+offset_top = 88.0
 offset_right = 576.0
-offset_bottom = 80.0
+offset_bottom = 112.0
 theme_override_colors/font_color = Color(0.72, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 12
 text = "Cada dificultad guarda su propia partida y progreso."
@@ -371,9 +395,9 @@ vertical_alignment = 1
 [node name="DiffVBox" type="VBoxContainer" parent="DifficultyOverlay/DiffPanel"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 92.0
+offset_top = 126.0
 offset_right = 560.0
-offset_bottom = 532.0
+offset_bottom = 600.0
 theme_override_constants/separation = 12
 alignment = 1
 
@@ -388,20 +412,40 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.02, 0.03, 0.08, 0.84)
 
+[node name="ActFill" type="Panel" parent="ActOverlay"]
+layout_mode = 0
+offset_left = 318.0
+offset_top = 88.0
+offset_right = 962.0
+offset_bottom = 632.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modalfill")
+
 [node name="ActPanel" type="Panel" parent="ActOverlay"]
 layout_mode = 0
 offset_left = 300.0
-offset_top = 86.0
+offset_top = 70.0
 offset_right = 980.0
-offset_bottom = 636.0
+offset_bottom = 650.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_diffpanel")
+
+[node name="ActEmblem" type="TextureRect" parent="ActOverlay/ActPanel"]
+layout_mode = 0
+offset_left = 275.0
+offset_top = -35.0
+offset_right = 404.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("41_pemb")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="ActTitle" type="Label" parent="ActOverlay/ActPanel"]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 18.0
+offset_top = 50.0
 offset_right = 656.0
-offset_bottom = 56.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.86, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.1, 1)
 theme_override_constants/outline_size = 5
@@ -414,9 +458,9 @@ clip_text = true
 [node name="ActSubtitle" type="Label" parent="ActOverlay/ActPanel"]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 56.0
+offset_top = 88.0
 offset_right = 656.0
-offset_bottom = 80.0
+offset_bottom = 112.0
 theme_override_colors/font_color = Color(0.72, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 12
 text = "La historia completa se divide en 3 mapas independientes (28 luchadores)."
@@ -426,8 +470,8 @@ vertical_alignment = 1
 [node name="ActVBox" type="VBoxContainer" parent="ActOverlay/ActPanel"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 92.0
+offset_top = 126.0
 offset_right = 640.0
-offset_bottom = 532.0
+offset_bottom = 600.0
 theme_override_constants/separation = 14
 alignment = 1

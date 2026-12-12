@@ -723,10 +723,10 @@ class ArcadeBars extends Control:
 
 	func _draw() -> void:
 		# P1 HP + Meter dentro del marco hud_hp_frame_p1.png (102..562, 12..66)
-		_draw_fighting_bar(166.0, 25.0, 352.0, 28.0, 22.0, hp[0], lag[0], false, Color("3a86ff"), false)
+		_draw_trap_hp(PackedVector2Array([Vector2(150.0, 28.0), Vector2(532.0, 28.0), Vector2(510.0, 50.0), Vector2(167.0, 50.0)]), hp[0], lag[0], false)
 		_draw_meter_bar(110.0, 66.0, 410.0, 11.0, 8.0, mt[0], full[0], false)
 		# P2 HP + Meter espejo exacto dentro de hud_hp_frame_p2.png (718..1178, 12..66)
-		_draw_fighting_bar(740.0, 25.0, 352.0, 28.0, -22.0, hp[1], lag[1], true, Color("e63946"), false)
+		_draw_trap_hp(PackedVector2Array([Vector2(748.0, 28.0), Vector2(1129.0, 28.0), Vector2(1111.0, 50.0), Vector2(770.0, 50.0)]), hp[1], lag[1], true)
 		_draw_meter_bar(760.0, 66.0, 410.0, 11.0, -8.0, mt[1], full[1], true)
 		if tag_on:
 			_draw_fighting_bar(96.0, 138.0, 153.0, 12.0, 6.0, tag_hp[0], tag_hp[0], false, Color("3a86ff"), false)
@@ -879,6 +879,41 @@ class ArcadeBars extends Control:
 			draw_polyline(frame_loop, team_col, 2.5)
 			draw_line(bg_pts[0], bg_pts[1], Color("ffd166"), 1.5)
 
+	func _draw_trap_hp(q: PackedVector2Array, val: float, lag_v: float, align_right: bool) -> void:
+		# q = [arriba-izq, arriba-der, abajo-der, abajo-izq]: sigue exactamente la ventana trapezoidal del marco.
+		var tl := q[0]
+		var tr := q[1]
+		var br := q[2]
+		var bl := q[3]
+		draw_colored_polygon(q, Color(0.05, 0.04, 0.12, 0.94))
+		if lag_v > val + 0.002:
+			var l0 := (1.0 - clampf(lag_v, 0.0, 1.0)) if align_right else 0.0
+			var l1 := 1.0 if align_right else clampf(lag_v, 0.0, 1.0)
+			draw_colored_polygon(PackedVector2Array([tl.lerp(tr, l0), tl.lerp(tr, l1), bl.lerp(br, l1), bl.lerp(br, l0)]), Color("ff2a55"))
+		if val > 0.002:
+			var v := clampf(val, 0.0, 1.0)
+			var t0 := (1.0 - v) if align_right else 0.0
+			var t1 := 1.0 if align_right else v
+			var top_c: Color
+			var bot_c: Color
+			if val < 0.25:
+				top_c = Color("ff6b6b")
+				bot_c = Color("c9184a")
+			elif val < 0.55:
+				top_c = Color("ffd166")
+				bot_c = Color("f77f00")
+			else:
+				top_c = Color("80ed99")
+				bot_c = Color("2ec4b6")
+			var a := tl.lerp(tr, t0)
+			var b := tl.lerp(tr, t1)
+			var c := bl.lerp(br, t1)
+			var d := bl.lerp(br, t0)
+			draw_polygon(PackedVector2Array([a, b, c, d]), PackedColorArray([top_c, top_c, bot_c, bot_c]))
+			draw_colored_polygon(PackedVector2Array([a, b, b.lerp(c, 0.36), a.lerp(d, 0.36)]), Color(1, 1, 1, 0.28))
+		for s in range(1, 5):
+			var fr := float(s) * 0.2
+			draw_line(tl.lerp(tr, fr), bl.lerp(br, fr), Color(0.04, 0.03, 0.09, 0.55), 2.0)
 	func _draw_meter_bar(x: float, y: float, w: float, h: float, skew: float, val: float, is_full: bool, align_right: bool) -> void:
 		var bg_pts := _skew_poly(x, y, w, h, skew)
 		draw_colored_polygon(bg_pts, Color(0.04, 0.07, 0.14, 0.92))

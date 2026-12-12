@@ -527,6 +527,42 @@ func _make_modal_card_style(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
 	return st
 
 
+func _variant_for(col: Color) -> String:
+	var h := col.h
+	if col.s < 0.2:
+		return "slate"
+	if h > 0.9 or h < 0.03:
+		return "red"
+	if h < 0.2:
+		return "gold"
+	if h < 0.5:
+		return "green"
+	return ""
+
+
+func _card_tex(variant: String, mod: Color) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("res://assets/ui/frame_matchcard%s.png" % (("_" + variant) if variant != "" else "")) as Texture2D
+	sb.draw_center = false
+	sb.texture_margin_left = 20.0
+	sb.texture_margin_right = 20.0
+	sb.texture_margin_top = 16.0
+	sb.texture_margin_bottom = 16.0
+	sb.modulate_color = mod
+	return sb
+
+
+func _card_fill(btn: Button, c: Color) -> void:
+	var r := ColorRect.new()
+	r.color = c
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.offset_left = 7.0
+	r.offset_top = 7.0
+	r.offset_right = -7.0
+	r.offset_bottom = -7.0
+	btn.add_child(r)
+
 func _build_act_modal() -> void:
 	for ch in _act_vbox.get_children():
 		ch.queue_free()
@@ -546,10 +582,12 @@ func _build_act_modal() -> void:
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if is_open else Control.CURSOR_FORBIDDEN
 		btn.text = ""
-		btn.add_theme_stylebox_override("normal", _make_modal_card_style(bg, Color(col.r, col.g, col.b, 0.72 if is_open else 0.40), 2))
-		btn.add_theme_stylebox_override("hover", _make_modal_card_style(bg_hi, Color.WHITE if is_open else LOCKED_RED, 3))
-		btn.add_theme_stylebox_override("focus", _make_modal_card_style(bg_hi, GOLD if is_open else LOCKED_RED, 3))
-		btn.add_theme_stylebox_override("pressed", _make_modal_card_style(Color(0.03, 0.05, 0.10, 1.0), col, 2))
+		var av := _variant_for(col) if is_open else "slate"
+		btn.add_theme_stylebox_override("normal", _card_tex(av, Color(1, 1, 1, 0.95 if is_open else 0.6)))
+		btn.add_theme_stylebox_override("hover", _card_tex(av, Color(1.35, 1.35, 1.35, 1.0) if is_open else Color(1, 0.7, 0.7, 0.8)))
+		btn.add_theme_stylebox_override("focus", _card_tex("gold" if is_open else av, Color(1.3, 1.3, 1.3, 1.0)))
+		btn.add_theme_stylebox_override("pressed", _card_tex(av, Color(0.75, 0.75, 0.75, 1.0)))
+		_card_fill(btn, bg)
 
 		var stripe := ColorRect.new()
 		stripe.position = Vector2(12, 12)
@@ -610,9 +648,11 @@ func _build_act_modal() -> void:
 		var b_bg := StyleBoxFlat.new()
 		b_bg.bg_color = Color(0.03, 0.04, 0.09, 0.92)
 		b_bg.set_corner_radius_all(6)
+		b_bg.set_border_width_all(2)
+		b_bg.border_color = Color(col.r, col.g, col.b, 0.55)
 		var b_fill := StyleBoxFlat.new()
 		b_fill.bg_color = col
-		b_fill.set_corner_radius_all(6)
+		b_fill.set_corner_radius_all(5)
 		bar.add_theme_stylebox_override("background", b_bg)
 		bar.add_theme_stylebox_override("fill", b_fill)
 		btn.add_child(bar)
@@ -671,23 +711,12 @@ func _build_difficulty_modal() -> void:
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.text = ""
 
-		for st_info in [
-			["normal", meta["bg"], Color(col.r, col.g, col.b, 0.72), 2],
-			["hover", meta["bg_hi"], Color.WHITE, 3],
-			["focus", meta["bg_hi"], GOLD, 3],
-			["pressed", Color(0.03, 0.05, 0.10, 1.0), col, 2],
-		]:
-			var st := StyleBoxFlat.new()
-			st.bg_color = st_info[1]
-			st.border_color = st_info[2]
-			st.set_border_width_all(int(st_info[3]))
-			st.border_width_bottom = int(st_info[3]) + 2
-			st.set_corner_radius_all(12)
-			st.shadow_color = Color(0, 0, 0, 0.45)
-			st.shadow_size = 4
-			st.shadow_offset = Vector2(0, 3)
-			btn.add_theme_stylebox_override(st_info[0], st)
-
+		var dv := _variant_for(col)
+		btn.add_theme_stylebox_override("normal", _card_tex(dv, Color(1, 1, 1, 0.95)))
+		btn.add_theme_stylebox_override("hover", _card_tex(dv, Color(1.35, 1.35, 1.35, 1.0)))
+		btn.add_theme_stylebox_override("focus", _card_tex("gold", Color(1.3, 1.3, 1.3, 1.0)))
+		btn.add_theme_stylebox_override("pressed", _card_tex(dv, Color(0.75, 0.75, 0.75, 1.0)))
+		_card_fill(btn, meta["bg"])
 		var stripe := ColorRect.new()
 		stripe.position = Vector2(10, 10)
 		stripe.size = Vector2(7, 52)
@@ -737,9 +766,11 @@ func _build_difficulty_modal() -> void:
 		var b_bg := StyleBoxFlat.new()
 		b_bg.bg_color = Color(0.03, 0.04, 0.09, 0.92)
 		b_bg.set_corner_radius_all(6)
+		b_bg.set_border_width_all(2)
+		b_bg.border_color = Color(col.r, col.g, col.b, 0.55)
 		var b_fill := StyleBoxFlat.new()
 		b_fill.bg_color = col
-		b_fill.set_corner_radius_all(6)
+		b_fill.set_corner_radius_all(5)
 		bar.add_theme_stylebox_override("background", b_bg)
 		bar.add_theme_stylebox_override("fill", b_fill)
 		btn.add_child(bar)

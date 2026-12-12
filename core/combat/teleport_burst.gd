@@ -3,6 +3,11 @@ extends Node2D
 ## Efectos de teletransporte personalizados (8 frames RGBA) por personaje.
 
 const TP_MAP := {
+	"c1": "res://assets/vfx/teleports/abner",
+	"c2": "res://assets/vfx/teleports/juls",
+	"c3": "res://assets/vfx/teleports/david",
+	"c4": "res://assets/vfx/teleports/miguel",
+	"c5": "res://assets/vfx/teleports/negro",
 	"c6": "res://assets/vfx/teleports/cetina",
 	"c7": "res://assets/vfx/teleports/profe",
 	"c8": "res://assets/vfx/teleports/carito",
@@ -45,6 +50,10 @@ static func _get_frames(char_id: String) -> SpriteFrames:
 		return null
 	_frames_cache[char_id] = sf
 	return sf
+
+
+static func has_frames(char_id: String) -> bool:
+	return _get_frames(char_id) != null
 
 
 static func spawn(parent: Node, pos: Vector2, char_id: String, appear: bool = false) -> bool:
