@@ -77,6 +77,9 @@ const FLOOR_TOP_FRACS := {
 	"story_abner_cap7": 0.699, "story_abner_cap8": 0.725, "story_abner_cap9": 0.755,
 	"story_abner_cap10": 0.738, "story_abner_cap11": 0.733, "story_abner_cap12": 0.706,
 	"story_abner_p2_entrega": 0.671,
+	"story_abner_p2_wilson": 0.725, "story_abner_p2_sergio": 0.659, "story_abner_p2_miss_english": 0.726,
+	"story_abner_p2_rrota": 0.710, "story_abner_p2_parcial": 0.725, "story_abner_p2_bug": 0.672,
+	"story_abner_p2_astrid": 0.682,
 	"wilson_domain": 0.699,
 }
 const MID_BOUNDS := {
@@ -108,6 +111,9 @@ const FAR_BOUNDS := {
 	"story_abner_cap4": [0.472, 1.000], "story_abner_cap5": [0.673, 1.000], "story_abner_cap6": [0.492, 0.978],
 	"story_abner_cap7": [0.500, 0.961], "story_abner_cap8": [0.372, 0.800], "story_abner_cap9": [0.494, 0.910],
 	"story_abner_cap10": [0.361, 0.943], "story_abner_cap11": [0.593, 1.000], "story_abner_p2_entrega": [0.264, 1.000],
+	"story_abner_p2_wilson": [0.280, 1.000], "story_abner_p2_sergio": [0.466, 1.000], "story_abner_p2_miss_english": [0.507, 0.952],
+	"story_abner_p2_rrota": [0.358, 1.000], "story_abner_p2_parcial": [0.110, 1.000], "story_abner_p2_bug": [0.384, 1.000],
+	"story_abner_p2_astrid": [0.310, 1.000],
 }
 static var _floor_horizon_cache: Dictionary = {}
 

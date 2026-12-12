@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://wbsn0xf4ka53" path="res://stages/stage.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://bwnrys8ifhsms" path="res://assets/stages/miguel_debate/sky.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://bu6fm4p3vojl6" path="res://assets/stages/miguel_debate/sky.jpg" id="2"]
 [ext_resource type="Texture2D" uid="uid://dx4ktkx4ogdkt" path="res://assets/stages/miguel_debate/mid.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://cbpqc2nkfg26c" path="res://assets/stages/miguel_debate/floor.png" id="4"]
 [ext_resource type="Texture2D" uid="uid://dcgw5jbvt18sl" path="res://assets/stages/miguel_debate/far.png" id="5"]

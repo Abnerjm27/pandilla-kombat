@@ -67,6 +67,98 @@ const STAGE_PROP_MAP := {
 		{"id": "throne_brazier", "x": -560.0},
 		{"id": "angel_urn", "x": 560.0},
 	],
+	"astrid_domain": [
+		{"id": "angel_urn", "x": -560.0},
+		{"id": "throne_brazier", "x": 560.0},
+	],
+	"borrego_domain": [
+		{"id": "angel_urn", "x": -560.0},
+		{"id": "throne_brazier", "x": 560.0},
+	],
+	"carito_domain": [
+		{"id": "coffee_machine", "x": -560.0},
+		{"id": "casino_stool", "x": 560.0},
+	],
+	"mesa_final": [
+		{"id": "throne_brazier", "x": -560.0},
+		{"id": "casino_stool", "x": 560.0},
+	],
+	"profe_domain": [
+		{"id": "crt_monitor", "x": -560.0},
+		{"id": "debate_podium", "x": 560.0},
+	],
+	"ronald_domain": [
+		{"id": "disco_ball", "x": -560.0},
+		{"id": "casino_stool", "x": 560.0},
+	],
+	"santiago_domain": [
+		{"id": "gym_dumbbell", "x": -560.0},
+		{"id": "barrel", "x": 560.0},
+	],
+	"rrota_domain": [
+		{"id": "ice_crystal", "x": -560.0},
+		{"id": "throne_brazier", "x": 560.0},
+	],
+	"wilson_domain": [
+		{"id": "ice_crystal", "x": -560.0},
+		{"id": "traffic_cone", "x": 560.0},
+	],
+	"root_access": [
+		{"id": "cyber_server", "x": -560.0},
+		{"id": "crt_monitor", "x": 560.0},
+	],
+	"el_bug_domain": [
+		{"id": "cyber_server", "x": -560.0},
+		{"id": "crt_monitor", "x": 560.0},
+	],
+	"fabian_domain": [
+		{"id": "cyber_server", "x": -560.0},
+		{"id": "debate_podium", "x": 560.0},
+	],
+	"el_parcial_domain": [
+		{"id": "clock_pedestal", "x": -560.0},
+		{"id": "debate_podium", "x": 560.0},
+	],
+	"entrega_final_domain": [
+		{"id": "clock_pedestal", "x": -560.0},
+		{"id": "cyber_server", "x": 560.0},
+	],
+	"sergio_domain": [
+		{"id": "neon_amp", "x": -560.0},
+		{"id": "casino_stool", "x": 560.0},
+	],
+	"miss_english_domain": [
+		{"id": "tea_cart", "x": -560.0},
+		{"id": "cafe_chair", "x": 560.0},
+	],
+	"story_abner_p2_wilson": [
+		{"id": "ice_crystal", "x": -560.0},
+		{"id": "traffic_cone", "x": 560.0},
+	],
+	"story_abner_p2_sergio": [
+		{"id": "neon_amp", "x": -560.0},
+		{"id": "casino_stool", "x": 560.0},
+	],
+	"story_abner_p2_miss_english": [
+		{"id": "tea_cart", "x": -560.0},
+		{"id": "cafe_chair", "x": 560.0},
+	],
+	"story_abner_p2_rrota": [
+		{"id": "ice_crystal", "x": -560.0},
+		{"id": "barrel", "x": 560.0},
+	],
+	"story_abner_p2_parcial": [
+		{"id": "clock_pedestal", "x": -560.0},
+		{"id": "debate_podium", "x": 560.0},
+	],
+	"story_abner_p2_bug": [
+		{"id": "cyber_server", "x": -560.0},
+		{"id": "crt_monitor", "x": 560.0},
+	],
+	"story_abner_p2_astrid": [
+		{"id": "angel_urn", "x": -560.0},
+		{"id": "tea_cart", "x": 560.0},
+	],
 }
 
 const FALLBACK_PROPS := [
@@ -86,6 +178,11 @@ const AVAILABLE_FALLBACK_ORDER := [
 	"gym_dumbbell",
 	"angel_urn",
 	"throne_brazier",
+	"ice_crystal",
+	"cyber_server",
+	"clock_pedestal",
+	"neon_amp",
+	"tea_cart",
 ]
 
 
